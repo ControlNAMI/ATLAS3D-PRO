@@ -2071,20 +2071,31 @@ function renderEntreno() {
           ${(() => {
             const vk = getVideoKey(ex.id);
             const ready = !!VIDEO_READY[vk];
-            const sharedNote = VIDEO_SHARE[ex.id] ? ' (comparte video con Torso A)' : '';
+            const sharedNote = VIDEO_SHARE[ex.id] ? ' (usa lat_cable.mp4)' : '';
             const savedUrl = (state.videoUrls && state.videoUrls[vk]) || '';
+            const localMp4 = `./videos/${vk}.mp4`;
             const isDirectMp4 = /^https?:\/\/.*\.(mp4|mov|webm)(\?.*)?$/i.test(savedUrl);
+            const srcToPlay = savedUrl ? (isDirectMp4 ? savedUrl : '') : localMp4;
             return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                <span class="small"><strong>Video guía:</strong> ${ready ? '<span class="tag done">Generado en chat ✓</span>' : '<span class="tag">Pendiente en cola</span>'}${sharedNote}</span>
+                <span class="small"><strong>Video guía:</strong> <code>videos/${vk}.mp4</code>${sharedNote}</span>
+                ${ready ? '<span class="tag done">Listo</span>' : ''}
               </div>
-              ${savedUrl ? (isDirectMp4
-                ? `<video src="${savedUrl}" controls playsinline loop muted style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;background:#000;"></video>`
-                : `<a href="${savedUrl}" target="_blank" rel="noopener noreferrer" class="btn sm primary full" style="margin-bottom:6px;text-decoration:none;">Abrir video guardado ↗</a>`) : ''}
-              <div style="display:flex;gap:6px;">
-                <input type="text" id="vidUrlInput" placeholder="Pegar link MP4/Drive/YouTube (opcional)" value="${savedUrl.replace(/"/g,'&quot;')}" style="min-height:38px;font-size:13px;">
-                <button type="button" class="btn sm" id="saveVidUrlBtn">Guardar</button>
-              </div>
+              ${srcToPlay ? `
+                <video id="exGuideVideo" src="${srcToPlay}" controls playsinline loop muted preload="metadata"
+                  style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;background:#000;"
+                  onerror="this.style.display='none';document.getElementById('vidMissHint').style.display='block';"></video>
+                <div id="vidMissHint" class="banner warn" style="display:none;margin:0 0 6px;font-size:12px;">
+                  Todavía no está subido <strong><code>videos/${vk}.mp4</code></strong> en tu repositorio de GitHub. Subilo a la carpeta <code>videos/</code> o pegá un link abajo.
+                </div>
+              ` : `<a href="${savedUrl}" target="_blank" rel="noopener noreferrer" class="btn sm primary full" style="margin-bottom:6px;text-decoration:none;">Abrir video guardado ↗</a>`}
+              <details style="margin-top:4px;">
+                <summary class="small muted" style="cursor:pointer;">Link externo opcional (Drive / YouTube / MP4)</summary>
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <input type="text" id="vidUrlInput" placeholder="https://.../video.mp4" value="${savedUrl.replace(/"/g,'&quot;')}" style="min-height:38px;font-size:13px;">
+                  <button type="button" class="btn sm" id="saveVidUrlBtn">Guardar</button>
+                </div>
+              </details>
             </div>`;
           })()}
         </div>
@@ -3118,6 +3129,8 @@ function bindEvents() {
   }));
   const tp = document.getElementById('togglePlay');
   if (tp) tp.addEventListener('click', () => { state.playing = !state.playing; saveState(); render(); });
+  const exVid = document.getElementById('exGuideVideo');
+  if (exVid) exVid.playbackRate = state.speed || 1;
   const ts = document.getElementById('toggleSpeed');
   if (ts) ts.addEventListener('click', () => { state.speed = state.speed === 1 ? 0.5 : 1; saveState(); render(); });
 
@@ -3431,5 +3444,9 @@ document.querySelectorAll('.nav-btn, .bnav-btn').forEach(btn => {
 syncTimerUI();
 render();
 </script>
+</body>
+</html>
+
+  
 </body>
 </html>
