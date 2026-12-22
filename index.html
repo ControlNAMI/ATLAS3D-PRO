@@ -564,19 +564,31 @@ function fmtDateFull(iso) {
   const dow = (dt.getDay() + 6) % 7;
   return `${DOW_SHORT[dow]} ${dt.getDate()}/${dt.getMonth()+1}/${dt.getFullYear()}`;
 }
+const SCHED_BY_ID = {};
+DAY_SCHEDULE.forEach(s => { if (!SCHED_BY_ID[s.id]) SCHED_BY_ID[s.id] = s; });
+
+function getPlanStart() {
+  return (typeof state !== 'undefined' && state && state.planStartIso) ? state.planStartIso : PLAN_START_ISO;
+}
+function getRealTodayISO() {
+  return toISO(new Date());
+}
 function getDateInfo(iso) {
-  const d = diffDays(iso, PLAN_START_ISO);
+  const startIso = getPlanStart();
+  const d = diffDays(iso, startIso);
   if (d < 0 || d >= PLAN_DAYS) return null;
   const week = Math.floor(d / 7) + 1;
-  const dowIdx = d % 7; // 0=Lun .. 6=Dom
-  const sched = DAY_SCHEDULE[dowIdx];
-  return { iso, dayIndex: d, week, dowIdx, dowName: DOW_SHORT[dowIdx], sched, meta: getWeekMeta(week) };
+  const dowIdx = d % 7; // Día 0..6 relativo al inicio de la semana elegido
+  const realDow = (parseISO(iso).getDay() + 6) % 7;
+  const ovId = (typeof state !== 'undefined' && state && state.dayOverrides) ? state.dayOverrides[iso] : null;
+  const sched = (ovId && SCHED_BY_ID[ovId]) ? SCHED_BY_ID[ovId] : DAY_SCHEDULE[dowIdx];
+  return { iso, dayIndex: d, week, dowIdx, dowName: DOW_SHORT[realDow], sched, isOverridden: !!ovId, meta: getWeekMeta(week) };
 }
 function getWeekStartISO(w) {
-  return addDays(PLAN_START_ISO, (w - 1) * 7);
+  return addDays(getPlanStart(), (w - 1) * 7);
 }
 function getWeekEndISO(w) {
-  return addDays(PLAN_START_ISO, (w - 1) * 7 + 6);
+  return addDays(getPlanStart(), (w - 1) * 7 + 6);
 }
 function getWeekMeta(w) {
   if (w <= 8) return { block: 'Bloque 1', type: 'accumulation', label: 'Acumulación y técnica', vol: '10–14 series/músc.', rir: w <= 4 ? 'RIR 2' : 'RIR 1–2' };
@@ -826,20 +838,729 @@ const MEAL_TEMPLATES = [
   { id: 'm6', time: '22:45', title: 'Pre-sueño · Holo Magnesio Total 5', desc: '1 cuchara (10 g = 400 mg Mg elemental) en agua. Si cae pesado, bajá a ¾ cuchara (~300 mg).', kcal: 23, p: 0, g: 0, ch: 5, swaps: [] }
 ];
 
-const GROCERY_AISLES = [
-  { name: 'Proteínas', items: ['1,2 kg pechuga de pollo', '1,1 kg carne vacuna magra', '1 mapple de huevos (12–18)', '280 g jamón cocido magro', '1 pote ENA Truemade Whey'] },
-  { name: 'Carbohidratos y Panificados', items: ['500 g arroz parboil o fideos secos', '1 kg papa o batata', '1 paquete pan integral de molde'] },
-  { name: 'Frutas y Verduras', items: ['7 bananas medianas', '7 manzanas o peras', '2 kg mix de ensalada y vegetales'] },
-  { name: 'Grasas y Suplementos', items: ['Aceite de oliva extra virgen', '100 g nueces o almendras', 'Holo Magnesio Total 5', 'Creatina monohidrato (opcional)'] }
-];
+const MEAL_INGREDIENTS = {
+  m1: {
+    base: [
+      { name: 'Banana mediana', qty: 1, unit: 'u', aisle: 'Frutas y Verduras', note: '~120 g c/u' },
+      { name: 'Pan de molde integral/blanco', qty: 1, unit: 'reb', aisle: 'Carbohidratos y Panificados', note: '30 g c/u' }
+    ],
+    swaps: [
+      [{ name: 'Avena arrollada', qty: 35, unit: 'g', aisle: 'Carbohidratos y Panificados' }, { name: 'Fruta chica (manzana/pera)', qty: 1, unit: 'u', aisle: 'Frutas y Verduras' }],
+      [{ name: 'Pan blanco de molde', qty: 2, unit: 'reb', aisle: 'Carbohidratos y Panificados' }, { name: 'Banana mediana', qty: 0.5, unit: 'u', aisle: 'Frutas y Verduras' }]
+    ]
+  },
+  m2: {
+    base: [
+      { name: 'ENA Truemade Whey', qty: 31, unit: 'g', aisle: 'Grasas y Suplementos', note: '1 scoop' },
+      { name: 'Huevos enteros', qty: 2, unit: 'u', aisle: 'Proteínas' },
+      { name: 'Claras de huevo', qty: 2, unit: 'u', aisle: 'Proteínas', note: '~100 g' },
+      { name: 'Pan integral de molde', qty: 1, unit: 'reb', aisle: 'Carbohidratos y Panificados' }
+    ],
+    swaps: [
+      [{ name: 'ENA Truemade Whey', qty: 31, unit: 'g', aisle: 'Grasas y Suplementos' }, { name: 'Pechuga de pollo (crudo)', qty: 120, unit: 'g', aisle: 'Proteínas' }, { name: 'Pan integral de molde', qty: 1, unit: 'reb', aisle: 'Carbohidratos y Panificados' }],
+      [{ name: 'ENA Truemade Whey', qty: 31, unit: 'g', aisle: 'Grasas y Suplementos' }, { name: 'Atún al natural', qty: 1, unit: 'lata', aisle: 'Proteínas' }, { name: 'Pan integral de molde', qty: 1, unit: 'reb', aisle: 'Carbohidratos y Panificados' }]
+    ]
+  },
+  m3: {
+    base: [
+      { name: 'Pechuga de pollo (crudo)', qty: 175, unit: 'g', aisle: 'Proteínas' },
+      { name: 'Arroz parboil o fideos secos', qty: 70, unit: 'g', aisle: 'Carbohidratos y Panificados' },
+      { name: 'Mix de ensalada fresca', qty: 200, unit: 'g', aisle: 'Frutas y Verduras' },
+      { name: 'Aceite de oliva extra virgen', qty: 10, unit: 'g', aisle: 'Grasas y Suplementos', note: '1 cda' }
+    ],
+    swaps: [
+      [{ name: 'Carne vacuna magra (crudo)', qty: 170, unit: 'g', aisle: 'Proteínas' }, { name: 'Papa o batata (crudo)', qty: 250, unit: 'g', aisle: 'Carbohidratos y Panificados' }, { name: 'Aceite de oliva extra virgen', qty: 10, unit: 'g', aisle: 'Grasas y Suplementos' }, { name: 'Mix de ensalada fresca', qty: 200, unit: 'g', aisle: 'Frutas y Verduras' }],
+      [{ name: 'Merluza fresca/congelada', qty: 200, unit: 'g', aisle: 'Proteínas' }, { name: 'Arroz parboil o fideos secos', qty: 70, unit: 'g', aisle: 'Carbohidratos y Panificados' }, { name: 'Aceite de oliva extra virgen', qty: 12, unit: 'g', aisle: 'Grasas y Suplementos' }, { name: 'Vegetales surtidos', qty: 200, unit: 'g', aisle: 'Frutas y Verduras' }]
+    ]
+  },
+  m4: {
+    base: [
+      { name: 'Pan integral de molde', qty: 2, unit: 'reb', aisle: 'Carbohidratos y Panificados' },
+      { name: 'Jamón cocido natural magro', qty: 40, unit: 'g', aisle: 'Proteínas' },
+      { name: 'Manzana o pera mediana', qty: 1, unit: 'u', aisle: 'Frutas y Verduras', note: '~150 g' }
+    ],
+    swaps: [
+      [{ name: 'Pan integral de molde', qty: 2, unit: 'reb', aisle: 'Carbohidratos y Panificados' }, { name: 'Queso magro tipo Port Salut light', qty: 60, unit: 'g', aisle: 'Proteínas' }, { name: 'Manzana o pera mediana', qty: 1, unit: 'u', aisle: 'Frutas y Verduras' }],
+      [{ name: 'Atún al natural', qty: 1, unit: 'lata', aisle: 'Proteínas' }, { name: 'Pan integral de molde', qty: 1, unit: 'reb', aisle: 'Carbohidratos y Panificados' }, { name: 'Manzana o pera mediana', qty: 1, unit: 'u', aisle: 'Frutas y Verduras' }]
+    ]
+  },
+  m5: {
+    base: [
+      { name: 'Carne vacuna magra (crudo)', qty: 160, unit: 'g', aisle: 'Proteínas' },
+      { name: 'Papa o batata (crudo)', qty: 150, unit: 'g', aisle: 'Carbohidratos y Panificados' },
+      { name: 'Vegetales surtidos', qty: 200, unit: 'g', aisle: 'Frutas y Verduras' },
+      { name: 'Aceite de oliva extra virgen', qty: 10, unit: 'g', aisle: 'Grasas y Suplementos' },
+      { name: 'Nueces o almendras', qty: 15, unit: 'g', aisle: 'Grasas y Suplementos' }
+    ],
+    swaps: [
+      [{ name: 'Pechuga de pollo (crudo)', qty: 170, unit: 'g', aisle: 'Proteínas' }, { name: 'Papa o batata (crudo)', qty: 150, unit: 'g', aisle: 'Carbohidratos y Panificados' }, { name: 'Palta', qty: 70, unit: 'g', aisle: 'Frutas y Verduras' }, { name: 'Vegetales surtidos', qty: 200, unit: 'g', aisle: 'Frutas y Verduras' }],
+      [{ name: 'Merluza fresca/congelada', qty: 190, unit: 'g', aisle: 'Proteínas' }, { name: 'Papa o batata (crudo)', qty: 150, unit: 'g', aisle: 'Carbohidratos y Panificados' }, { name: 'Aceite de oliva extra virgen', qty: 10, unit: 'g', aisle: 'Grasas y Suplementos' }, { name: 'Nueces o almendras', qty: 15, unit: 'g', aisle: 'Grasas y Suplementos' }]
+    ]
+  },
+  m6: {
+    base: [
+      { name: 'Holo Magnesio Total 5', qty: 10, unit: 'g', aisle: 'Grasas y Suplementos', note: '1 cuchara' }
+    ],
+    swaps: []
+  }
+};
+
+const AISLE_ORDER = ['Proteínas', 'Carbohidratos y Panificados', 'Frutas y Verduras', 'Grasas y Suplementos'];
+
+const SAFE_ROTATIONS = {
+  pulldown: 'Jalón con agarre neutro cerrado (reduce estrés de hombro)',
+  incline_db: 'Press inclinado con mancuernas en agarre neutro (30°)',
+  row_chest: 'Remo en polea baja con agarre neutro apoyando pecho',
+  lat_cable: 'Elevación lateral en máquina o con codo más flexionado',
+  lat_b: 'Elevación lateral en máquina o con codo más flexionado',
+  facepull: 'Pájaros con mancuernas apoyado en banco inclinado',
+  curl_db: 'Curl martillo en polea o banco predicador',
+  hack: 'Prensa inclinada pies altos y planos (menos carga rotuliana)',
+  rdl: 'Hip thrust con barra o peso muerto rumano con mancuernas',
+  bulg: 'Zancada estática agarrado a soporte (más estabilidad)',
+  legext: 'Extensión de cuádriceps en rango corto sin dolor',
+  calf: 'Elevación de talones sentado (menor tensión en Aquiles)',
+  pullup_wide: 'Jalón neutro en polea alta (control de escápulas)',
+  flat_press: 'Press en máquina convergente agarre neutro',
+  one_arm_row: 'Remo con soporte de pecho unilateral',
+  pec_deck: 'Cruces en polea alta con menor extensión posterior',
+  tri_push: 'Extensión de tríceps con soga en agarre neutro',
+  hip_thrust: 'Puente de glúteos en colchoneta o máquina',
+  legpress: 'Sentadilla copa con mancuerna en rango cómodo',
+  legcurl: 'Curl femoral sentado con respaldo ajustado',
+  hip_abd: 'Caminata lateral con banda elástica',
+  pallof: 'Dead bug controlado (anti-extensión sin torsión)'
+};
+
+function getGroceryHorizonBreakdown(days) {
+  let liftDays = 0, wedDays = 0, deloadDays = 0;
+  const startIso = state.selectedDate || PLAN_START_ISO;
+  for (let i = 0; i < days; i++) {
+    const iso = addDays(startIso, i);
+    const dt = parseISO(iso);
+    const info = getDateInfo(iso);
+    const isDeload = info && [9, 17, 26].includes(info.week);
+    if (isDeload) deloadDays++;
+    else if (dt.getDay() === 3) wedDays++;
+    else liftDays++;
+  }
+  const factor = ((liftDays * 1.0) + (wedDays * 0.85) + (deloadDays * 1.40)) / Math.max(1, days);
+  return { liftDays, wedDays, deloadDays, carbFactor: factor };
+}
+
+function isCarbItem(it) {
+  if (it.aisle === 'Carbohidratos y Panificados') return true;
+  const n = (it.name || '').toLowerCase();
+  return n.includes('papa') || n.includes('batata') || n.includes('arroz') || n.includes('fideo') || n.includes('avena');
+}
+
+function computeGroceryList(days, mealFilter, smartSplit) {
+  const useSmart = smartSplit !== undefined ? smartSplit : (state.grocerySmartSplit !== false);
+  const brk = useSmart ? getGroceryHorizonBreakdown(days) : { carbFactor: 1 };
+  const agg = {};
+  MEAL_TEMPLATES.forEach(m => {
+    if (mealFilter !== 'all' && mealFilter !== m.id) return;
+    const ingCfg = MEAL_INGREDIENTS[m.id];
+    if (!ingCfg) return;
+    const swIdx = state.mealSwaps[m.id] ?? -1;
+    const list = (swIdx >= 0 && ingCfg.swaps[swIdx]) ? ingCfg.swaps[swIdx] : ingCfg.base;
+    list.forEach(it => {
+      const k = `${it.aisle}||${it.name}||${it.unit}`;
+      if (!agg[k]) agg[k] = { aisle: it.aisle, name: it.name, unit: it.unit, total: 0 };
+      const mult = (useSmart && isCarbItem(it)) ? brk.carbFactor : 1;
+      agg[k].total += it.qty * days * mult;
+    });
+  });
+  return Object.values(agg);
+}
+
+function recordDailySnapshot() {
+  const iso = state.selectedDate || PLAN_START_ISO;
+  const hs = computeHealthScore();
+  if (!state.dailySnapshots) state.dailySnapshots = {};
+  const mealsDoneCount = MEAL_TEMPLATES.filter(m => state.mealsDone[m.id]).length;
+  let painCount = 0;
+  Object.values(state.setLogs || {}).forEach(arr => { if (Array.isArray(arr) && arr.some(r => r.pain)) painCount++; });
+  state.dailySnapshots[iso] = {
+    score: hs.total,
+    sleep: state.readiness.sleep,
+    meals: mealsDoneCount,
+    water: state.waterLiters,
+    painCount
+  };
+}
+
+function getLast7Snapshots() {
+  const endIso = state.selectedDate || PLAN_START_ISO;
+  const arr = [];
+  for (let i = 6; i >= 0; i--) {
+    const iso = addDays(endIso, -i);
+    const snap = (state.dailySnapshots || {})[iso];
+    arr.push({ iso, label: fmtDateShort(iso), score: snap ? snap.score : null });
+  }
+  const valid = arr.filter(x => x.score !== null);
+  const avg = valid.length ? Math.round(valid.reduce((a, b) => a + b.score, 0) / valid.length) : 0;
+  let streakLow = 0;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    if (arr[i].score !== null && arr[i].score < 55) streakLow++;
+    else break;
+  }
+  return { days: arr, avg, count: valid.length, streakLow };
+}
+
+function fmtQty(total, unit) {
+  if (unit === 'g' && total >= 1000) return `${(total / 1000).toFixed(2).replace(/\.00$/,'').replace('.',',')} kg`;
+  const val = Number.isInteger(total) ? total : total.toFixed(1).replace('.',',');
+  return `${val} ${unit}`;
+}
+
+function getTotalSleepHours() {
+  const night = parseFloat(state.readiness.sleep) || 0;
+  const napH = (parseFloat(state.readiness.napMin) || 0) / 60;
+  return +(night + napH).toFixed(2);
+}
+
+function getDailyIntake(iso) {
+  const dIso = iso || state.selectedDate || PLAN_START_ISO;
+  let kcal = 0, p = 0, g = 0, ch = 0;
+  MEAL_TEMPLATES.forEach(m => {
+    if (!state.mealsDone[m.id]) return;
+    const sw = state.mealSwaps[m.id] ?? -1;
+    const item = (sw >= 0 && m.swaps[sw]) ? m.swaps[sw] : m;
+    kcal += item.kcal; p += item.p; g += item.g; ch += item.ch;
+  });
+  const extras = (state.foodLog && state.foodLog[dIso]) || [];
+  extras.forEach(e => {
+    kcal += (+e.kcal || 0);
+    p += (+e.p || 0);
+  });
+  return { kcal: Math.round(kcal), p: Math.round(p), g: Math.round(g), ch: Math.round(ch), extrasCount: extras.length };
+}
+
+function getTodayTrainingStats() {
+  const info = getDateInfo(state.selectedDate) || getDateInfo(PLAN_START_ISO);
+  const dayId = info.sched.id;
+  if (dayId === 'rest') return { isRest: true, done: 0, total: 0, tonnage: 0, painSets: 0 };
+  const exs = DEFAULT_EXERCISES.filter(e => e.day === dayId);
+  let done = 0, total = 0, tonnage = 0, painSets = 0;
+  exs.forEach(ex => {
+    const rows = getSetRows(ex);
+    total += rows.length;
+    rows.forEach(r => {
+      if (r.done) {
+        done++;
+        const w = parseFloat(r.w) || 0;
+        const rep = parseInt(r.r) || 0;
+        tonnage += Math.round(w * rep);
+      }
+      if (r.pain) painSets++;
+    });
+  });
+  return { isRest: false, done, total, tonnage, painSets };
+}
+
+function computeAdaptiveAdjustment() {
+  const nt = getNutritionTarget();
+  const intake = getDailyIntake(state.selectedDate);
+  const tr = getTodayTrainingStats();
+  const night = parseFloat(state.readiness.sleep) || 0;
+  const nap = parseFloat(state.readiness.napMin) || 0;
+  const totalSleep = getTotalSleepHours();
+  const kcalDelta = intake.kcal - nt.kcal;
+  const notes = [];
+
+  // 1. Sleep distribution adjustment
+  if (totalSleep < 6.5) {
+    notes.push(`Sueño total bajo (${totalSleep} h): hoy sumá +1 RIR en básicos y cuidá la técnica.`);
+  } else if (night < 6.5 && nap > 0) {
+    notes.push(`Sueño repartido (${night} h noche + ${nap} min siesta = ${totalSleep} h): la siesta ayuda a rendir hoy, pero buscá ≥7 h nocturnas para recuperación muscular.`);
+  } else {
+    notes.push(`Sueño óptimo (${totalSleep} h): habilitado para progresar cargas normalmente.`);
+  }
+
+  // 2. Fatigue / Energy adjustment
+  if (state.readiness.saved && state.readiness.soreness >= 4 && state.readiness.energy <= 2) {
+    notes.push(`Cansancio alto (${state.readiness.soreness}/5) y energía baja (${state.readiness.energy}/5): restá 1 serie por ejercicio hoy.`);
+  }
+
+  // 3. Nutrition real intake adjustment
+  if (kcalDelta > 200) {
+    const cutCarbsG = Math.round(kcalDelta / 4);
+    const walkMin = Math.round(kcalDelta / 6);
+    notes.push(`Comiste +${kcalDelta} kcal sobre la meta: mañana recortá ~${cutCarbsG} g de carbos (arroz/pan/papa) o sumá ${walkMin} min de caminata. Mantené intactos los ${nt.p} g de proteína.`);
+  } else if (intake.kcal > 0 && kcalDelta < -350 && intake.p < nt.p - 25) {
+    notes.push(`Ingesta baja por ahora (${intake.kcal} kcal · ${intake.p} g P): priorizá completar tus ${nt.p} g de proteína para proteger masa muscular.`);
+  } else if (intake.kcal > 0) {
+    notes.push(`Balance nutricional en rango (${intake.kcal}/${nt.kcal} kcal · ${intake.p}/${nt.p} g P).`);
+  }
+
+  // 4. Training volume & tonnage adjustment
+  if (!tr.isRest) {
+    if (tr.done === 0) {
+      notes.push(`Entreno pendiente hoy: si no podés ir, reprogramalo en 1 toque desde Calendario y bajá carbos −15% hoy.`);
+    } else {
+      notes.push(`Entreno registrado: ${tr.done}/${tr.total} series${tr.tonnage > 0 ? ` · ${tr.tonnage.toLocaleString('es-AR')} kg movidos` : ''}${tr.painSets ? ` · ${tr.painSets} serie(s) con molestia` : ''}.`);
+    }
+  }
+  return { intake, nt, kcalDelta, tr, totalSleep, notes };
+}
+
+function estimateFoodOffline(raw) {
+  const low = (raw || '').toLowerCase();
+  const rules = [
+    { re: /caf[eé]\s+con\s+leche|cortado|l[aá]grima/, kcal: 105, p: 7, qtyRe: /(\d+)\s*(?:caf[eé]|taza)/ },
+    { re: /tostada|pan\s+integral|pan\s+con\s+semilla|rebanada/, kcal: 82, p: 3.5, qtyRe: /(\d+)\s*(?:tostada|rebanada|pan)/ },
+    { re: /queso\s+crema|casancrem|finlandia/, kcal: 65, p: 3, qtyRe: null },
+    { re: /mermelada\s+(?:de\s+\w+\s+)?bc|mermelada\s+light/, kcal: 18, p: 0, qtyRe: null },
+    { re: /mermelada(?!\s+(?:de\s+\w+\s+)?bc|\s+light)/, kcal: 45, p: 0, qtyRe: null },
+    { re: /empanada/, kcal: 240, p: 8, qtyRe: /(\d+)\s*empanada/ },
+    { re: /huevo/, kcal: 70, p: 6, qtyRe: /(\d+)\s*huevo/ },
+    { re: /medialuna|factura/, kcal: 180, p: 3, qtyRe: /(\d+)\s*(?:medialuna|factura)/ },
+    { re: /pizza/, kcal: 270, p: 11, qtyRe: /(\d+)\s*(?:porci[oó]n|porciones|pizza)/ },
+    { re: /milanesa/, kcal: 340, p: 28, qtyRe: /(\d+)\s*milanesa/ },
+    { re: /pollo|pechuga/, kcal: 165, p: 31, qtyRe: null },
+    { re: /carne|bife|asado/, kcal: 240, p: 28, qtyRe: null },
+    { re: /arroz|fideo|pasta|pur[eé]/, kcal: 220, p: 6, qtyRe: null },
+    { re: /banana/, kcal: 105, p: 1, qtyRe: /(\d+)\s*banana/ },
+    { re: /manzana|pera|naranja|fruta/, kcal: 85, p: 1, qtyRe: /(\d+)\s*(?:manzana|pera|naranja|fruta)/ },
+    { re: /alfajor/, kcal: 230, p: 3, qtyRe: /(\d+)\s*alfajor/ },
+    { re: /s[aá]ndwich|tostado/, kcal: 310, p: 16, qtyRe: /(\d+)\s*(?:s[aá]ndwich|tostado)/ },
+    { re: /palta|aguacate/, kcal: 120, p: 2, qtyRe: null },
+    { re: /jam[oó]n/, kcal: 60, p: 10, qtyRe: null }
+  ];
+  let kcal = 0, p = 0, hits = 0;
+  rules.forEach(r => {
+    if (r.re.test(low)) {
+      let mult = 1;
+      if (r.qtyRe) {
+        const m = low.match(r.qtyRe);
+        if (m && +m[1] > 0 && +m[1] <= 12) mult = +m[1];
+      }
+      kcal += r.kcal * mult;
+      p += r.p * mult;
+      hits++;
+    }
+  });
+  if (!hits) return { kcal: 250, p: 10, estimated: true };
+  return { kcal: Math.round(kcal), p: Math.round(p), estimated: true };
+}
+
+function parseAndProcessInput(rawText, mode) {
+  const txt = (rawText || '').trim();
+  const low = txt.toLowerCase();
+  const iso = state.selectedDate || PLAN_START_ISO;
+  const now = new Date();
+  const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  if (mode === 'ask' || low.startsWith('?') || low.startsWith('¿') || /\b(que hago|qué hago|cuanto|cuánto|como|cómo|puedo|conviene|cuando|cuándo)\b/.test(low)) {
+    const adj = computeAdaptiveAdjustment();
+    const hs = computeHealthScore();
+    if (/hombro|rodilla|espalda|lumbar|codo|dolor|molestia/.test(low)) {
+      return `Consulta articular: bajá a RIR 2–3 y aplicá una Rotación Segura en Entreno (ej. agarre neutro en empujes/tracciones o prensa pies altos si molesta la rodilla). Si el dolor se repite 2+ sesiones, consultá a un kinesiólogo.`;
+    }
+    if (/super|súper|comprar|pollo|carne|huevo|lista/.test(low)) {
+      const days = state.groceryDays || 7;
+      const items = computeGroceryList(days, 'all');
+      const top = items.slice(0, 5).map(i => `${i.name}: ${fmtQty(i.total, i.unit)}`).join(' · ');
+      return `Lista de súper (${days} días): ${top}... Abrí la pestaña Comidas para copiar la lista completa.`;
+    }
+    if (/descarga|deload/.test(low)) {
+      return `Tus semanas de descarga son S9, S17 y S26: subís a 2.150 kcal (+40% carbos) y bajás ~45% las series para disipar fatiga.`;
+    }
+    if (/whey|magnesio|suplemento/.test(low)) {
+      return `Suplementos: ENA Whey a las 09:45 hs (stock: ${state.supplements.wheyScoops} scoops) y Holo Magnesio Total 5 a las 22:45 hs (stock: ${state.supplements.magServings} dosis).`;
+    }
+    return `Estado hoy (${fmtDateShort(iso)}): Health Score ${hs.total}/100 (${hs.status.label}). Foco único: ${hs.bottleneck.label} — ${hs.bottleneck.action} Balance hoy: ${adj.intake.kcal}/${adj.nt.kcal} kcal (${adj.intake.p}/${adj.nt.p} g P) · Sueño total: ${adj.totalSleep} h.`;
+  }
+
+  // Modo INGRESAR DATOS (parseo automático natural)
+  const actions = [];
+  const mWeight = low.match(/peso\s*:?\s*(\d{2,3}(?:[.,]\d)?)/);
+  if (mWeight) {
+    const w = parseFloat(mWeight[1].replace(',', '.'));
+    if (w >= 40 && w <= 180) {
+      state.readiness.weight = w; state.readiness.saved = true;
+      state.weightsHistory.push({ day: fmtDateShort(iso), kg: w });
+      actions.push(`Peso ${w} kg`);
+    }
+  }
+  const mWaist = low.match(/cintura\s*:?\s*(\d{2,3}(?:[.,]\d)?)/);
+  if (mWaist) {
+    const cm = parseFloat(mWaist[1].replace(',', '.'));
+    if (cm >= 50 && cm <= 160) {
+      if (!state.waistHistory) state.waistHistory = [];
+      state.waistHistory.push({ day: fmtDateShort(iso), cm });
+      actions.push(`Cintura ${cm} cm`);
+    }
+  }
+  const mSleep = low.match(/(?:dorm[ií]|sue[ñn]o)\s*:?\s*(\d{1,2}(?:[.,]\d)?)/);
+  if (mSleep) {
+    const h = parseFloat(mSleep[1].replace(',', '.'));
+    if (h >= 1 && h <= 16) {
+      state.readiness.sleep = h; state.readiness.saved = true;
+      actions.push(`Sueño noche ${h} h`);
+    }
+  }
+  const mNap = low.match(/siesta\s*:?\s*(\d{1,3})\s*(?:min|m|h)?/);
+  if (mNap) {
+    const mins = parseInt(mNap[1]);
+    state.readiness.napMin = mins <= 3 ? mins * 60 : mins;
+    state.readiness.saved = true;
+    actions.push(`Siesta ${state.readiness.napMin} min`);
+  }
+  const mWater = low.match(/agua\s*:?\s*(\d(?:[.,]\d)?)/);
+  if (mWater) {
+    const l = parseFloat(mWater[1].replace(',', '.'));
+    state.waterLiters = Math.min(5, +(state.waterLiters + l).toFixed(1));
+    actions.push(`+${l} L agua`);
+  }
+  const mFat = low.match(/(?:cansancio|fatiga)\s*:?\s*([1-5])/);
+  if (mFat) { state.readiness.soreness = +mFat[1]; state.readiness.saved = true; actions.push(`Cansancio ${mFat[1]}/5`); }
+  const mEn = low.match(/energ[ií]a\s*:?\s*([1-5])/);
+  if (mEn) { state.readiness.energy = +mEn[1]; state.readiness.saved = true; actions.push(`Energía ${mEn[1]}/5`); }
+
+  const mKcal = low.match(/(\d{2,4})\s*kcal/);
+  const mProt = low.match(/(\d{1,3})\s*(?:g\s*)?(?:p|prot|prote[ií]na)/);
+  if (mKcal || /\b(com[ií]|almorc[eé]|cen[eé]|desayun[eé]|merend[eé]|tom[eé]|tostada|caf[eé]|empanada|pizza|milanesa)\b/.test(low)) {
+    const est = estimateFoodOffline(txt);
+    const kcal = mKcal ? parseInt(mKcal[1]) : est.kcal;
+    const prot = mProt ? parseInt(mProt[1]) : est.p;
+    if (!state.foodLog) state.foodLog = {};
+    if (!state.foodLog[iso]) state.foodLog[iso] = [];
+    state.foodLog[iso].push({ id: 'f_' + Date.now(), time: hm, name: txt.slice(0, 60), kcal, p: prot });
+    actions.push(`Comida (${kcal} kcal · ${prot}g P)`);
+  }
+
+  if (!state.mediaInbox) state.mediaInbox = {};
+  if (!state.mediaInbox[iso]) state.mediaInbox[iso] = [];
+  state.mediaInbox[iso].unshift({
+    id: 'in_' + Date.now(), time: hm, type: 'text',
+    mode: actions.length ? 'Ingresado' : 'Nota',
+    text: txt, summary: actions.length ? actions.join(' · ') : 'Guardado en registro del día'
+  });
+
+  if (actions.length) return `Ingresado y plan recalculado: ${actions.join(' · ')}.`;
+  return `Nota guardada en el registro del día (${hm}). Tip: incluí números como "comí 2 empanadas 480 kcal 16g p" o "dormí 6.5 h siesta 30 min" para actualizar métricas al instante.`;
+}
+
+function compressImageToDataUrl(file, cb) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 320;
+      const scale = Math.min(1, maxW / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.65));
+    };
+    img.onerror = () => cb('');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+window._sessionMediaUrls = window._sessionMediaUrls || {};
+
+function hasAiEnabled() {
+  if (!state.aiConfig) return false;
+  if (state.aiConfig.provider === 'omniroute') return !!(state.aiConfig.proxyUrl || '').trim();
+  return !!((state.aiConfig.apiKey || '').trim() || (state.aiConfig.proxyUrl || '').trim());
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const res = String(r.result || '');
+      const idx = res.indexOf(',');
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+}
+
+function compressImageForAi(file, maxW = 768) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const dataUrl = c.toDataURL('image/jpeg', 0.78);
+        resolve(dataUrl.split(',')[1] || '');
+      };
+      img.onerror = () => resolve('');
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function applyAiUpdates(updates, iso) {
+  if (!updates || typeof updates !== 'object') return [];
+  const applied = [];
+  const now = new Date();
+  const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if (typeof updates.weight === 'number' && updates.weight >= 40 && updates.weight <= 180) {
+    state.readiness.weight = +updates.weight.toFixed(1);
+    state.readiness.saved = true;
+    state.weightsHistory.push({ day: fmtDateShort(iso), kg: state.readiness.weight });
+    applied.push(`Peso ${state.readiness.weight} kg`);
+  }
+  if (typeof updates.waistCm === 'number' && updates.waistCm >= 50 && updates.waistCm <= 160) {
+    if (!state.waistHistory) state.waistHistory = [];
+    state.waistHistory.push({ day: fmtDateShort(iso), cm: +updates.waistCm.toFixed(1) });
+    applied.push(`Cintura ${updates.waistCm} cm`);
+  }
+  if (typeof updates.sleep === 'number' && updates.sleep >= 1 && updates.sleep <= 16) {
+    state.readiness.sleep = +updates.sleep.toFixed(1);
+    state.readiness.saved = true;
+    applied.push(`Sueño noche ${state.readiness.sleep} h`);
+  }
+  if (typeof updates.napMin === 'number' && updates.napMin >= 0 && updates.napMin <= 240) {
+    state.readiness.napMin = Math.round(updates.napMin);
+    state.readiness.saved = true;
+    applied.push(`Siesta ${state.readiness.napMin} min`);
+  }
+  if (typeof updates.waterAdd === 'number' && updates.waterAdd > 0 && updates.waterAdd <= 4) {
+    state.waterLiters = Math.min(5, +(state.waterLiters + updates.waterAdd).toFixed(1));
+    applied.push(`+${updates.waterAdd} L agua`);
+  }
+  if (typeof updates.soreness === 'number' && updates.soreness >= 1 && updates.soreness <= 5) {
+    state.readiness.soreness = Math.round(updates.soreness);
+    state.readiness.saved = true;
+    applied.push(`Cansancio ${state.readiness.soreness}/5`);
+  }
+  if (typeof updates.energy === 'number' && updates.energy >= 1 && updates.energy <= 5) {
+    state.readiness.energy = Math.round(updates.energy);
+    state.readiness.saved = true;
+    applied.push(`Energía ${state.readiness.energy}/5`);
+  }
+  if (Array.isArray(updates.foods) && updates.foods.length) {
+    if (!state.foodLog) state.foodLog = {};
+    if (!state.foodLog[iso]) state.foodLog[iso] = [];
+    updates.foods.forEach(f => {
+      if (f && f.name && (+f.kcal > 0)) {
+        state.foodLog[iso].push({
+          id: 'ai_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          time: hm,
+          name: String(f.name).slice(0, 65),
+          kcal: Math.round(+f.kcal),
+          p: Math.round(+f.p || 0)
+        });
+        applied.push(`${f.name} (${Math.round(+f.kcal)} kcal · ${Math.round(+f.p || 0)}g P)`);
+      }
+    });
+  }
+  return applied;
+}
+
+async function callGeminiMultimodal({ text, base64Data, mimeType, mode }) {
+  const iso = state.selectedDate || PLAN_START_ISO;
+  const adj = computeAdaptiveAdjustment();
+  const hs = computeHealthScore();
+  const sysPrompt = [
+    'Sos el motor multimodal 360 de Atlas Bio3D Pro (nutricion deportiva, fisiologia y entrenamiento).',
+    `Contexto hoy (${iso}): objetivo ${adj.nt.kcal} kcal, ${adj.nt.p}g P. Consumido real: ${adj.intake.kcal} kcal, ${adj.intake.p}g P. Sueno total: ${adj.totalSleep}h (noche ${state.readiness.sleep}h + siesta ${state.readiness.napMin||0}m). Health Score: ${hs.total}/100. Foco: ${hs.bottleneck.label}.`,
+    'Exclusiones estrictas del usuario: SIN yogur, SIN tostadas de arroz, SIN miel. Suplementos: ENA Whey 09:45 hs, Holo Magnesio Total 5 22:45 hs.',
+    `Modo seleccionado por el usuario: ${mode === 'ask' ? 'CONSULTA (responder sin inventar ni cargar datos salvo que el usuario lo pida)' : 'INGRESAR DATO (extraer metricas reales o estimar kcal/proteina de la foto/audio/texto para cargarlas en la app)'}.`,
+    'Si recibe FOTO de comida, estima porciones realistas en kcal y proteina (g). Si recibe VIDEO de ejercicio, evalua postura, alineacion y riesgo articular en 3 puntos concretos. Si recibe AUDIO, transcribi brevemente y procesa.',
+    'Responde UNICAMENTE un JSON valido con este esquema exacto:',
+    '{"reply":"respuesta directa, clara y breve en espanol rioplatense","updates":{"weight":null,"waistCm":null,"sleep":null,"napMin":null,"waterAdd":null,"soreness":null,"energy":null,"foods":[]}}',
+    'Cada elemento de foods debe ser {"name":"...","kcal":0,"p":0}. Si es modo CONSULTA deja updates vacio/null.'
+  ].join('\n');
+
+  const provider = (state.aiConfig && state.aiConfig.provider) || 'gemini';
+  const proxy = (state.aiConfig && state.aiConfig.proxyUrl || '').trim();
+  const key = (state.aiConfig && state.aiConfig.apiKey || '').trim();
+  const model = (state.aiConfig && state.aiConfig.model || '').trim() || (provider === 'omniroute' ? 'auto' : 'gemini-2.5-flash');
+  let raw = '';
+
+  if (provider === 'omniroute') {
+    const base = (proxy || 'http://localhost:20128/v1').replace(/\/+$/, '');
+    const endpoint = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+    const userContent = [{ type: 'text', text: text || 'Analiza el archivo adjunto segun el modo.' }];
+    if (base64Data && mimeType && mimeType.startsWith('image/')) {
+      userContent.push({ type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } });
+    }
+    const headers = { 'Content-Type': 'application/json' };
+    if (key) headers['Authorization'] = `Bearer ${key}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        messages: [
+          { role: 'system', content: sysPrompt },
+          { role: 'user', content: userContent.length === 1 ? userContent[0].text : userContent }
+        ]
+      })
+    });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 120)}`);
+    }
+    const data = await res.json();
+    raw = data?.choices?.[0]?.message?.content || '';
+  } else {
+    const parts = [{ text: sysPrompt + (text ? `\nMensaje del usuario: ${text}` : '\nAnaliza el archivo adjunto segun el modo.') }];
+    if (base64Data && mimeType) {
+      parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
+    }
+    const body = {
+      contents: [{ role: 'user', parts }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+    };
+    const endpoint = proxy || `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 120)}`);
+    }
+    const data = await res.json();
+    raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.reply || '';
+  }
+  let parsed = null;
+  try { parsed = JSON.parse(raw); } catch (e) {
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (m) parsed = JSON.parse(m[0]);
+  }
+  if (!parsed) return { reply: raw || 'Procesado por IA.', applied: [] };
+  const applied = (mode === 'log' && parsed.updates) ? applyAiUpdates(parsed.updates, iso) : [];
+  return { reply: parsed.reply || 'Procesado.', applied };
+}
+
+function computeHealthScore() {
+  const totalSleep = getTotalSleepHours();
+  const sleepScore = state.readiness.saved ? (totalSleep >= 7 ? 20 : totalSleep >= 6 ? 12 : 6) : 10;
+  const info = getDateInfo(state.selectedDate) || getDateInfo(PLAN_START_ISO);
+  const comp = info.sched.id !== 'rest' ? countDayCompletion(state.currentWeek, info.sched.id) : { done: 1, total: 1 };
+  const trainScore = comp.total ? Math.round((comp.done / comp.total) * 30) : 30;
+  const mealsDoneCount = MEAL_TEMPLATES.filter(m => state.mealsDone[m.id]).length;
+  const mealScore = Math.round((mealsDoneCount / MEAL_TEMPLATES.length) * 30);
+  const waterScore = Math.min(20, Math.round((state.waterLiters / 3.0) * 20));
+  let painCount = 0;
+  let painWhileDone = 0;
+  Object.values(state.setLogs || {}).forEach(arr => {
+    if (Array.isArray(arr)) {
+      if (arr.some(r => r.pain)) painCount++;
+      if (arr.some(r => r.pain && r.done)) painWhileDone++;
+    }
+  });
+  const penalty = Math.min(20, painCount * 10);
+  const total = Math.max(0, Math.min(100, sleepScore + trainScore + mealScore + waterScore - penalty));
+  const status = total >= 80 ? { label: 'Óptimo', cls: 'done' } : total >= 55 ? { label: 'Atención', cls: 'warn' } : { label: 'Rescate', cls: 'pain' };
+
+  // Bayesian Confidence (updates with evidence density)
+  const snapCount = Object.keys(state.dailySnapshots || {}).length;
+  const evidencePts = (state.readiness.saved ? 35 : 0) + Math.min(25, mealsDoneCount * 5) + (comp.done > 0 ? 20 : 0) + Math.min(20, snapCount * 4);
+  const confidencePct = Math.min(98, Math.max(35, evidencePts));
+  const marginErr = Math.max(2, Math.round((100 - confidencePct) / 6));
+
+  // Theory of Constraints: single #1 bottleneck today
+  const ratios = [
+    { id: 'pain', label: 'Integridad articular', pct: painCount > 0 ? 0 : 1, action: 'Aplicá Rotación Segura antes de sumar peso.' },
+    { id: 'sleep', label: 'Recuperación / Sueño', pct: sleepScore / 20, action: 'Dormí ≥7 h hoy y dejá +1 RIR en básicos.' },
+    { id: 'meals', label: 'Adherencia proteica (146 g P)', pct: mealScore / 30, action: 'Usá swaps rápidos en Comidas para cerrar proteína.' },
+    { id: 'train', label: 'Volumen efectivo del día', pct: trainScore / 30, action: 'Completá al menos las series principales del bloque.' },
+    { id: 'water', label: 'Hidratación (3,0 L)', pct: waterScore / 20, action: 'Sumá 500 ml antes de la próxima comida.' }
+  ];
+  ratios.sort((a, b) => a.pct - b.pct);
+  const bottleneck = ratios[0].pct < 0.85 ? ratios[0] : { id: 'none', label: 'Sin cuello de botella crítico', pct: 1, action: 'Ejecutá doble progresión según tabla.' };
+
+  // Abductive Root-Cause & Metacognitive Bias Detector
+  const biases = [];
+  if (state.readiness.sleep < 6.5 && mealsDoneCount === 0 && comp.done === 0) {
+    biases.push('Sesgo "Todo o Nada": un mal descanso no anula el día. Activá la Misión Mínima (3 hábitos) para proteger la racha.');
+  }
+  if (painWhileDone > 0) {
+    biases.push('Exceso de confianza / Ignorar señal articular: marcaste dolor y serie completada. Priorizá longevidad (Inversión) y rotá variante.');
+  }
+  if (state.weightsHistory.length >= 2) {
+    const last = state.weightsHistory[state.weightsHistory.length - 1].kg;
+    const prev = state.weightsHistory[state.weightsHistory.length - 2].kg;
+    if (last - prev >= 0.5) {
+      biases.push('Aversión a fluctuación diaria: +0,5 kg en 24 h suele ser agua/glucógeno/sodio, no grasa. Evaluá siempre la media semanal.');
+    }
+  }
+
+  const triggers = [];
+  if (totalSleep < 6.5) triggers.push(`Sueño total bajo (${totalSleep} h): hoy sumá +1 RIR y priorizá técnica.`);
+  else if (state.readiness.sleep < 6.5 && (state.readiness.napMin || 0) > 0) triggers.push(`Sueño repartido (${state.readiness.sleep} h + ${state.readiness.napMin} min siesta): intentá recuperar ≥7 h seguidas de noche.`);
+  if (state.readiness.saved && state.readiness.soreness >= 4 && state.readiness.energy <= 2) {
+    triggers.push('Fatiga sistémica (cansancio/fatiga ≥4 y energía ≤2): bajá 1 serie por ejercicio hoy o priorizá recuperación.');
+  }
+  if (mealsDoneCount < 3) triggers.push('Adherencia nutricional baja hoy: usá el botón "Cambiar" en comidas para swaps rápidos.');
+  if (state.waterLiters < 1.5) triggers.push('Hidratación baja (<1,5 L): sumá 500 ml antes de tu próxima comida.');
+  if (painCount > 0) triggers.push(`${painCount} ejercicio(s) con alerta articular: revisá la postura roja/turquesa o aplicá Rotación Segura.`);
+  if (!triggers.length) triggers.push('Sin fricciones críticas detectadas. Mantené el foco en la doble progresión.');
+
+  return { total, sleepScore, trainScore, mealScore, waterScore, penalty, status, triggers, confidencePct, marginErr, bottleneck, biases };
+}
+
+const COUNTERFACTUAL_SCENARIOS = {
+  overload_tired: {
+    title: 'Subir +2,5 kg hoy durmiendo <6,5 h',
+    order1: '1er orden (hoy): mayor tensión mecánica aparente, pero técnica degradada en las últimas 2 reps.',
+    order2: '2do orden (7 días): deuda de recuperación en SNC y alta probabilidad de molestia tendinosa.',
+    order3: '3er orden (30 días): pausa forzada de 1–2 semanas que borra el avance acumulado.',
+    verdict: 'Decisión recomendada (Inversión): mantener carga y sumar +1 RIR; progresar recién tras dormir ≥7 h.'
+  },
+  skip_protein: {
+    title: 'Saltear 2 comidas / bajar de 110 g P dos veces por semana',
+    order1: '1er orden (hoy): menor ingesta calórica inmediata (−500 kcal).',
+    order2: '2do orden (7 días): aumento de hambre nocturna y mayor catabolismo post-entreno.',
+    order3: '3er orden (30 días): pérdida de firmeza muscular ("aspecto blando") en vez de recomposición dura.',
+    verdict: 'Decisión recomendada (Primeros Principios): proteger siempre el piso de 146 g P usando swaps rápidos.'
+  },
+  skip_deload: {
+    title: 'Saltar las semanas de descarga (S9 / S17)',
+    order1: '1er orden (hoy): mantenés volumen alto y sensación de "no aflojar".',
+    order2: '2do orden (14 días): estancamiento de cargas en básicos y suba de cansancio/dolor articular.',
+    order3: '3er orden (60 días): sobreentrenamiento leve o lesión que corta el macrociclo de 26 semanas.',
+    verdict: 'Decisión recomendada (Sistemas): respetar S9/S17 a 2.150 kcal para disipar fatiga y volver más fuerte.'
+  },
+  stay_consistent: {
+    title: 'Sostener ≥80% adherencia + 146 g P + 4 días Gym por 16 semanas',
+    order1: '1er orden (7 días): estabilización de energía, sueño (con Magnesio 22:45) y ritmo de entreno.',
+    order2: '2do orden (6–8 sem): caída clara de cintura hacia <85,5 cm y retención total de fuerza.',
+    order3: '3er orden (12–16 sem): zona media sin panza (~65 kg / ~16% grasa) lista para fase de definición (12–13%).',
+    verdict: 'Decisión recomendada (Consistencia Bayesiana): proteger la racha semanal antes que buscar perfección diaria.'
+  }
+};
+
+function getTTFVStatus() {
+  const h24 = !!(state.readiness.saved && Object.keys(state.setLogs || {}).length > 0);
+  const snapCount = Object.keys(state.dailySnapshots || {}).length;
+  const d7 = !!(snapCount >= 3 && state.lastBackupIso);
+  const s7 = getLast7Snapshots();
+  const d30 = !!(snapCount >= 10 && s7.avg >= 75);
+  return { h24, d7, d30, snapCount };
+}
 
 // =========================================================================
 // 4. STATE & PERSISTENCE
 // =========================================================================
+const SCHEMA_VERSION = 4;
 function defaultState() {
   return {
+    schemaVersion: SCHEMA_VERSION,
     tab: 'hoy',
-    selectedDate: PLAN_START_ISO, // Lun 21/12/2026
+    planStartIso: PLAN_START_ISO,
+    selectedDate: getRealTodayISO(), // Se ajusta automáticamente a hoy
     calView: 'week', // 'month' | 'week' | 'macro'
     calMonthYear: 2026,
     calMonthIdx: 11, // Diciembre (0-indexed)
@@ -850,13 +1571,36 @@ function defaultState() {
     speed: 1,
     playing: true,
     waterLiters: 0,
-    readiness: { weight: 70.0, sleep: 7.5, soreness: 2, energy: 4, saved: false },
+    readiness: { weight: 70.0, sleep: 7.5, napMin: 0, soreness: 2, energy: 4, saved: false },
     weightsHistory: [{ day: '21/12', kg: 70.0 }],
     setLogs: {},
     videoUrls: {},
     mealsDone: {},
     mealSwaps: {},
     groceryChecked: {},
+    groceryDays: 7,
+    groceryMealFilter: 'all',
+    grocerySmartSplit: true,
+    supplements: { wheyScoops: 30, magServings: 30 },
+    dailySnapshots: {},
+    minMission: {},
+    painDates: {},
+    lastBackupIso: null,
+    mentorLevel: 'principiante',
+    mentorMode: 'directo',
+    simScenario: 'stay_consistent',
+    activeRotations: {},
+    dayOverrides: {},
+    supDeducted: {},
+    waistHistory: [],
+    gymCompactMode: false,
+    foodLog: {},
+    mediaInbox: {},
+    inboxMode: 'log',
+    lastConsultReply: '',
+    aiBusy: false,
+    aiConfig: { provider: 'omniroute', apiKey: '', proxyUrl: 'http://localhost:20128/v1', model: 'auto' },
+    aiTestStatus: '',
     changeLog: [
       { id: 'c0', date: '21/12/2026 · Inicio', week: 1, domain: 'nutrition_target', title: 'Plan inicial calibrado', prev: 'EMOM + yogur + tostadas arroz', next: 'Gym 24 hs Upper/Lower + 1.818 kcal (146 g P)', reason: 'Déficit moderado para bajar de ~24% a 12–13% grasa sin perder músculo.' },
       { id: 'c1', date: '21/12/2026 · Suplementos', week: 1, domain: 'nutrition_target', title: 'Timing separado de suplementos', prev: 'Whey + Magnesio juntos pre-entreno', next: 'Whey 09:45 hs · Magnesio 22:45 hs', reason: 'Evita efecto sedante del glicinato pre-pesas y mejora sueño nocturno.' }
@@ -867,11 +1611,38 @@ function defaultState() {
 let state = defaultState();
 try {
   const saved = localStorage.getItem(STORE_KEY);
-  if (saved) state = Object.assign(defaultState(), JSON.parse(saved));
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    state = Object.assign(defaultState(), parsed);
+    state.supplements = Object.assign({ wheyScoops: 30, magServings: 30 }, parsed.supplements || {});
+    state.dailySnapshots = parsed.dailySnapshots || {};
+    state.minMission = parsed.minMission || {};
+    state.painDates = parsed.painDates || {};
+    state.activeRotations = parsed.activeRotations || {};
+    state.dayOverrides = parsed.dayOverrides || {};
+    state.supDeducted = parsed.supDeducted || {};
+    state.waistHistory = Array.isArray(parsed.waistHistory) ? parsed.waistHistory : [];
+    state.foodLog = parsed.foodLog || {};
+    state.mediaInbox = parsed.mediaInbox || {};
+    state.aiBusy = false;
+    state.aiConfig = Object.assign({ provider: 'omniroute', apiKey: '', proxyUrl: 'http://localhost:20128/v1', model: 'auto' }, parsed.aiConfig || {});
+    state.readiness = Object.assign({ weight: 70.0, sleep: 7.5, napMin: 0, soreness: 2, energy: 4, saved: false }, parsed.readiness || {});
+    state.planStartIso = parsed.planStartIso || PLAN_START_ISO;
+    state.schemaVersion = SCHEMA_VERSION;
+  }
+  if (!getDateInfo(state.selectedDate)) {
+    const tIso = getRealTodayISO();
+    state.selectedDate = getDateInfo(tIso) ? tIso : getPlanStart();
+  }
 } catch (e) {}
 
 function saveState() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  try {
+    state.schemaVersion = SCHEMA_VERSION;
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  } catch (e) {
+    toast('Espacio local lleno: exportá tu backup JSON en Progreso');
+  }
 }
 
 function toast(msg) {
@@ -1025,9 +1796,10 @@ function renderHoy() {
   const info = getDateInfo(state.selectedDate) || getDateInfo(PLAN_START_ISO);
   const nt = getNutritionTarget();
   const doneMeals = MEAL_TEMPLATES.filter(m => state.mealsDone[m.id]).length;
-  const kcalDone = MEAL_TEMPLATES.filter(m => state.mealsDone[m.id]).reduce((a, b) => a + b.kcal, 0);
+  const adj = computeAdaptiveAdjustment();
+  const kcalDone = adj.intake.kcal;
   const dayProg = info.sched.id !== 'rest' ? countDayCompletion(state.currentWeek, info.sched.id) : { done: 0, total: 0 };
-  const lowSleep = state.readiness.sleep < 6.5;
+  const lowSleep = adj.totalSleep < 6.5;
 
   return `
     <div class="hero-session">
@@ -1038,6 +1810,7 @@ function renderHoy() {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${info.sched.id !== 'rest' ? `<button class="btn primary" id="goWorkoutBtn" type="button">Empezar ${info.sched.short}</button>` : `<button class="btn" id="goCalBtn" type="button">Ver semana</button>`}
+        <button class="btn sm" id="startTodayBtn" type="button" title="Si ayer faltaste, tocá acá para que hoy sea Día 1 (Torso A)">Hoy arranca mi Sem 1</button>
       </div>
     </div>
 
@@ -1048,7 +1821,70 @@ function renderHoy() {
       <div class="kpi"><div class="val num">${state.waterLiters.toFixed(1)} / 3.0 L</div><div class="lbl">Hidratación hoy</div></div>
     </div>
 
-    ${lowSleep ? `<div class="banner warn"><strong>Alerta de recuperación:</strong> dormiste menos de 6,5 h (${state.readiness.sleep} h). Hoy priorizá técnica limpia y dejá <strong>1 RIR extra</strong> en los básicos.</div>` : ''}
+    ${lowSleep ? `<div class="banner warn"><strong>Alerta de recuperación:</strong> sueño total bajo (${adj.totalSleep} h). Hoy priorizá técnica limpia y dejá <strong>1 RIR extra</strong> en los básicos.</div>` : ''}
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div>
+          <h2 style="margin:0;">Entrada rápida 360° <span class="tag ${hasAiEnabled()?'done':''}" style="vertical-align:middle;margin-left:4px;">${hasAiEnabled()?'IA 360° Activa':'Modo Local'}</span></h2>
+          <div class="small">Contame qué comiste, dormiste o entrenaste, o consultame algo del plan.</div>
+        </div>
+        <div class="seg-ctrl">
+          <button type="button" class="seg-btn ${(state.inboxMode||'log')==='log'?'active':''}" data-imode="log" style="padding:4px 10px;min-height:32px;font-size:12px;">Ingresar dato</button>
+          <button type="button" class="seg-btn ${state.inboxMode==='ask'?'active':''}" data-imode="ask" style="padding:4px 10px;min-height:32px;font-size:12px;">Consultar</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input type="text" id="multiTextIn" placeholder="${state.inboxMode==='ask'?'Ej: ¿Qué hago si me duele el hombro?':'Ej: Comí 2 empanadas 480 kcal 16g p · Dormí 6h siesta 30m'}" style="flex:1;">
+        <button type="button" class="btn sm primary" id="multiSendBtn" ${state.aiBusy?'disabled':''}>${state.aiBusy?'Analizando...':'Procesar'}</button>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button type="button" class="btn xs" id="voiceDictateBtn">🎙️ Dictar voz</button>
+        <button type="button" class="btn xs" id="audioRecBtn">⏺️ Grabar audio</button>
+        <label class="btn xs" style="cursor:pointer;">
+          📷 Foto (comida/físico)
+          <input type="file" accept="image/*" capture="environment" id="photoUploadIn" style="display:none;">
+        </label>
+        <label class="btn xs" style="cursor:pointer;">
+          🎥 Video (técnica)
+          <input type="file" accept="video/*" capture="environment" id="videoUploadIn" style="display:none;">
+        </label>
+      </div>
+
+      ${state.lastConsultReply ? `<div class="banner" style="margin:10px 0 0;font-size:12.5px;"><strong>Respuesta 360°:</strong> ${state.lastConsultReply}</div>` : ''}
+
+      ${(() => {
+        const iso = state.selectedDate || PLAN_START_ISO;
+        const list = (state.mediaInbox && state.mediaInbox[iso]) || [];
+        if (!list.length) return '';
+        return `<details class="drawer" style="margin-top:8px;" open>
+          <summary>Registro multimedia de hoy (${list.length})</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+            ${list.slice(0, 6).map((it, idx) => `
+              <div style="padding:8px;border-radius:10px;background:#080E1B;border:1px solid var(--border);font-size:12.4px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                  <span><span class="tag accent">${it.mode}</span> <strong>${it.time}</strong> · ${it.summary}</span>
+                  <button type="button" class="btn xs danger" data-delinbox="${idx}">Quitar</button>
+                </div>
+                ${it.text ? `<div class="muted">${it.text}</div>` : ''}
+                ${it.thumb ? `<img src="${it.thumb}" alt="Foto registrada" style="margin-top:6px;max-width:160px;border-radius:8px;border:1px solid var(--border);display:block;">` : ''}
+                ${it.type === 'audio' && window._sessionMediaUrls[it.id] ? `<audio controls src="${window._sessionMediaUrls[it.id]}" style="margin-top:6px;width:100%;height:34px;"></audio>` : ''}
+                ${it.type === 'video' && window._sessionMediaUrls[it.id] ? `<video controls playsinline src="${window._sessionMediaUrls[it.id]}" style="margin-top:6px;width:100%;max-height:180px;border-radius:8px;background:#000;"></video>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </details>`;
+      })()}
+    </div>
+
+    <div class="card" style="margin-bottom:12px;border-color:rgba(20,184,166,.35);">
+      <h2 style="margin:0 0 6px;">Ajuste automático del plan (en vivo)</h2>
+      <div class="small" style="line-height:1.55;">
+        ${adj.notes.map(n => `• ${n}`).join('<br>')}
+      </div>
+    </div>
+    ${(state.readiness.saved && state.readiness.soreness >= 4 && state.readiness.energy <= 2) ? `<div class="banner danger"><strong>Fatiga sistémica detectada:</strong> cansancio/fatiga (${state.readiness.soreness}/5) y energía baja (${state.readiness.energy}/5). Hoy restá <strong>1 serie por ejercicio</strong> y protegé la técnica.</div>` : ''}
 
     <div class="grid-2">
       <div class="card">
@@ -1059,16 +1895,29 @@ function renderHoy() {
             <input type="number" step="0.1" inputmode="decimal" id="rWeight" value="${state.readiness.weight}">
           </div>
           <div>
-            <label class="flbl" for="rSleep">Sueño (horas)</label>
+            <label class="flbl" for="rSleep">Sueño noche (h)</label>
             <input type="number" step="0.5" inputmode="decimal" id="rSleep" value="${state.readiness.sleep}">
           </div>
-          <div>
-            <label class="flbl" for="rSore">Agujetas (1–5)</label>
-            <input type="number" min="1" max="5" inputmode="numeric" id="rSore" value="${state.readiness.soreness}">
+          <div style="grid-column:1 / -1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <span class="flbl" style="margin:0;">Siesta hoy (min)</span>
+              <span class="small num" style="color:#5EEAD4;">Total sueño: <strong>${adj.totalSleep} h</strong></span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;">
+              ${[0,20,30,45,60,90].map(m => `<button type="button" class="btn xs ${(state.readiness.napMin||0)===m?'primary':''}" data-rnap="${m}" style="padding:0;min-height:36px;font-size:12px;">${m===0?'No':m+'m'}</button>`).join('')}
+            </div>
           </div>
           <div>
-            <label class="flbl" for="rEnergy">Energía (1–5)</label>
-            <input type="number" min="1" max="5" inputmode="numeric" id="rEnergy" value="${state.readiness.energy}">
+            <div class="flbl">Cansancio / Fatiga (1–5)</div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+              ${[1,2,3,4,5].map(n => `<button type="button" class="btn xs ${state.readiness.soreness===n?'primary':''}" data-rsore="${n}" style="padding:0;min-height:40px;font-weight:700;">${n}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="flbl">Energía (1–5)</div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+              ${[1,2,3,4,5].map(n => `<button type="button" class="btn xs ${state.readiness.energy===n?'primary':''}" data-renergy="${n}" style="padding:0;min-height:40px;font-weight:700;">${n}</button>`).join('')}
+            </div>
           </div>
         </div>
         <button class="btn primary full" style="margin-top:12px;" id="saveReadiness" type="button">Guardar check-in</button>
@@ -1088,11 +1937,43 @@ function renderHoy() {
         </div>
         <div class="banner" style="margin:0;">
           <strong>Timing obligatorio hoy:</strong><br>
-          • <strong>09:45 hs:</strong> ENA Truemade Whey (post-entreno).<br>
-          • <strong>22:45 hs:</strong> Holo Magnesio Total 5 (pre-sueño).
+          • <strong>09:45 hs:</strong> ENA Truemade Whey (stock: <strong>${state.supplements.wheyScoops}</strong> scoops).<br>
+          • <strong>22:45 hs:</strong> Holo Magnesio Total 5 (stock: <strong>${state.supplements.magServings}</strong> dosis).
         </div>
+        ${(state.supplements.wheyScoops <= 5 || state.supplements.magServings <= 5) ? `<div class="banner warn" style="margin:8px 0 0;font-size:12.2px;"><strong>Stock bajo:</strong> te quedan ≤5 días de suplementos. Reponé desde la pestaña <strong>Comidas</strong>.</div>` : ''}
       </div>
     </div>
+
+    ${(() => {
+      const hs = computeHealthScore();
+      const iso = state.selectedDate || PLAN_START_ISO;
+      const mm = state.minMission[iso] || {};
+      const preDeload = [8, 16, 25].includes(state.currentWeek);
+      const isDeload = [9, 17, 26].includes(state.currentWeek);
+      return `
+        ${preDeload ? `<div class="banner warn" style="margin-top:12px;"><strong>Aviso pre-descarga (próxima semana S${state.currentWeek+1}):</strong> en breve entrás a semana de descarga (<strong>2.150 kcal</strong>, menor volumen de series). Esperá sentir menos fatiga y posible +0,4–0,8 kg transitorios por glucógeno/agua.</div>` : ''}
+        ${isDeload ? `<div class="banner" style="margin-top:12px;"><strong>Semana de descarga activa (S${state.currentWeek}):</strong> objetivo <strong>2.150 kcal</strong> y técnica limpia para disipar fatiga acumulada.</div>` : ''}
+        <div class="card" style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <h2 style="margin:0;">Misión mínima del día ${hs.total < 55 ? '· <span style="color:#FCA5A5;">Modo rescate</span>' : ''}</h2>
+            <span class="tag ${hs.status.cls}">${hs.total}/100 · ${hs.status.label}</span>
+          </div>
+          <div class="small" style="margin-bottom:8px;">3 hábitos clave para sostener racha incluso en días difíciles:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${[
+              { k: 'walk', lbl: 'Caminar 20 min' },
+              { k: 'prot', lbl: 'Cumplir 146 g P' },
+              { k: 'sleep', lbl: 'Dormir ≥ 7 h' }
+            ].map(item => `
+              <label style="flex:1 1 150px;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:${mm[item.k]?'rgba(20,184,166,.12)':'#080E1B'};cursor:pointer;font-size:13px;">
+                <input type="checkbox" data-mm="${item.k}" ${mm[item.k]?'checked':''} style="width:18px;height:18px;accent-color:#14B8A6;">
+                <span style="${mm[item.k]?'text-decoration:line-through;color:#86EFAC;':''}">${item.lbl}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    })()}
   `;
 }
 
@@ -1151,10 +2032,11 @@ function renderEntreno() {
           <div>
             <h2 style="margin:0;">${ex.order}. ${ex.nameEs}</h2>
             <div class="muted num">${ex.sets}×${ex.repMin === ex.repMax ? ex.repMin : ex.repMin + '–' + ex.repMax} · RIR ${ex.targetRir} · Tempo ${ex.tempo}</div>
+            ${state.activeRotations && state.activeRotations[ex.id] ? `<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="tag warn">Rotado → ${state.activeRotations[ex.id]}</span><button type="button" class="btn xs" id="restoreRotBtn">Restaurar</button></div>` : ''}
           </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn sm ${state.playing ? 'active' : ''}" id="togglePlay">${state.playing ? 'Pausar ciclo' : 'Reanudar'}</button>
-            <button type="button" class="btn sm ${state.speed === 0.5 ? 'active' : ''}" id="toggleSpeed">${state.speed}×</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn sm ${state.gymCompactMode ? 'primary' : ''}" id="toggleGymCompact">${state.gymCompactMode ? 'Solo Gym ✓' : 'Solo Gym'}</button>
+            ${!state.gymCompactMode ? `<button type="button" class="btn sm ${state.playing ? 'active' : ''}" id="togglePlay">${state.playing ? 'Pausar' : 'Reanudar'}</button><button type="button" class="btn sm ${state.speed === 0.5 ? 'active' : ''}" id="toggleSpeed">${state.speed}×</button>` : ''}
           </div>
         </div>
 
@@ -1169,7 +2051,7 @@ function renderEntreno() {
           </div>
         ` : ''}
 
-        <div class="media-stage" style="margin-top:12px;">
+        <div class="media-stage" style="margin-top:12px;${state.gymCompactMode?'display:none;':''}">
           <div class="media-head" style="margin-bottom:8px;">
             <span class="small"><strong>Ángulo de referencia:</strong></span>
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -1208,7 +2090,16 @@ function renderEntreno() {
         </div>
 
         ${allTopHit ? `<div class="banner"><strong>¡Doble progresión lista!</strong> Completaste ${ex.sets}×${ex.repMax} sin molestias. Subí <strong>+${ex.day.startsWith('lower') ? '2,5' : '1,25–2,5'} kg</strong> la próxima semana y arrancá en ${ex.repMin} reps.</div>` : ''}
-        ${anyPain ? `<div class="banner danger"><strong>Alerta articular:</strong> bajá a RIR 2–3 o rotá a una variante segura: ${(ex.swap||[]).join(', ') || 'consultar'}.</div>` : ''}
+        ${(() => {
+          const pDates = (state.painDates && state.painDates[ex.id]) || [];
+          const recurrent = pDates.length >= 2;
+          const rot = SAFE_ROTATIONS[ex.id] || ((ex.swap||[]).join(', ') || 'consultar variante biomecánica');
+          if (!anyPain && !recurrent) return '';
+          return `<div class="banner danger" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+            <div><strong>${recurrent ? 'Dolor articular recurrente ('+pDates.length+' sesiones):' : 'Alerta articular:'}</strong> bajá a RIR 2–3 o aplicá <strong>Rotación Segura</strong> → ${rot}.</div>
+            <button type="button" class="btn xs" id="applySafeRotBtn">Registrar rotación</button>
+          </div>`;
+        })()}
 
         <!-- Fast Mobile Set Logger -->
         <div style="margin-top:14px;">
@@ -1232,7 +2123,7 @@ function renderEntreno() {
         </div>
 
         <!-- Incorrecta (Rojo + Músculos en riesgo) vs Correcta (Turquesa + Músculos entrenados) -->
-        <details class="drawer" open>
+        <details class="drawer" ${state.gymCompactMode?'':'open'}>
           <summary>Postura: Incorrecta (riesgo) vs. Correcta (entrenamiento)</summary>
           <div class="compare-grid">
             <div class="cmp-card cmp-bad">
@@ -1350,7 +2241,18 @@ function renderCalendario() {
               <div class="small">${dInfo.sched.desc} · ${dInfo.sched.time}</div>
             </div>
           </div>
-          ${dInfo.sched.id !== 'rest' ? `<button type="button" class="btn sm primary" data-openiso="${iso}">Ir a entrenar</button>` : `<span class="tag">Libre</span>`}
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <select data-override="${iso}" aria-label="Reprogramar día" style="width:auto;min-height:36px;font-size:12px;padding:4px 6px;">
+              <option value="" ${!dInfo.isOverridden?'selected':''}>Plan base</option>
+              <option value="upper_a" ${dInfo.isOverridden && dInfo.sched.id==='upper_a'?'selected':''}>Torso A</option>
+              <option value="lower_a" ${dInfo.isOverridden && dInfo.sched.id==='lower_a'?'selected':''}>Pierna A</option>
+              <option value="active_recovery" ${dInfo.isOverridden && dInfo.sched.id==='active_recovery'?'selected':''}>Descarga</option>
+              <option value="upper_b" ${dInfo.isOverridden && dInfo.sched.id==='upper_b'?'selected':''}>Torso B</option>
+              <option value="lower_b" ${dInfo.isOverridden && dInfo.sched.id==='lower_b'?'selected':''}>Pierna B</option>
+              <option value="rest" ${dInfo.isOverridden && dInfo.sched.id==='rest'?'selected':''}>Descanso</option>
+            </select>
+            ${dInfo.sched.id !== 'rest' ? `<button type="button" class="btn sm primary" data-openiso="${iso}">Entrenar</button>` : `<span class="tag">Libre</span>`}
+          </div>
         </div>
       `);
     }
@@ -1385,6 +2287,15 @@ function renderCalendario() {
 
   return `
     <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:#080E1B;border:1px solid var(--border);font-size:12.5px;">
+        <div>
+          <strong>Inicio de tu Semana 1 (Día 1 · Torso A):</strong> <span class="num" style="color:#5EEAD4;">${fmtDateFull(getPlanStart())}</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input type="date" id="planStartIn" value="${getPlanStart()}" style="width:auto;min-height:34px;font-size:13px;padding:4px 8px;">
+          <button type="button" class="btn xs primary" id="setPlanStartTodayBtn">Arrancar hoy</button>
+        </div>
+      </div>
       <div class="cal-toolbar">
         <h2 style="margin:0;">Calendario de entrenamiento</h2>
         <div class="seg-ctrl" role="tablist">
@@ -1396,8 +2307,20 @@ function renderCalendario() {
       ${bodyHtml}
     </div>
 
+    ${[8,16,25].includes(state.currentWeek) ? `<div class="banner warn"><strong>Preventivo 72 h:</strong> la semana próxima (S${state.currentWeek+1}) es de <strong>descarga</strong> (2.150 kcal, menos series efectivas).</div>` : ''}
+
     <div class="card">
-      <h2>Historial de cambios</h2>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <h2 style="margin:0;">Historial de cambios y reprogramaciones</h2>
+        <button type="button" class="btn xs primary" id="addLogBtn">+ Registrar ajuste</button>
+      </div>
+      <div id="quickLogForm" style="display:none;margin-bottom:10px;padding:10px;border-radius:10px;background:#080E1B;border:1px solid var(--border);">
+        <div class="grid-2" style="gap:8px;">
+          <input type="text" id="qlTitle" placeholder="Ej: Moví Torso B al viernes" style="min-height:36px;font-size:13px;">
+          <input type="text" id="qlReason" placeholder="Motivo (ej: horario laboral)" style="min-height:36px;font-size:13px;">
+        </div>
+        <button type="button" class="btn xs primary" style="margin-top:8px;" id="saveQuickLogBtn">Guardar en historial</button>
+      </div>
       ${state.changeLog.map(c => `
         <div class="log-item ${c.domain === 'exercise_swap' ? 'swap' : c.domain === 'deload' ? 'deload' : ''}">
           <div class="log-meta">${c.date} · Semana ${c.week}</div>
@@ -1411,12 +2334,12 @@ function renderCalendario() {
 
 function renderNutricion() {
   const nt = getNutritionTarget();
-  const kcalDone = MEAL_TEMPLATES.filter(m => state.mealsDone[m.id]).reduce((a, m) => {
-    const sw = state.mealSwaps[m.id] ?? -1;
-    const item = sw >= 0 && m.swaps[sw] ? m.swaps[sw] : m;
-    return a + item.kcal;
-  }, 0);
+  const iso = state.selectedDate || PLAN_START_ISO;
+  const intake = getDailyIntake(iso);
+  const kcalDone = intake.kcal;
   const pct = Math.min(100, Math.round((kcalDone / nt.kcal) * 100));
+  const kcalDelta = kcalDone - nt.kcal;
+  const extras = (state.foodLog && state.foodLog[iso]) || [];
 
   return `
     <div class="card">
@@ -1430,10 +2353,40 @@ function renderNutricion() {
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-        <span class="muted">Consumido hoy</span>
-        <span class="num"><strong>${kcalDone}</strong> / ${nt.kcal} kcal (${pct}%)</span>
+        <span class="muted">Consumido real hoy (${fmtDateFull(iso)})</span>
+        <span class="num"><strong>${kcalDone}</strong> / ${nt.kcal} kcal · <strong>${intake.p}</strong>/${nt.p}g P (${pct}%)</span>
       </div>
-      <div class="bar-track"><div class="bar-fill ${pct>=95?'green':''}" style="width:${pct}%"></div></div>
+      <div class="bar-track"><div class="bar-fill ${kcalDelta>200?'':pct>=95?'green':''}" style="width:${pct}%;${kcalDelta>200?'background:#F59E0B;':''}"></div></div>
+      ${kcalDelta > 200 ? `<div class="banner warn" style="margin:10px 0 0;font-size:12.2px;"><strong>Exceso de +${kcalDelta} kcal hoy:</strong> mañana restá ~${Math.round(kcalDelta/4)} g de carbos o sumá ${Math.round(kcalDelta/6)} min de caminata (mantené los ${nt.p} g de proteína).</div>` : ''}
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <h2 style="margin:0;">Registrar qué comiste (extras / fuera del plan)</h2>
+        <span class="small num">${extras.length} ítem(s)</span>
+      </div>
+      <div class="small" style="margin-bottom:8px;">Todo lo que cargues queda guardado por fecha y año exacto (${iso}) y recalcula tu plan al instante.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+        ${[
+          { name: 'Café c/ leche', kcal: 90, p: 4 },
+          { name: '1 empanada', kcal: 240, p: 8 },
+          { name: '100 g pollo extra', kcal: 165, p: 31 },
+          { name: '2 huevos', kcal: 140, p: 12 },
+          { name: '1 fruta', kcal: 85, p: 1 }
+        ].map((q, i) => `<button type="button" class="btn xs" data-qfood="${i}">+ ${q.name} (${q.kcal})</button>`).join('')}
+      </div>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;align-items:center;">
+        <input type="text" id="foodNameIn" placeholder="Ej: 2 porciones pizza" style="min-height:40px;font-size:14px;">
+        <input type="number" inputmode="numeric" id="foodKcalIn" placeholder="kcal (auto)" style="min-height:40px;font-size:14px;">
+        <input type="number" inputmode="numeric" id="foodProtIn" placeholder="Prot g (auto)" style="min-height:40px;font-size:14px;">
+        <button type="button" class="btn sm primary" id="addFoodBtn">Sumar</button>
+      </div>
+      ${extras.length ? `<div style="margin-top:8px;">
+        ${extras.map((e, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+          <span><strong>${e.time}</strong> · ${e.name} <span class="num muted">(${e.kcal} kcal · ${e.p}g P)</span></span>
+          <button type="button" class="btn xs danger" data-delfood="${idx}">Quitar</button>
+        </div>`).join('')}
+      </div>` : ''}
     </div>
 
     <div class="card">
@@ -1457,20 +2410,90 @@ function renderNutricion() {
     </div>
 
     <div class="card">
-      <h2>Lista de compras semanal</h2>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">Calculadora de lista de súper (360°)</h2>
+          <div class="small">Se actualiza automáticamente según los <strong>swaps</strong> activos de tus comidas.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn xs primary" id="copyGrocBtn">Copiar lista</button>
+          <button type="button" class="btn xs" id="clearGrocBtn">Desmarcar</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">
+        ${[1, 3, 7, 14, 30].map(d => `<button type="button" class="btn xs ${state.groceryDays===d?'active':''}" data-gdays="${d}">${d===1?'1 día':d===7?'1 sem (7d)':d===30?'1 mes (30d)':d+' días'}</button>`).join('')}
+        <input type="number" id="customGrocDays" min="1" max="90" inputmode="numeric" value="${state.groceryDays}" style="width:70px;min-height:34px;padding:4px 6px;font-size:14px;" title="Días personalizados">
+        <select id="grocMealFilter" style="width:auto;min-height:34px;font-size:13px;padding:4px 8px;">
+          <option value="all" ${state.groceryMealFilter==='all'?'selected':''}>Todas las comidas (6)</option>
+          ${MEAL_TEMPLATES.map(m => `<option value="${m.id}" ${state.groceryMealFilter===m.id?'selected':''}>${m.time} · ${m.title}</option>`).join('')}
+        </select>
+      </div>
+      ${(() => {
+        const days = state.groceryDays || 7;
+        const brk = getGroceryHorizonBreakdown(days);
+        const smartOn = state.grocerySmartSplit !== false;
+        return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding:7px 10px;border-radius:9px;background:#080E1B;border:1px solid var(--border);font-size:12px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#E2E8F0;">
+            <input type="checkbox" id="grocSmartToggle" ${smartOn?'checked':''} style="width:16px;height:16px;accent-color:#14B8A6;">
+            Ajustar carbos por tipo de día
+          </label>
+          <span class="num muted">${brk.liftDays} entreno · ${brk.wedDays} mié (−15% CH) · ${brk.deloadDays} descarga (+40% CH)</span>
+        </div>`;
+      })()}
+
       <div class="grid-2">
-        ${GROCERY_AISLES.map(a => `
-          <div>
-            <h3>${a.name}</h3>
-            ${a.items.map(it => {
-              const ck = !!state.groceryChecked[it];
-              return `<label style="display:flex;align-items:center;gap:9px;margin-bottom:8px;cursor:pointer;font-size:13.2px;color:${ck?'#86EFAC':'#CBD5E1'};min-height:28px;">
-                <input type="checkbox" data-groc="${it}" ${ck?'checked':''} style="width:20px;height:20px;accent-color:#14B8A6;flex-shrink:0;">
-                <span style="${ck?'text-decoration:line-through;':''}">${it}</span>
+        ${AISLE_ORDER.map(aisle => {
+          const items = computeGroceryList(state.groceryDays || 7, state.groceryMealFilter || 'all').filter(x => x.aisle === aisle);
+          if (!items.length) return '';
+          return `<div>
+            <h3>${aisle}</h3>
+            ${items.map(it => {
+              const key = `${aisle}|${it.name}|${it.unit}`;
+              const ck = !!state.groceryChecked[key];
+              return `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;cursor:pointer;font-size:13px;color:${ck?'#86EFAC':'#CBD5E1'};min-height:28px;">
+                <span style="display:flex;align-items:center;gap:8px;">
+                  <input type="checkbox" data-groc="${key}" ${ck?'checked':''} style="width:19px;height:19px;accent-color:#14B8A6;flex-shrink:0;">
+                  <span style="${ck?'text-decoration:line-through;':''}">${it.name}</span>
+                </span>
+                <strong class="num" style="color:${ck?'#86EFAC':'#5EEAD4'};white-space:nowrap;">${fmtQty(it.total, it.unit)}</strong>
               </label>`;
             }).join('')}
-          </div>
-        `).join('')}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div>
+          <h2 style="margin:0;">Stock de suplementos</h2>
+          <div class="small">Control automático según tus <strong>${state.groceryDays || 7} días</strong> proyectados.</div>
+        </div>
+      </div>
+      <div class="grid-2" style="gap:10px;">
+        ${[
+          { key: 'wheyScoops', name: 'ENA Truemade Whey (31 g · 930 g = 30)', unit: 'scoops', time: '09:45 hs' },
+          { key: 'magServings', name: 'Holo Magnesio Total 5 (10 g / día)', unit: 'dosis', time: '22:45 hs' }
+        ].map(sp => {
+          const val = state.supplements[sp.key] ?? 30;
+          const need = state.groceryDays || 7;
+          const low = val <= 5;
+          const short = val < need;
+          return `<div style="padding:10px;border-radius:10px;border:1px solid ${low?'rgba(245,158,11,.55)':'var(--border)'};background:#080E1B;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <strong style="font-size:13px;">${sp.name}</strong>
+              <span class="tag ${low?'warn':'done'}">${sp.time}</span>
+            </div>
+            <div class="num" style="font-size:18px;font-weight:800;margin-bottom:4px;">${val} ${sp.unit}</div>
+            <div class="small" style="margin-bottom:8px;color:${short?'#FCA5A5':'#94A3B8'};">${short ? `Te faltan ${need - val} ${sp.unit} para cubrir ${need} días.` : `Cubre los próximos ${need} días.`}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn xs" data-supd="${sp.key}:-1">−1</button>
+              <button type="button" class="btn xs" data-supd="${sp.key}:1">+1</button>
+              <button type="button" class="btn xs primary" data-supd="${sp.key}:30">+30 (nuevo envase)</button>
+            </div>
+          </div>`;
+        }).join('')}
       </div>
     </div>
   `;
@@ -1517,8 +2540,206 @@ function renderProgreso() {
       </div>
 
       <div class="card">
+        ${(() => {
+          const wh = state.waistHistory || [];
+          const latest = wh.length ? wh[wh.length - 1].cm : null;
+          const prevW = wh.length >= 2 ? wh[wh.length - 2].cm : null;
+          const wDiff = (latest !== null && prevW !== null) ? +(latest - prevW).toFixed(1) : null;
+          const weightStable = hist.length >= 2 && Math.abs(hist[hist.length - 1].kg - hist[hist.length - 2].kg) <= 0.3;
+          const recompReal = weightStable && wDiff !== null && wDiff <= -0.5;
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <h2 style="margin:0;">Cintura · Meta WHtR (&lt;85,5 cm)</h2>
+              ${latest !== null ? `<span class="tag ${latest <= 85.5 ? 'done' : 'warn'}">${latest.toFixed(1)} cm</span>` : ''}
+            </div>
+            <div class="small" style="margin-bottom:8px;">Corte clínico para 1,71 m: <strong>85,5 cm</strong>. Medí 1 vez por semana en ayunas a la altura del ombligo.</div>
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+              <input type="number" step="0.5" inputmode="decimal" id="waistInput" placeholder="Ej: 86.5 cm" style="flex:1;">
+              <button type="button" class="btn sm primary" id="saveWaistBtn">Guardar</button>
+            </div>
+            ${recompReal ? `<div class="banner" style="margin-bottom:8px;font-size:12.2px;"><strong>Recomposición real detectada:</strong> peso estable y cintura bajando (${wDiff} cm). Estás perdiendo grasa y reteniendo músculo.</div>` : ''}
+            ${wh.slice(-4).reverse().map((x, rIdx) => {
+              const realIdx = wh.length - 1 - rIdx;
+              return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+                <span class="num">${x.day} · <strong>${x.cm.toFixed(1)} cm</strong></span>
+                <button type="button" class="btn xs danger" data-delwaist="${realIdx}">Quitar</button>
+              </div>`;
+            }).join('') || '<div class="small muted">Sin mediciones todavía.</div>'}
+          `;
+        })()}
+      </div>
+
+      <div class="card" style="grid-column:1 / -1;">
+        ${(() => {
+          const hs = computeHealthScore();
+          const tips = {
+            principiante: 'Foco actual: dominar postura (comparativo rojo/turquesa), registrar kg/reps y cumplir las 6 comidas sin saltear proteína.',
+            intermedio: 'Foco actual: sostener RIR 1–2 en básicos, aplicar doble progresión (+1,25–2,5 kg) al tocar el tope de reps y respetar los deloads.',
+            avanzado: 'Foco actual: controlar el tempo excéntrico 3-1-1, auditar asimetrías unilaterales y ajustar carbohidratos según media móvil semanal.'
+          };
+          return `
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+              <div>
+                <h2 style="margin:0;">Health Score Bayesiano · Adherencia 360°</h2>
+                <div class="small">Confianza de telemetría: <strong class="num">${hs.confidencePct}% (±${hs.marginErr} pts)</strong> · Cuello de botella #1: <strong>${hs.bottleneck.label}</strong></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="num" style="font-size:26px;font-weight:800;">${hs.total}/100</span>
+                <span class="tag ${hs.status.cls}">${hs.status.label}</span>
+              </div>
+            </div>
+            <div class="banner" style="margin-bottom:10px;background:rgba(20,184,166,.08);">
+              <strong>Teoría de Restricciones (Foco único hoy):</strong> ${hs.bottleneck.label} — ${hs.bottleneck.action}
+            </div>
+            ${hs.biases.length ? `<div class="banner warn" style="margin-bottom:10px;"><strong>Detección metacognitiva de sesgos:</strong><br>${hs.biases.map(b => `• ${b}`).join('<br>')}</div>` : ''}
+            <div class="kpi-row" style="margin-bottom:10px;">
+              <div class="kpi"><div class="val num">${hs.trainScore}/30</div><div class="lbl">Entreno hoy</div></div>
+              <div class="kpi"><div class="val num">${hs.mealScore}/30</div><div class="lbl">Comidas hoy</div></div>
+              <div class="kpi"><div class="val num">${hs.waterScore}/20</div><div class="lbl">Hidratación</div></div>
+              <div class="kpi"><div class="val num">${hs.sleepScore}/20</div><div class="lbl">Recuperación${hs.penalty?` (−${hs.penalty})`:''}</div></div>
+            </div>
+            ${(() => {
+              const s7 = getLast7Snapshots();
+              return `
+                <details class="drawer" ${s7.streakLow >= 3 ? 'open' : ''} style="margin-bottom:10px;">
+                  <summary>Tendencia 7 días (Media: ${s7.avg}/100) y alertas activas</summary>
+                  <div style="padding:10px;border-radius:10px;background:#080E1B;border:1px solid var(--border);margin-top:8px;">
+                  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:56px;">
+                    ${s7.days.map(d => {
+                      const h = d.score === null ? 6 : Math.max(8, Math.round((d.score/100)*46));
+                      const col = d.score === null ? '#1E293B' : d.score >= 80 ? '#14B8A6' : d.score >= 55 ? '#F59E0B' : '#EF4444';
+                      return `<div style="text-align:center;">
+                        <div style="height:${h}px;background:${col};border-radius:4px 4px 2px 2px;margin:0 auto;width:72%;"></div>
+                        <div class="num" style="font-size:10px;color:#94A3B8;margin-top:2px;">${d.label.slice(0,5)}</div>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                  ${s7.streakLow >= 3 ? `<div class="banner danger" style="margin:8px 0 0;font-size:12px;"><strong>Playbook de rescate (3+ días &lt;55):</strong> reducí 1 serie por ejercicio esta semana, priorizá 7 h de sueño y cumplí la <strong>Misión mínima</strong> en Hoy.</div>` : ''}
+                </div>
+              `;
+            })()}
+                  <div class="banner" style="margin:10px 0 0;">
+                    <strong>Alertas y playbooks activos:</strong><br>
+                    ${hs.triggers.map(t => `• ${t}`).join('<br>')}
+                  </div>
+                </details>
+            ${(() => {
+              const mode = state.mentorMode || 'directo';
+              const lv = state.mentorLevel || 'principiante';
+              const modeCopy = {
+                directo: tips[lv],
+                socratico: lv === 'principiante'
+                  ? 'Pregunta guía: ¿Tu última serie de hoy respetó el rango completo sin compensar con la espalda baja? Si dudás, mantené carga y filmate.'
+                  : lv === 'intermedio'
+                  ? 'Pregunta guía: Si la cintura no bajó en 14 días, ¿cuántos días reales cumpliste las 6 comidas y ≥8.000 pasos antes de tocar calorías?'
+                  : 'Pregunta guía: ¿La fatiga actual proviene de exceso de volumen o de déficit de sueño/recuperación? Auditá tu media móvil de 7 días.',
+                premortem: 'Pre-Mortem (Inversión): ¿Qué garantizaría fallar esta semana? 1) Ir al súper sin lista, 2) Ignorar dolor articular, 3) Abandonar el lunes tras un fin de semana flojo. Bloqueo activo: Súper 360° + Rotación Segura + Misión Mínima.'
+              };
+              const ttfv = getTTFVStatus();
+              const sc = COUNTERFACTUAL_SCENARIOS[state.simScenario || 'stay_consistent'];
+              return `
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+                  <div class="small" style="flex:1 1 240px;"><strong>Mentoría cognitiva (${lv} · ${mode}):</strong> ${modeCopy[mode]}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    <div class="seg-ctrl">
+                      ${['principiante','intermedio','avanzado'].map(x => `<button type="button" class="seg-btn ${lv===x?'active':''}" data-mlvl="${x}" style="text-transform:capitalize;padding:4px 9px;min-height:32px;font-size:11.5px;">${x}</button>`).join('')}
+                    </div>
+                    <div class="seg-ctrl">
+                      ${[{id:'directo',l:'Directo'},{id:'socratico',l:'Socrático'},{id:'premortem',l:'Pre-Mortem'}].map(x => `<button type="button" class="seg-btn ${mode===x.id?'active':''}" data-mmode="${x.id}" style="padding:4px 9px;min-height:32px;font-size:11.5px;">${x.l}</button>`).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <details class="drawer" style="margin-top:10px;">
+                  <summary>Simulador "¿Qué pasaría si...?" (2do y 3er orden)</summary>
+                  <div style="margin-top:8px;">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                    <strong style="font-size:12.5px;">Elegí un escenario para simular:</strong>
+                    <select id="simScenarioSel" style="width:auto;min-height:34px;font-size:12.5px;padding:4px 8px;">
+                      ${Object.entries(COUNTERFACTUAL_SCENARIOS).map(([k, v]) => `<option value="${k}" ${(state.simScenario||'stay_consistent')===k?'selected':''}>${v.title}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div style="padding:10px;border-radius:10px;background:#080E1B;border:1px solid var(--border);font-size:12.4px;line-height:1.5;">
+                    <div>• ${sc.order1}</div>
+                    <div>• ${sc.order2}</div>
+                    <div>• ${sc.order3}</div>
+                    <div style="margin-top:6px;color:#5EEAD4;"><strong>${sc.verdict}</strong></div>
+                  </div>
+                  </div>
+                </details>
+
+                <details class="drawer" style="margin-top:8px;">
+                  <summary>Hitos de Activación (24 h · 7 d · 30 d)</summary>
+                  <div style="margin-top:8px;">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:12px;">
+                    <div style="padding:8px 10px;border-radius:9px;background:#080E1B;border:1px solid ${ttfv.h24?'rgba(20,184,166,.5)':'var(--border)'};">
+                      <strong>24 h · Activación</strong> ${ttfv.h24?'✓':'○'}<br><span class="muted">Check-in + 1ra serie registrada</span>
+                    </div>
+                    <div style="padding:8px 10px;border-radius:9px;background:#080E1B;border:1px solid ${ttfv.d7?'rgba(20,184,166,.5)':'var(--border)'};">
+                      <strong>7 d · Consistencia</strong> ${ttfv.d7?'✓':'○'}<br><span class="muted">≥3 días medidos + 1er backup JSON</span>
+                    </div>
+                    <div style="padding:8px 10px;border-radius:9px;background:#080E1B;border:1px solid ${ttfv.d30?'rgba(20,184,166,.5)':'var(--border)'};">
+                      <strong>30 d · Retención</strong> ${ttfv.d30?'✓':'○'}<br><span class="muted">≥10 días + Health Score medio ≥75</span>
+                    </div>
+                  </div>
+                  </div>
+                </details>
+              `;
+            })()}
+          `;
+        })()}
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <h2 style="margin:0;">Motor IA Multimodal (Fotos · Audio · Video)</h2>
+          <span class="tag ${hasAiEnabled()?'done':'warn'}">${hasAiEnabled()?'Conectado ✓':'Offline'}</span>
+        </div>
+        <div class="small" style="margin-bottom:10px;">Elegí <strong>OmniRoute</strong> (formato OpenAI <code>/v1/chat/completions</code>) o <strong>Gemini API directo</strong>. Tu clave se guarda solo en este dispositivo y nunca se exporta en backups.</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="grid-2" style="gap:8px;">
+            <div>
+              <label class="flbl" for="aiProvIn">Proveedor / Protocolo</label>
+              <select id="aiProvIn">
+                <option value="omniroute" ${(state.aiConfig?.provider||'omniroute')==='omniroute'?'selected':''}>OmniRoute (OpenAI /v1)</option>
+                <option value="gemini" ${state.aiConfig?.provider==='gemini'?'selected':''}>Google Gemini API</option>
+              </select>
+            </div>
+            <div>
+              <label class="flbl" for="aiModelIn">Modelo</label>
+              <input type="text" id="aiModelIn" placeholder="auto o gemini-2.5-flash" value="${(state.aiConfig?.model || 'auto').replace(/"/g,'&quot;')}">
+            </div>
+          </div>
+          <div>
+            <label class="flbl" for="aiKeyIn">API Key (OmniRoute <code>sk-...</code> o Gemini <code>AIza...</code>)</label>
+            <input type="password" id="aiKeyIn" autocomplete="off" placeholder="sk-... / AIza..." value="${(state.aiConfig && state.aiConfig.apiKey || '').replace(/"/g,'&quot;')}">
+          </div>
+          <div>
+            <label class="flbl" for="aiProxyIn">URL Base (OmniRoute: <code>http://localhost:20128/v1</code> o tu URL Cloud)</label>
+            <input type="url" id="aiProxyIn" placeholder="http://localhost:20128/v1" value="${(state.aiConfig && state.aiConfig.proxyUrl || '').replace(/"/g,'&quot;')}">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn sm primary" id="saveAiCfgBtn">Guardar conexión</button>
+            <button type="button" class="btn sm" id="testAiCfgBtn">Probar IA</button>
+            ${hasAiEnabled() ? `<button type="button" class="btn sm danger" id="clearAiCfgBtn">Desconectar</button>` : ''}
+          </div>
+          ${state.aiTestStatus ? `<div class="banner ${state.aiTestStatus.startsWith('OK')?'':'danger'}" style="margin:4px 0 0;font-size:12.2px;">${state.aiTestStatus}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Respaldo local (.JSON)</h2>
-        <p class="muted">Todo se guarda automáticamente en tu iPhone/navegador sin necesitar internet. Exportá una copia cada mes para cuidar tus 26 semanas.</p>
+        ${(() => {
+          const last = state.lastBackupIso;
+          let stale = true, msg = 'Aún no exportaste un respaldo.';
+          if (last) {
+            const diffDays = Math.floor((parseISO(state.selectedDate || PLAN_START_ISO) - parseISO(last)) / 86400000);
+            stale = diffDays >= 7;
+            msg = `Último respaldo: ${fmtDateShort(last)} (hace ${Math.max(0, diffDays)} días).`;
+          }
+          return `${stale ? `<div class="banner warn" style="margin-bottom:8px;font-size:12px;"><strong>Recordatorio:</strong> ${msg} Guardá una copia semanal para proteger tus 26 semanas.</div>` : `<div class="small" style="color:#86EFAC;margin-bottom:6px;">${msg}</div>`}`;
+        })()}
+        <p class="muted">Todo se guarda automáticamente en tu iPhone/navegador sin necesitar internet. Exportá una copia cada semana para cuidar tus 26 semanas.</p>
         <div style="display:flex;flex-direction:column;gap:9px;margin-top:12px;">
           <button type="button" class="btn primary" id="exportBtn">Exportar Backup (.json)</button>
           <label class="btn" style="cursor:pointer;">
@@ -1536,6 +2757,7 @@ function renderProgreso() {
 // 8. MAIN RENDER & EVENT BINDING
 // =========================================================================
 function render() {
+  recordDailySnapshot();
   updateHeader();
   const root = document.getElementById('viewRoot');
   if (state.tab === 'hoy') root.innerHTML = renderHoy();
@@ -1552,12 +2774,324 @@ function bindEvents() {
   if (sr) sr.addEventListener('click', () => {
     const w = parseFloat(document.getElementById('rWeight').value) || 70;
     const sl = parseFloat(document.getElementById('rSleep').value) || 7;
-    const so = parseInt(document.getElementById('rSore').value) || 2;
-    const en = parseInt(document.getElementById('rEnergy').value) || 4;
-    state.readiness = { weight: w, sleep: sl, soreness: so, energy: en, saved: true };
+    const so = state.readiness.soreness || 2;
+    const en = state.readiness.energy || 4;
+    state.readiness = { weight: w, sleep: sl, napMin: state.readiness.napMin || 0, soreness: so, energy: en, saved: true };
     state.weightsHistory.push({ day: fmtDateShort(state.selectedDate), kg: w });
     saveState(); toast('Check-in y peso guardados'); render();
   });
+  document.querySelectorAll('[data-imode]').forEach(b => b.addEventListener('click', () => {
+    state.inboxMode = b.dataset.imode; saveState(); render();
+  }));
+  const msb = document.getElementById('multiSendBtn');
+  if (msb) msb.addEventListener('click', async () => {
+    const inp = document.getElementById('multiTextIn');
+    const txt = (inp && inp.value || '').trim();
+    if (!txt) { toast('Escribí o dictá algo primero'); return; }
+    const mode = state.inboxMode || 'log';
+    if (hasAiEnabled()) {
+      state.aiBusy = true; render();
+      try {
+        const res = await callGeminiMultimodal({ text: txt, mode });
+        const iso = state.selectedDate || PLAN_START_ISO;
+        const now = new Date();
+        const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        if (!state.mediaInbox) state.mediaInbox = {};
+        if (!state.mediaInbox[iso]) state.mediaInbox[iso] = [];
+        state.mediaInbox[iso].unshift({ id: 'ai_' + Date.now(), time: hm, type: 'text', mode: mode==='ask'?'IA Consulta':'IA Dato', summary: res.applied.length ? res.applied.join(' · ') : 'Análisis IA', text: res.reply });
+        state.lastConsultReply = res.reply + (res.applied.length ? ` [Cargado: ${res.applied.join(' · ')}]` : '');
+        toast('Procesado con IA 360°');
+      } catch (e) {
+        state.lastConsultReply = parseAndProcessInput(txt, mode) + ` (Fallback local: ${e.message})`;
+        toast('Error IA; procesado en modo local');
+      } finally {
+        state.aiBusy = false; saveState(); render();
+      }
+      return;
+    }
+    state.lastConsultReply = parseAndProcessInput(txt, mode);
+    saveState(); toast('Procesado'); render();
+  });
+  const mti = document.getElementById('multiTextIn');
+  if (mti) mti.addEventListener('keydown', (e) => { if (e.key === 'Enter' && msb) msb.click(); });
+
+  const vdb = document.getElementById('voiceDictateBtn');
+  if (vdb) vdb.addEventListener('click', () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Tu navegador no soporta dictado directo; usá Grabar audio o el teclado con micrófono'); return; }
+    try {
+      const rec = new SR();
+      rec.lang = 'es-AR';
+      rec.interimResults = false;
+      vdb.textContent = '🎙️ Escuchando...';
+      rec.onresult = (ev) => {
+        const spoken = ev.results[0][0].transcript;
+        state.lastConsultReply = parseAndProcessInput(spoken, state.inboxMode || 'log');
+        saveState(); toast('Voz procesada'); render();
+      };
+      rec.onerror = () => { vdb.textContent = '🎙️ Dictar voz'; toast('No se pudo captar voz; revisá permisos del micrófono'); };
+      rec.onend = () => { vdb.textContent = '🎙️ Dictar voz'; };
+      rec.start();
+    } catch (e) { toast('Error al iniciar dictado'); }
+  });
+
+  const arb = document.getElementById('audioRecBtn');
+  if (arb) arb.addEventListener('click', async () => {
+    if (window._activeRec && window._activeRec.state === 'recording') {
+      window._activeRec.stop();
+      arb.textContent = '⏺️ Grabar audio';
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('Grabación de audio no disponible en este navegador'); return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      const mr = new MediaRecorder(stream);
+      window._activeRec = mr;
+      mr.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        const id = 'aud_' + Date.now();
+        window._sessionMediaUrls[id] = URL.createObjectURL(blob);
+        const iso = state.selectedDate || PLAN_START_ISO;
+        const now = new Date();
+        const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        if (!state.mediaInbox) state.mediaInbox = {};
+        if (!state.mediaInbox[iso]) state.mediaInbox[iso] = [];
+        const mode = state.inboxMode || 'log';
+        if (hasAiEnabled()) {
+          state.aiBusy = true; render();
+          try {
+            const b64 = await blobToBase64(blob);
+            const res = await callGeminiMultimodal({ text: 'Transcribí y procesá esta nota de voz.', base64Data: b64, mimeType: 'audio/webm', mode });
+            state.mediaInbox[iso].unshift({ id, time: hm, type: 'audio', mode: mode==='ask'?'IA Audio':'IA Audio', summary: res.applied.length ? res.applied.join(' · ') : 'Audio analizado por IA', text: res.reply });
+            state.lastConsultReply = res.reply + (res.applied.length ? ` [Cargado: ${res.applied.join(' · ')}]` : '');
+            toast('Audio procesado con IA');
+          } catch (e) {
+            state.mediaInbox[iso].unshift({ id, time: hm, type: 'audio', mode: 'Audio', summary: 'Audio guardado (error IA)', text: e.message });
+            toast('Audio guardado (error IA)');
+          } finally {
+            state.aiBusy = false; saveState(); render();
+          }
+          return;
+        }
+        state.mediaInbox[iso].unshift({ id, time: hm, type: 'audio', mode: mode==='ask'?'Consulta':'Audio', summary: 'Nota de audio guardada', text: 'Conectá Gemini API en Progreso para transcripción y carga automática.' });
+        saveState(); toast('Audio guardado'); render();
+      };
+      mr.start();
+      arb.textContent = '⏹️ Detener audio';
+      toast('Grabando audio... tocá de nuevo para detener');
+    } catch (e) { toast('Permiso de micrófono denegado'); }
+  });
+
+  const phi = document.getElementById('photoUploadIn');
+  if (phi) phi.addEventListener('change', (ev) => {
+    const file = ev.target.files[0]; if (!file) return;
+    compressImageToDataUrl(file, async (thumb) => {
+      const iso = state.selectedDate || PLAN_START_ISO;
+      const now = new Date();
+      const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      if (!state.mediaInbox) state.mediaInbox = {};
+      if (!state.mediaInbox[iso]) state.mediaInbox[iso] = [];
+      const mode = state.inboxMode || 'log';
+      const userNote = (document.getElementById('multiTextIn')?.value || '').trim();
+      if (hasAiEnabled()) {
+        state.aiBusy = true; render();
+        try {
+          const b64 = await compressImageForAi(file, 768);
+          const res = await callGeminiMultimodal({ text: userNote || 'Analizá esta foto (si es comida, estimá kcal y proteína en g; si es físico o máquina, evaluá).', base64Data: b64, mimeType: 'image/jpeg', mode });
+          state.mediaInbox[iso].unshift({ id: 'ph_' + Date.now(), time: hm, type: 'photo', mode: 'IA Foto', summary: res.applied.length ? res.applied.join(' · ') : (file.name || 'Foto analizada'), text: res.reply, thumb });
+          state.lastConsultReply = res.reply + (res.applied.length ? ` [Cargado: ${res.applied.join(' · ')}]` : '');
+          toast('Foto analizada con IA 360°');
+        } catch (e) {
+          state.mediaInbox[iso].unshift({ id: 'ph_' + Date.now(), time: hm, type: 'photo', mode: 'Foto', summary: file.name || 'Foto guardada', text: `Error IA: ${e.message}`, thumb });
+          toast('Foto guardada (error IA)');
+        } finally {
+          state.aiBusy = false; saveState(); render();
+        }
+        return;
+      }
+      state.mediaInbox[iso].unshift({
+        id: 'ph_' + Date.now(), time: hm, type: 'photo',
+        mode: mode==='ask'?'Consulta':'Foto',
+        summary: file.name || 'Foto adjunta',
+        text: 'Foto guardada. Conectá tu Gemini API Key en Progreso para estimación automática de calorías y visión 360°.',
+        thumb
+      });
+      saveState(); toast('Foto guardada en el día'); render();
+    });
+  });
+
+  const vdi = document.getElementById('videoUploadIn');
+  if (vdi) vdi.addEventListener('change', async (ev) => {
+    const file = ev.target.files[0]; if (!file) return;
+    const id = 'vid_' + Date.now();
+    window._sessionMediaUrls[id] = URL.createObjectURL(file);
+    const iso = state.selectedDate || PLAN_START_ISO;
+    const now = new Date();
+    const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    if (!state.mediaInbox) state.mediaInbox = {};
+    if (!state.mediaInbox[iso]) state.mediaInbox[iso] = [];
+    const mode = state.inboxMode || 'ask';
+    const userNote = (document.getElementById('multiTextIn')?.value || '').trim();
+    if (hasAiEnabled()) {
+      if (file.size > 15 * 1024 * 1024) {
+        toast('Video >15 MB: recortalo a 5–10 seg para análisis directo');
+        state.mediaInbox[iso].unshift({ id, time: hm, type: 'video', mode: 'Video', summary: file.name, text: 'Video >15 MB cargado localmente (recortalo a ≤10 seg para análisis IA).' });
+        saveState(); render(); return;
+      }
+      state.aiBusy = true; render();
+      try {
+        const b64 = await blobToBase64(file);
+        const res = await callGeminiMultimodal({ text: userNote || 'Evaluá técnica, postura, rango de movimiento y riesgo articular en este video.', base64Data: b64, mimeType: file.type || 'video/mp4', mode });
+        state.mediaInbox[iso].unshift({ id, time: hm, type: 'video', mode: 'IA Video', summary: file.name || 'Video analizado', text: res.reply });
+        state.lastConsultReply = res.reply;
+        toast('Video analizado con IA 360°');
+      } catch (e) {
+        state.mediaInbox[iso].unshift({ id, time: hm, type: 'video', mode: 'Video', summary: file.name, text: `Error IA: ${e.message}` });
+        toast('Video cargado (error IA)');
+      } finally {
+        state.aiBusy = false; saveState(); render();
+      }
+      return;
+    }
+    state.mediaInbox[iso].unshift({
+      id, time: hm, type: 'video',
+      mode: mode==='ask'?'Consulta':'Video',
+      summary: file.name || 'Video adjunto',
+      text: 'Video cargado. Conectá tu Gemini API Key en Progreso para corrección biomecánica automática.'
+    });
+    saveState(); toast('Video cargado'); render();
+  });
+
+  const saBtn = document.getElementById('saveAiCfgBtn');
+  if (saBtn) saBtn.addEventListener('click', () => {
+    const prov = document.getElementById('aiProvIn')?.value || 'omniroute';
+    state.aiConfig = {
+      provider: prov,
+      apiKey: (document.getElementById('aiKeyIn')?.value || '').trim(),
+      proxyUrl: (document.getElementById('aiProxyIn')?.value || '').trim(),
+      model: (document.getElementById('aiModelIn')?.value || '').trim() || (prov === 'omniroute' ? 'auto' : 'gemini-2.5-flash')
+    };
+    state.aiTestStatus = '';
+    saveState(); toast('Configuración guardada. Tocá "Probar IA" para verificar.'); render();
+  });
+  const taBtn = document.getElementById('testAiCfgBtn');
+  if (taBtn) taBtn.addEventListener('click', async () => {
+    const prov = document.getElementById('aiProvIn')?.value || state.aiConfig?.provider || 'omniroute';
+    state.aiConfig = {
+      provider: prov,
+      apiKey: (document.getElementById('aiKeyIn')?.value || '').trim(),
+      proxyUrl: (document.getElementById('aiProxyIn')?.value || '').trim(),
+      model: (document.getElementById('aiModelIn')?.value || '').trim() || (prov === 'omniroute' ? 'auto' : 'gemini-2.5-flash')
+    };
+    if (!hasAiEnabled()) { state.aiTestStatus = 'Falta API Key o URL Base.'; render(); return; }
+    state.aiTestStatus = 'Probando conexión...'; render();
+    const t0 = Date.now();
+    try {
+      const res = await callGeminiMultimodal({ text: 'Respondé únicamente: Conexión 360° operativa.', mode: 'ask' });
+      const ms = Date.now() - t0;
+      state.aiTestStatus = `OK · Conectado (${prov} · ${state.aiConfig.model} · ${ms} ms): ${res.reply || 'Operativo'}`;
+      toast('Conexión IA verificada ✓');
+    } catch (e) {
+      state.aiTestStatus = `ERROR (${prov}): ${e.message}. Verificá que OmniRoute esté corriendo, la URL Base sea correcta y no haya bloqueo CORS/HTTPS→HTTP.`;
+      toast('Error al probar conexión');
+    }
+    saveState(); render();
+  });
+  const caBtn = document.getElementById('clearAiCfgBtn');
+  if (caBtn) caBtn.addEventListener('click', () => {
+    state.aiConfig = { provider: 'omniroute', apiKey: '', proxyUrl: '', model: 'auto' };
+    state.aiTestStatus = '';
+    saveState(); toast('IA desconectada'); render();
+  });
+
+  document.querySelectorAll('[data-delinbox]').forEach(b => b.addEventListener('click', () => {
+    const iso = state.selectedDate || PLAN_START_ISO;
+    if (state.mediaInbox && state.mediaInbox[iso]) state.mediaInbox[iso].splice(+b.dataset.delinbox, 1);
+    saveState(); render();
+  }));
+
+  document.querySelectorAll('[data-rnap]').forEach(b => b.addEventListener('click', () => {
+    state.readiness.napMin = +b.dataset.rnap; saveState(); render();
+  }));
+  const QUICK_FOODS = [
+    { name: 'Café c/ leche', kcal: 90, p: 4 },
+    { name: '1 empanada', kcal: 240, p: 8 },
+    { name: '100 g pollo extra', kcal: 165, p: 31 },
+    { name: '2 huevos', kcal: 140, p: 12 },
+    { name: '1 fruta', kcal: 85, p: 1 }
+  ];
+  document.querySelectorAll('[data-qfood]').forEach(b => b.addEventListener('click', () => {
+    const q = QUICK_FOODS[+b.dataset.qfood];
+    if (!q) return;
+    const iso = state.selectedDate || PLAN_START_ISO;
+    if (!state.foodLog) state.foodLog = {};
+    if (!state.foodLog[iso]) state.foodLog[iso] = [];
+    const now = new Date();
+    const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    state.foodLog[iso].push({ id: 'f_' + Date.now(), time: hm, name: q.name, kcal: q.kcal, p: q.p });
+    saveState(); toast(`Sumado: ${q.name}`); render();
+  }));
+  const afb = document.getElementById('addFoodBtn');
+  if (afb) afb.addEventListener('click', () => {
+    const name = (document.getElementById('foodNameIn').value || '').trim();
+    let kcal = parseInt(document.getElementById('foodKcalIn').value) || 0;
+    let pVal = parseInt(document.getElementById('foodProtIn').value) || 0;
+    if (!name) { toast('Escribí qué comiste'); return; }
+    if (kcal <= 0) {
+      const est = estimateFoodOffline(name);
+      kcal = est.kcal;
+      if (pVal <= 0) pVal = est.p;
+    }
+    const iso = state.selectedDate || PLAN_START_ISO;
+    if (!state.foodLog) state.foodLog = {};
+    if (!state.foodLog[iso]) state.foodLog[iso] = [];
+    const now = new Date();
+    const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    state.foodLog[iso].push({ id: 'f_' + Date.now(), time: hm, name, kcal, p: pVal });
+    saveState(); toast('Comida registrada'); render();
+  });
+  document.querySelectorAll('[data-delfood]').forEach(b => b.addEventListener('click', () => {
+    const iso = state.selectedDate || PLAN_START_ISO;
+    if (state.foodLog && state.foodLog[iso]) state.foodLog[iso].splice(+b.dataset.delfood, 1);
+    saveState(); render();
+  }));
+  document.querySelectorAll('[data-rsore]').forEach(b => b.addEventListener('click', () => {
+    state.readiness.soreness = +b.dataset.rsore; saveState(); render();
+  }));
+  document.querySelectorAll('[data-renergy]').forEach(b => b.addEventListener('click', () => {
+    state.readiness.energy = +b.dataset.renergy; saveState(); render();
+  }));
+  const tgc = document.getElementById('toggleGymCompact');
+  if (tgc) tgc.addEventListener('click', () => {
+    state.gymCompactMode = !state.gymCompactMode; saveState(); render();
+  });
+  function setNewPlanStart(newIso) {
+    if (!newIso) return;
+    state.planStartIso = newIso;
+    state.selectedDate = newIso;
+    state.currentWeek = 1;
+    state.activeDay = 'upper_a';
+    const dt = parseISO(newIso);
+    state.calMonthYear = dt.getFullYear();
+    state.calMonthIdx = dt.getMonth();
+    state.changeLog.unshift({
+      id: 'st_' + Date.now(), date: fmtDateFull(newIso), week: 1,
+      domain: 'schedule', title: 'Inicio de Semana 1 ajustado', prev: 'Plan previo', next: `Día 1 = ${fmtDateFull(newIso)}`,
+      reason: 'Semana recalibrada al día real de arranque.'
+    });
+    saveState(); toast(`Semana 1 arranca el ${fmtDateShort(newIso)} (Día 1 · Torso A)`); render();
+  }
+  const stb = document.getElementById('startTodayBtn');
+  if (stb) stb.addEventListener('click', () => setNewPlanStart(getRealTodayISO()));
+  const spst = document.getElementById('setPlanStartTodayBtn');
+  if (spst) spst.addEventListener('click', () => setNewPlanStart(getRealTodayISO()));
+  const psi = document.getElementById('planStartIn');
+  if (psi) psi.addEventListener('change', () => setNewPlanStart(psi.value));
   const gw = document.getElementById('goWorkoutBtn');
   if (gw) gw.addEventListener('click', () => selectDateAndSync(state.selectedDate, true));
   const gc = document.getElementById('goCalBtn');
@@ -1614,8 +3148,12 @@ function bindEvents() {
       const i = +btn.dataset.pain;
       rows[i].pain = !rows[i].pain;
       if (rows[i].pain) {
+        if (!state.painDates) state.painDates = {};
+        if (!state.painDates[ex.id]) state.painDates[ex.id] = [];
+        const iso = state.selectedDate || PLAN_START_ISO;
+        if (!state.painDates[ex.id].includes(iso)) state.painDates[ex.id].push(iso);
         state.changeLog.unshift({
-          id: 'p_' + Date.now(), date: fmtDateFull(state.selectedDate), week: state.currentWeek,
+          id: 'p_' + Date.now(), date: fmtDateFull(iso), week: state.currentWeek,
           domain: 'exercise_swap', title: `Molestia en ${ex.nameEs}`, prev: 'Carga estándar', next: 'RIR 2–3 o rotación sugerida',
           reason: 'Auto-guardia articular activada.'
         });
@@ -1679,7 +3217,22 @@ function bindEvents() {
 
   // Nutrición
   document.querySelectorAll('[data-meal]').forEach(b => b.addEventListener('click', () => {
-    state.mealsDone[b.dataset.meal] = !state.mealsDone[b.dataset.meal];
+    const id = b.dataset.meal;
+    const nowDone = !state.mealsDone[id];
+    state.mealsDone[id] = nowDone;
+    const iso = state.selectedDate || PLAN_START_ISO;
+    const dedKey = `${iso}:${id}`;
+    if (nowDone && !state.supDeducted[dedKey]) {
+      if (id === 'm2') {
+        state.supplements.wheyScoops = Math.max(0, (state.supplements.wheyScoops ?? 30) - 1);
+        state.supDeducted[dedKey] = true;
+        toast('Post-entreno listo (−1 scoop Whey)');
+      } else if (id === 'm6') {
+        state.supplements.magServings = Math.max(0, (state.supplements.magServings ?? 30) - 1);
+        state.supDeducted[dedKey] = true;
+        toast('Magnesio registrado (−1 dosis)');
+      }
+    }
     saveState(); render();
   }));
   document.querySelectorAll('[data-swap]').forEach(b => b.addEventListener('click', () => {
@@ -1692,6 +3245,129 @@ function bindEvents() {
   document.querySelectorAll('[data-groc]').forEach(cb => cb.addEventListener('change', () => {
     state.groceryChecked[cb.dataset.groc] = cb.checked; saveState(); render();
   }));
+  document.querySelectorAll('[data-gdays]').forEach(b => b.addEventListener('click', () => {
+    state.groceryDays = +b.dataset.gdays; saveState(); render();
+  }));
+  const cgd = document.getElementById('customGrocDays');
+  if (cgd) cgd.addEventListener('change', () => {
+    const v = Math.max(1, Math.min(90, parseInt(cgd.value) || 7));
+    state.groceryDays = v; saveState(); render();
+  });
+  const gmf = document.getElementById('grocMealFilter');
+  if (gmf) gmf.addEventListener('change', () => {
+    state.groceryMealFilter = gmf.value; saveState(); render();
+  });
+  const cgb = document.getElementById('copyGrocBtn');
+  if (cgb) cgb.addEventListener('click', () => {
+    const days = state.groceryDays || 7;
+    const filter = state.groceryMealFilter || 'all';
+    const items = computeGroceryList(days, filter);
+    const brk = getGroceryHorizonBreakdown(days);
+    let txt = `LISTA DE SUPER · ATLAS BIO3D PRO (${days} ${days===1?'día':'días'})\n`;
+    if (state.grocerySmartSplit !== false) txt += `Desglose: ${brk.liftDays} entreno · ${brk.wedDays} mié (-15% CH) · ${brk.deloadDays} descarga (+40% CH)\n`;
+    if ((state.supplements.wheyScoops ?? 30) < days) txt += `⚠️ Reponer ENA Whey (faltan ${days - (state.supplements.wheyScoops ?? 30)} scoops)\n`;
+    if ((state.supplements.magServings ?? 30) < days) txt += `⚠️ Reponer Holo Magnesio Total 5 (faltan ${days - (state.supplements.magServings ?? 30)} dosis)\n`;
+    AISLE_ORDER.forEach(a => {
+      const sub = items.filter(x => x.aisle === a);
+      if (sub.length) {
+        txt += `\n[${a}]\n` + sub.map(it => `- ${it.name}: ${fmtQty(it.total, it.unit)}`).join('\n') + '\n';
+      }
+    });
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Lista de súper copiada')).catch(() => fallbackCopy(txt));
+    else fallbackCopy(txt);
+  });
+  document.querySelectorAll('[data-mm]').forEach(cb => cb.addEventListener('change', () => {
+    const iso = state.selectedDate || PLAN_START_ISO;
+    if (!state.minMission[iso]) state.minMission[iso] = {};
+    state.minMission[iso][cb.dataset.mm] = cb.checked;
+    saveState(); render();
+  }));
+  const gst = document.getElementById('grocSmartToggle');
+  if (gst) gst.addEventListener('change', () => {
+    state.grocerySmartSplit = gst.checked; saveState(); render();
+  });
+  document.querySelectorAll('[data-supd]').forEach(b => b.addEventListener('click', () => {
+    const [k, d] = b.dataset.supd.split(':');
+    state.supplements[k] = Math.max(0, (state.supplements[k] ?? 30) + (+d));
+    saveState(); toast('Stock actualizado'); render();
+  }));
+  const rotBtn = document.getElementById('applySafeRotBtn');
+  if (rotBtn && ex) rotBtn.addEventListener('click', () => {
+    const rot = SAFE_ROTATIONS[ex.id] || ((ex.swap||[]).join(', ') || 'variante segura');
+    if (!state.activeRotations) state.activeRotations = {};
+    state.activeRotations[ex.id] = rot;
+    state.changeLog.unshift({
+      id: 'rot_' + Date.now(), date: fmtDateFull(state.selectedDate || PLAN_START_ISO), week: state.currentWeek,
+      domain: 'exercise_swap', title: `Rotación segura: ${ex.nameEs}`, prev: ex.nameEs, next: rot,
+      reason: 'Prevención articular por molestias registradas.'
+    });
+    saveState(); toast('Rotación aplicada y guardada'); render();
+  });
+  const restRot = document.getElementById('restoreRotBtn');
+  if (restRot && ex) restRot.addEventListener('click', () => {
+    if (state.activeRotations) delete state.activeRotations[ex.id];
+    saveState(); toast('Ejercicio original restaurado'); render();
+  });
+  document.querySelectorAll('[data-override]').forEach(sel => sel.addEventListener('change', () => {
+    const iso = sel.dataset.override;
+    const val = sel.value;
+    if (!state.dayOverrides) state.dayOverrides = {};
+    if (val) {
+      state.dayOverrides[iso] = val;
+      const lbl = (SCHED_BY_ID[val] && SCHED_BY_ID[val].label) || val;
+      state.changeLog.unshift({
+        id: 'ov_' + Date.now(), date: fmtDateFull(iso), week: state.currentWeek,
+        domain: 'schedule', title: `Reprogramado: ${fmtDateShort(iso)}`, prev: 'Plan base', next: lbl,
+        reason: 'Ajuste directo desde Calendario.'
+      });
+      toast(`Día cambiado a ${lbl}`);
+    } else {
+      delete state.dayOverrides[iso];
+      toast('Plan base restaurado');
+    }
+    saveState(); render();
+  }));
+  const swBtn = document.getElementById('saveWaistBtn');
+  if (swBtn) swBtn.addEventListener('click', () => {
+    const v = parseFloat(document.getElementById('waistInput').value);
+    if (!v || v < 50 || v > 160) { toast('Ingresá una medida válida en cm'); return; }
+    if (!state.waistHistory) state.waistHistory = [];
+    state.waistHistory.push({ day: fmtDateShort(state.selectedDate || PLAN_START_ISO), cm: v });
+    saveState(); toast('Cintura guardada'); render();
+  });
+  document.querySelectorAll('[data-delwaist]').forEach(b => b.addEventListener('click', () => {
+    state.waistHistory.splice(+b.dataset.delwaist, 1); saveState(); render();
+  }));
+  const alBtn = document.getElementById('addLogBtn');
+  const qlf = document.getElementById('quickLogForm');
+  if (alBtn && qlf) alBtn.addEventListener('click', () => {
+    qlf.style.display = qlf.style.display === 'none' ? 'block' : 'none';
+  });
+  const sqlBtn = document.getElementById('saveQuickLogBtn');
+  if (sqlBtn) sqlBtn.addEventListener('click', () => {
+    const t = (document.getElementById('qlTitle').value || '').trim();
+    const r = (document.getElementById('qlReason').value || '').trim() || 'Ajuste manual.';
+    if (!t) { toast('Escribí un título breve'); return; }
+    state.changeLog.unshift({
+      id: 'm_' + Date.now(), date: fmtDateFull(state.selectedDate || PLAN_START_ISO), week: state.currentWeek,
+      domain: 'schedule', title: t, prev: 'Plan base', next: 'Reprogramado', reason: r
+    });
+    saveState(); toast('Ajuste guardado'); render();
+  });
+  const clg = document.getElementById('clearGrocBtn');
+  if (clg) clg.addEventListener('click', () => {
+    state.groceryChecked = {}; saveState(); toast('Lista desmarcada'); render();
+  });
+  document.querySelectorAll('[data-mlvl]').forEach(b => b.addEventListener('click', () => {
+    state.mentorLevel = b.dataset.mlvl; saveState(); toast('Nivel de mentoría actualizado'); render();
+  }));
+  document.querySelectorAll('[data-mmode]').forEach(b => b.addEventListener('click', () => {
+    state.mentorMode = b.dataset.mmode; saveState(); toast('Modo cognitivo actualizado'); render();
+  }));
+  const simSel = document.getElementById('simScenarioSel');
+  if (simSel) simSel.addEventListener('change', () => {
+    state.simScenario = simSel.value; saveState(); render();
+  });
 
   // Progreso
   document.querySelectorAll('[data-delw]').forEach(b => b.addEventListener('click', () => {
@@ -1699,10 +3375,14 @@ function bindEvents() {
   }));
   const exBtn = document.getElementById('exportBtn');
   if (exBtn) exBtn.addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    state.lastBackupIso = state.selectedDate || PLAN_START_ISO;
+    saveState();
+    const safeCopy = JSON.parse(JSON.stringify(state));
+    if (safeCopy.aiConfig) safeCopy.aiConfig.apiKey = '';
+    const blob = new Blob([JSON.stringify(safeCopy, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'atlas-bio3d-backup.json'; a.click();
-    URL.revokeObjectURL(url); toast('Backup JSON descargado');
+    URL.revokeObjectURL(url); toast('Backup JSON descargado'); render();
   });
   const imp = document.getElementById('importInput');
   if (imp) imp.addEventListener('change', (ev) => {
@@ -1711,8 +3391,15 @@ function bindEvents() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.weightsHistory)) throw new Error('bad');
         state = Object.assign(defaultState(), parsed);
-        saveState(); toast('Backup restaurado correctamente'); render();
+        state.supplements = Object.assign({ wheyScoops: 30, magServings: 30 }, parsed.supplements || {});
+        state.activeRotations = parsed.activeRotations || {};
+        state.dayOverrides = parsed.dayOverrides || {};
+        state.supDeducted = parsed.supDeducted || {};
+        state.waistHistory = Array.isArray(parsed.waistHistory) ? parsed.waistHistory : [];
+        state.schemaVersion = SCHEMA_VERSION;
+        saveState(); toast('Backup validado y restaurado'); render();
       } catch (e) { toast('Archivo JSON inválido'); }
     };
     reader.readAsText(file);
