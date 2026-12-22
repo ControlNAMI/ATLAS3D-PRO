@@ -1622,6 +1622,8 @@ function defaultState() {
     supDeducted: {},
     waistHistory: [],
     gymCompactMode: false,
+    coachPhaseVoice: false,
+    coachVoiceName: '',
     foodLog: {},
     mediaInbox: {},
     inboxMode: 'log',
@@ -1744,14 +1746,243 @@ document.getElementById('tToggle').addEventListener('click', () => {
   }
 });
 
-// Phase simulation tick
+// Video-Synchronized Personal Coach Engine (no blind animations)
 let phaseIdx = 0;
-setInterval(() => {
-  if (state.tab === 'entreno' && state.playing) {
-    phaseIdx = (phaseIdx + 1) % 4;
-    document.querySelectorAll('.ph-step').forEach((el, i) => el.classList.toggle('active', i === phaseIdx));
+let _lastSpokenPhase = -1;
+let _coachSpeaking = false;
+
+function stopCoachSpeech() {
+  try {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  } catch (e) {}
+  _coachSpeaking = false;
+  const b = document.getElementById('coachSpeakBtn');
+  if (b) b.textContent = '▶ Escuchar a NAMI';
+}
+
+function getArgentineVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const all = window.speechSynthesis.getVoices() || [];
+  const ar = all.filter(v => {
+    const lang = (v.lang || '').toLowerCase().replace('_', '-');
+    const name = (v.name || '').toLowerCase();
+    return lang === 'es-ar' || name.includes('argentina');
+  });
+  if (!ar.length) return null;
+  const score = (v) => {
+    let s = 0;
+    const n = (v.name || '').toLowerCase();
+    if (n.includes('elena')) s += 60;
+    if (n.includes('natural') || n.includes('neural') || n.includes('online')) s += 45;
+    if (n.includes('google')) s += 20;
+    if (n.includes('tomas') || n.includes('tomás')) s += 15;
+    return s;
+  };
+  return ar.sort((a, b) => score(b) - score(a))[0];
+}
+
+function getSpanishVoices() {
+  const v = getArgentineVoice();
+  return v ? [v] : [];
+}
+
+function speakCoachText(text, onEnd) {
+  if (!('speechSynthesis' in window)) {
+    toast('Tu navegador no soporta voz');
+    if (onEnd) onEnd();
+    return;
   }
-}, state.speed === 0.5 ? 2000 : 1200);
+  stopCoachSpeech();
+  const arVoice = getArgentineVoice();
+  if (!arVoice) {
+    const box = document.getElementById('namiNoArMsg');
+    if (box) box.style.display = 'block';
+    toast('NAMI solo habla en argentino (es-AR). Falta instalar esa voz en tu dispositivo.');
+    if (onEnd) onEnd();
+    return;
+  }
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = arVoice;
+  u.lang = 'es-AR';
+  u.rate = state.speed === 0.5 ? 0.90 : 1.00;
+  u.pitch = 1.05;
+  _coachSpeaking = true;
+  u.onend = () => { _coachSpeaking = false; if (onEnd) onEnd(); };
+  u.onerror = () => { _coachSpeaking = false; if (onEnd) onEnd(); };
+  window.speechSynthesis.speak(u);
+}
+
+// Historia y mística de Club Atlético Boca Juniors (verificada)
+const BOCA_HISTORY = [
+  { era: '1905 · Plaza Solís', title: 'El origen Xeneize', fact: 'El 3 de abril de 1905, cinco pibes hijos de inmigrantes italianos fundaron Boca en un banco de Plaza Solís, en La Boca.', motto: 'Nada nace gigante: tu recomposición se construye serie por serie, a lo Boca.' },
+  { era: '1913–1931 · Invicto en Primera', title: 'Nunca se abandona', fact: 'Boca jugó todas las temporadas en Primera División desde el profesionalismo de 1931 sin descender jamás.', motto: 'La constancia es tu campeonato: no importa si hoy cuesta, no se abandona.' },
+  { era: '25/05/1940 · La Bombonera', title: 'El templo que late', fact: 'Se inauguró el Estadio Alberto J. Armando. La Bombonera no tiembla, late con su gente en cada jugada.', motto: 'Entrá al gimnasio como si pisaras La Bombonera: ritmo firme, foco total.' },
+  { era: '1962–1965 · Roma, Rattín y Rojitas', title: 'Templanza en la brava', fact: 'Antonio Roma atajando el penal a Delem, la conducción de Rattín y la cintura de oro de Rojitas marcaron una época.', motto: 'En las series pesadas es donde se defiende la técnica con cabeza fría.' },
+  { era: '1977–1978 · Era Toto Lorenzo', title: 'Campeón del Mundo en Alemania', fact: 'Bicampeón de Libertadores (77 y 78) y primera Intercontinental ganando 3–0 al Borussia Mönchengladbach en Alemania.', motto: 'Cuando creés que no queda resto, metés una rep limpia más y ganás afuera.' },
+  { era: '2000–2003 · Era Bianchi en Tokio', title: 'Mística y ejecución perfecta', fact: 'Con Carlos Bianchi, Palermo, Riquelme, Córdoba, Bermúdez, Serna e Ibarra, Boca conquistó Libertadores y el mundo en Tokio.', motto: 'Plan claro, calma en el área y definición quirúrgica: así se marca el cuerpo.' },
+  { era: '2007 · La Sexta Libertadores', title: 'La costumbre de ganar', fact: 'Boca volvió a levantar la Copa Libertadores en 2007, consolidando un palmarés histórico de 6 Libertadores y 3 Intercontinentales.', motto: 'Tu disciplina de hoy es la que define cómo te ves al final de las 26 semanas.' }
+];
+
+function getBocaChapter() {
+  const idx = Math.max(0, (state.currentWeek - 1)) % BOCA_HISTORY.length;
+  return BOCA_HISTORY[idx];
+}
+
+// Bloque A + B del Prompt Maestro: Diagnóstico Abductivo + Inversión (Pre-Mortem)
+function getAbductiveRootCause() {
+  const hs = computeHealthScore();
+  const totalSleep = getTotalSleepHours();
+  const painTotal = Object.values(state.painDates || {}).reduce((a, b) => a + b.length, 0);
+  const mealsDone = MEAL_TEMPLATES.filter(m => state.mealsDone[m.id]).length;
+  if (painTotal > 0) return { cause: 'Molestia articular registrada', action: 'Activá la Rotación Segura en ese ejercicio y frená subas de peso.' };
+  if (state.readiness.saved && totalSleep < 6.5) return { cause: `Deuda de sueño (${totalSleep} h)`, action: 'Hoy priorizá 20–30 min de siesta y dormí más temprano: es tu cuello de botella #1.' };
+  if (mealsDone < 2) return { cause: 'Baja carga de comidas base', action: 'Asegurá tu proteína (146 g/día) para endurecer músculo sin perder masa.' };
+  if (hs.score >= 75) return { cause: 'Sin anomalías críticas', action: 'Seguí ejecutando igual: consistencia pura a lo Boca.' };
+  return { cause: 'Variabilidad en registros del día', action: 'Completá check-in y comidas para que NAMI afine el diagnóstico.' };
+}
+
+function getInversionBlocker() {
+  const blockers = [];
+  if (state.readiness.saved && getTotalSleepHours() < 6.5) blockers.push('Dormir menos de 6,5 h te frena la recuperación y te sube el hambre de harinas.');
+  if (state.waterLiters < 1.5) blockers.push('Entrenar deshidratado te baja la fuerza y te hace confundir sed con hambre.');
+  const painCount = Object.values(state.painDates || {}).reduce((a, b) => a + b.length, 0);
+  if (painCount > 0) blockers.push('Subir peso con dolor te garantiza parar el plan entero (regla de Inversión).');
+  if (!blockers.length) blockers.push('Lo único que hoy te frena es saltear la sesión o improvisar técnica con peso de más.');
+  return blockers;
+}
+
+// Bloque C Engine: Waterfall Stage-Gate, Agile Kanban, Snowball Quick Wins, Inductive/DMAIC
+function getStageGate(ex) {
+  const rows = getSetRows(ex);
+  const anyPain = rows.some(r => r.pain);
+  const allDone = rows.every(r => r.done);
+  const allTop = allDone && rows.every(r => (+r.r >= ex.repMax));
+  const totalSleep = getTotalSleepHours();
+  const gates = [
+    { label: 'Sin dolor articular', ok: !anyPain },
+    { label: 'Tope de reps en todas', ok: allTop },
+    { label: 'Recuperación ≥6,5 h', ok: !state.readiness.saved || totalSleep >= 6.5 }
+  ];
+  const passed = gates.filter(g => g.ok).length;
+  return { gates, passed, unlocked: passed === 3 };
+}
+
+function getAgileKanbanWeek() {
+  const wk = state.currentWeek;
+  const todo = [], doing = [], done = [];
+  ['upper_a', 'lower_a', 'active_recovery', 'upper_b', 'lower_b'].forEach(dId => {
+    const lbl = (SCHED_BY_ID[dId] && SCHED_BY_ID[dId].label) || dId;
+    const c = countDayCompletion(wk, dId);
+    if (c.total > 0 && c.done >= c.total) done.push({ lbl, c });
+    else if (c.done > 0) doing.push({ lbl, c });
+    else todo.push({ lbl, c });
+  });
+  return { todo, doing, done };
+}
+
+function getSnowballQuickWins() {
+  const wins = [];
+  if (!state.readiness.saved) wins.push('Guardá tu check-in de hoy (5 seg)');
+  if (state.waterLiters < 1.5) wins.push('Sumá +0,5 L de agua ahora');
+  const mealsDone = MEAL_TEMPLATES.filter(m => state.mealsDone[m.id]).length;
+  if (mealsDone < 2) wins.push('Marcá tu próxima comida con proteína');
+  if (!wins.length) wins.push('¡Impulso activo! Completá la 1ra serie de tu bloque');
+  return wins.slice(0, 2);
+}
+
+function getInductiveInsight() {
+  const snaps = Object.values(state.dailySnapshots || {});
+  const goodSleep = snaps.filter(s => s.sleep >= 7);
+  const badSleep = snaps.filter(s => s.sleep < 6.5);
+  const painTotal = Object.values(state.painDates || {}).reduce((a, b) => a + b.length, 0);
+  let hyp = 'Seguí registrando días para validar tu patrón personal (mínimo 3 días).';
+  if (snaps.length >= 3) {
+    const avgGood = goodSleep.length ? Math.round(goodSleep.reduce((a,b)=>a+b.score,0)/goodSleep.length) : null;
+    const avgBad = badSleep.length ? Math.round(badSleep.reduce((a,b)=>a+b.score,0)/badSleep.length) : null;
+    if (avgGood !== null && avgBad !== null) {
+      hyp = `Patrón validado: con ≥7 h de sueño tu Health Score promedia ${avgGood} vs ${avgBad} cuando dormís menos.`;
+    } else {
+      const avgAll = Math.round(snaps.reduce((a,b)=>a+b.score,0)/snaps.length);
+      hyp = `Tu consistencia actual promedia ${avgAll}/100 en ${snaps.length} día(s) medidos.`;
+    }
+  }
+  const defects = snaps.filter(s => s.score < 55).length + painTotal;
+  return { hyp, defects, totalDays: snaps.length, painTotal };
+}
+
+const PATTERN_WHY = {
+  vertical_pull: 'Construye ancho de espalda (dorsales) para acentuar la forma en V y afinar visualmente la cintura.',
+  horizontal_pull: 'Fortalece espalda media y postura (romboides y trapecio), evitando hombros adelantados.',
+  horizontal_press: 'Endurece pectorales, deltoides anterior y tríceps para un torso firme y definido.',
+  incline_press: 'Prioriza el pecho superior (clavicular), clave para lograr aspecto compacto sin volumen excesivo.',
+  lateral_raise: 'Da anchura real a los hombros (deltoides medio), potenciando la proporción hombro-cintura.',
+  rear_delt: 'Protege el manguito rotador, mejora la salud del hombro y equilibra todos los empujes.',
+  elbow_flex: 'Define bíceps con tensión constante y sin impulso lumbar.',
+  elbow_ext: 'Define tríceps (2/3 del tamaño del brazo) manteniendo codos estables.',
+  squat: 'Estímulo principal de cuádriceps y firmeza total de pierna con alta demanda metabólica.',
+  hinge: 'Activa isquios y glúteos fortaleciendo la cadena posterior y protegiendo la columna lumbar.',
+  unilateral: 'Corrige asimetrías pierna izquierda/derecha y exige estabilidad real de cadera y core.',
+  knee_ext: 'Aísla cuádriceps para marcar separación muscular sin sobrecargar la espalda baja.',
+  calf: 'Fortalece gemelos y tobillo con control excéntrico completo.',
+  core: 'Endurece la faja abdominal profunda (transverso y oblicuos) para aplanar y marcar la zona media.',
+  cardio: 'Mejora la oxidación de grasas y la recuperación cardiovascular sin robar energía a las pesas.',
+  mobility: 'Libera rigidez de cadera y columna torácica para mejorar tu rango en los días de fuerza.',
+  hip_thrust: 'Máxima activación de glúteos y estabilidad pélvica con mínima fatiga lumbar.',
+  knee_flex: 'Aísla femorales para equilibrio rodilla/cadera y prevención de lesiones.',
+  hip_abd: 'Activa glúteo medio para estabilizar rodillas y cadera en sentadillas y caminatas.'
+};
+
+function getCoachBriefing(ex) {
+  const fault = FAULT_MAP[ex.id] || { bad: 'Perder alineación.', good: 'Mantener postura neutra.', risk: [] };
+  const priMuscles = (ex.muscles || []).filter(m => m.role === 'primary').map(m => m.label).join(', ');
+  const why = PATTERN_WHY[ex.pattern] || `Trabaja ${priMuscles || 'el grupo objetivo'} para endurecer y definir el músculo.`;
+  const rows = getSetRows(ex);
+  const anyPain = rows.some(r => r.pain);
+  const allTopHit = rows.every(r => r.done && (+r.r >= ex.repMax)) && !anyPain;
+  const totalSleep = getTotalSleepHours();
+  const tired = state.readiness.saved && (totalSleep < 6.5 || (state.readiness.soreness >= 4 && state.readiness.energy <= 2));
+  const bumpKg = ex.day.startsWith('lower') ? '+2,5 kg' : '+1,25 a 2,5 kg';
+
+  let progTitle = 'Mantené peso · sumá reps';
+  let progDetail = `Seguí con el mismo peso hasta completar ${ex.sets}×${ex.repMax} reps limpias sin dolor. Recién ahí subimos ${bumpKg} (doble progresión) para ganar músculo firme sin sacrificar técnica.`;
+  let progCls = 'accent';
+
+  if (anyPain) {
+    progTitle = 'Frená subas · cuidá la articulación';
+    progDetail = `Hay una alerta de molestia en este ejercicio. Hoy NO subas peso ni reps: bajá 10–15% la carga o pasá a la Rotación Segura para no frenar el macrociclo.`;
+    progCls = 'pain';
+  } else if (allTopHit) {
+    progTitle = `Subir peso (${bumpKg})`;
+    progDetail = `Completaste ${ex.sets}×${ex.repMax} sin dolor. La próxima sesión subí ${bumpKg} y arrancá en ${ex.repMin} reps para seguir dando estímulo de tensión mecánica.`;
+    progCls = 'done';
+  } else if (tired) {
+    progTitle = 'Mantener carga · +1 RIR';
+    progDetail = `Con recuperación baja hoy (sueño ${totalSleep} h o cansancio alto), no fuerces subas de peso ni de series. Mantené la carga, cuidá la técnica y dejá 1 repetición extra en reserva.`;
+    progCls = 'warn';
+  }
+
+  const phases = [
+    { label: '1. Preparación', cue: ex.cues.spine },
+    { label: '2. Subida / Tirón', cue: ex.cues.arms },
+    { label: '3. Pausa y tensión', cue: ex.cues.scapula },
+    { label: '4. Bajada controlada', cue: fault.good }
+  ];
+
+  const sg = getStageGate(ex);
+  const gateMsg = sg.unlocked
+    ? '¡Las tres compuertas de calidad están en verde! Tenés luz verde para subir el peso la próxima sesión.'
+    : `Todavía faltan ${3 - sg.passed} compuerta${3 - sg.passed === 1 ? '' : 's'} para subir peso: primero dominamos técnica y repeticiones.`;
+  const boca = getBocaChapter();
+  const reactTrace = `Evidencia: ${sg.passed}/3 compuertas · Sueño ${totalSleep} h → Regla: ${progTitle} → Acción: ${ex.sets}×${ex.repMin}-${ex.repMax}.`;
+  const speechScript = `Che, soy NAMI, tu coach argentina y bien de Boca. ` +
+    `Ahora vamos con ${ex.nameEs}. Escuchá por qué lo hacemos: ${why} ` +
+    `Mirá el lado turquesa del video: ${fault.good}. Y cuidate del lado rojo: ${fault.bad}. ` +
+    `¿Qué hacemos hoy con la carga? ${progTitle}. ${progDetail} ${gateMsg} ` +
+    `Meté tus ${ex.sets} series con técnica limpia y descansá ${ex.restSec || 60} segundos. ` +
+    `Acordate: ${boca.motto} ¡Dale que hoy se gana a lo Boca!`;
+
+  return { why, fault, priMuscles, progTitle, progDetail, progCls, phases, speechScript, boca, reactTrace };
+}
 
 // =========================================================================
 // 6. HELPERS
@@ -1849,6 +2080,14 @@ function renderHoy() {
       <div class="kpi"><div class="val num">${state.waterLiters.toFixed(1)} / 3.0 L</div><div class="lbl">Hidratación hoy</div></div>
     </div>
 
+    ${(() => {
+      const boca = getBocaChapter();
+      const abd = getAbductiveRootCause();
+      return `<div class="banner" style="background:linear-gradient(90deg,rgba(0,51,160,.34),rgba(245,183,0,.10));border:1px solid rgba(245,183,0,.42);border-left:4px solid #F5B700;margin-bottom:10px;font-size:12.6px;line-height:1.45;">
+        <strong style="color:#F5B700;">NAMI · ${boca.era} (${boca.title}):</strong> <em>"${boca.motto}"</em><br>
+        <span style="color:#E2E8F0;"><strong>Diagnóstico hoy:</strong> ${abd.cause} → ${abd.action}</span>
+      </div>`;
+    })()}
     ${lowSleep ? `<div class="banner warn"><strong>Alerta de recuperación:</strong> sueño total bajo (${adj.totalSleep} h). Hoy priorizá técnica limpia y dejá <strong>1 RIR extra</strong> en los básicos.</div>` : ''}
     <div class="card" style="margin-bottom:12px;">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
@@ -2090,12 +2329,7 @@ function renderEntreno() {
             <div><span class="small">Máquina / Equipo</span><br><strong>${ex.equipment.machine}</strong></div>
             <div><span class="small">Agarre exacto</span><br><strong>${ex.equipment.attachment}</strong></div>
           </div>
-          <div class="phase-timeline">
-            <div class="ph-step ${phaseIdx===0?'active':''}">1. Setup<br><span>Escápulas</span></div>
-            <div class="ph-step ${phaseIdx===1?'active':''}">2. Sube<br><span>Exhalar</span></div>
-            <div class="ph-step ${phaseIdx===2?'active':''}">3. Pausa 1s<br><span>Tensión</span></div>
-            <div class="ph-step ${phaseIdx===3?'active':''}">4. Baja 3s<br><span>Control</span></div>
-          </div>
+
           ${(() => {
             const vk = getVideoKey(ex.id);
             const ready = !!VIDEO_READY[vk];
@@ -2118,7 +2352,58 @@ function renderEntreno() {
                   Todavía no está subido <strong><code>${relPath}</code></strong> en tu repositorio de GitHub. Subí tu carpeta <code>Video/</code> o pegá un link abajo.
                 </div>
               ` : `<a href="${savedUrl}" target="_blank" rel="noopener noreferrer" class="btn sm primary full" style="margin-bottom:6px;text-decoration:none;">Abrir video guardado ↗</a>`}
-              <details style="margin-top:4px;">
+              ${(() => {
+                const cb = getCoachBriefing(ex);
+                return `
+                  <div id="syncCoachBox" style="margin-top:8px;padding:10px;border-radius:10px;background:#080E1B;border:1px solid rgba(245,183,0,.45);box-shadow:inset 0 0 0 1px rgba(0,51,160,.35);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                      <span class="small" style="color:#F5B700;"><strong>NAMI · Tu Coach Argentina (Azul y Oro)</strong></span>
+                      <span class="small num" id="syncTimeLbl">0:00 / 0:00</span>
+                    </div>
+                    <div class="bar-track" style="height:6px;margin-bottom:8px;">
+                      <div class="bar-fill" id="syncProgBar" style="width:0%;background:linear-gradient(90deg,#0033A0,#F5B700);transition:width .08s linear;"></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;">
+                      ${cb.phases.map((ph, i) => `<div class="ph-step ${i===0?'active':''}" data-syncph="${i}" style="font-size:10.5px;padding:5px 4px;">${ph.label}</div>`).join('')}
+                    </div>
+                    <div id="syncCueText" style="font-size:12.6px;line-height:1.45;color:#E2E8F0;margin-bottom:8px;padding:7px 9px;border-radius:8px;background:rgba(0,51,160,.22);border-left:3px solid #F5B700;">
+                      <strong>${cb.phases[0].label}:</strong> ${cb.phases[0].cue}
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                      <button type="button" class="btn sm primary" id="coachSpeakBtn" style="background:#0033A0;color:#F5B700;border:1px solid #F5B700;">▶ Escuchar a NAMI</button>
+                      <button type="button" class="btn sm ${state.coachPhaseVoice?'active':''}" id="coachPhaseVoiceBtn">${state.coachPhaseVoice?'Voz por fase: ON':'Voz por fase: OFF'}</button>
+                      <button type="button" class="btn sm" id="namiCheckVoiceBtn" style="font-size:11px;min-height:32px;border-color:rgba(245,183,0,.5);color:#F5B700;">Re-detectar voz es-AR</button>
+                      <span class="tag" style="font-size:10.5px;background:rgba(0,51,160,.3);color:#F5B700;border-color:rgba(245,183,0,.45);">Solo es-AR</span>
+                    </div>
+                    <div id="namiNoArMsg" class="banner warn" style="display:${getArgentineVoice()?'none':'block'};margin:4px 0 8px;font-size:11.6px;line-height:1.45;">
+                      <strong>NAMI no habla en español de España:</strong> este dispositivo no tiene instalada una voz <strong>es-AR (Argentina)</strong>. Instalala gratis en 1 minuto:<br>
+                      • <strong>Windows 10/11:</strong> Configuración → Hora e idioma → Voz → Agregar voces → <em>Español (Argentina)</em> (luego reiniciá el navegador)<br>
+                      • <strong>iPhone:</strong> Configuración → Accesibilidad → Contenido leído → Voces → Español → <em>Argentina</em><br>
+                      • <strong>Android:</strong> Ajustes → Sistema → Idiomas → Síntesis de voz → Google → Instalar datos de voz → <em>Español (Argentina)</em>
+                    </div>
+                    <div style="margin-bottom:8px;padding:7px 9px;border-radius:8px;background:linear-gradient(90deg,rgba(0,51,160,.32),rgba(245,183,0,.10));border-left:3px solid #F5B700;font-size:11.8px;line-height:1.45;">
+                      <strong style="color:#F5B700;">Mística Xeneize · ${cb.boca.era} (${cb.boca.title}):</strong> ${cb.boca.fact} <em>"${cb.boca.motto}"</em>
+                    </div>
+                    ${(() => {
+                      const sg = getStageGate(ex);
+                      return `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                        ${sg.gates.map(g => `<span class="tag ${g.ok?'done':'warn'}" style="font-size:10.8px;">${g.ok?'✓':'○'} ${g.label}</span>`).join('')}
+                        <span class="tag ${sg.unlocked?'done':'accent'}" style="font-size:10.8px;">Stage-Gate: ${sg.passed}/3</span>
+                      </div>`;
+                    })()}
+                    <div style="font-size:12.2px;line-height:1.5;border-top:1px solid var(--border);padding-top:8px;">
+                      <div style="margin-bottom:5px;"><strong style="color:#5EEAD4;">¿Por qué hacemos este ejercicio?</strong> ${cb.why}</div>
+                      <div style="margin-bottom:5px;"><strong style="color:#93C5FD;">Qué mirar en el video:</strong> ${cb.fault.good} <span style="color:#FCA5A5;">(Evitar: ${cb.fault.bad})</span></div>
+                      <div style="padding:7px 9px;border-radius:8px;background:rgba(15,23,42,.9);border:1px solid var(--border);margin-bottom:5px;">
+                        <span class="tag ${cb.progCls}" style="margin-right:6px;">${cb.progTitle}</span>
+                        <span>${cb.progDetail}</span>
+                      </div>
+                      <div class="small muted" style="font-size:11px;"><strong>Traza ReAct · Self-Critique:</strong> ${cb.reactTrace}</div>
+                    </div>
+                  </div>
+                `;
+              })()}
+              <details style="margin-top:8px;">
                 <summary class="small muted" style="cursor:pointer;">Link externo opcional (Drive / YouTube / MP4)</summary>
                 <div style="display:flex;gap:6px;margin-top:6px;">
                   <input type="text" id="vidUrlInput" placeholder="https://.../video.mp4" value="${savedUrl.replace(/"/g,'&quot;')}" style="min-height:38px;font-size:13px;">
@@ -2191,11 +2476,7 @@ function renderEntreno() {
           </div>
         </details>
 
-        <details class="drawer">
-          <summary>Prompt para video comparativo (líneas de postura + rojo lesión vs. turquesa)</summary>
-          <div class="prompt-box" id="promptBox">${buildPrompt(ex)}</div>
-          <button type="button" class="btn sm" style="margin-top:8px;" id="copyPromptBtn">Copiar prompt</button>
-        </details>
+
       </div>
     </div>
   `;
@@ -2730,6 +3011,63 @@ function renderProgreso() {
         })()}
       </div>
 
+      <div class="card" style="grid-column:1 / -1;">
+        <details class="drawer">
+          <summary>NAMI · Mentoría & Customer Success (Bloque A · B · C · Historia Xeneize)</summary>
+          ${(() => {
+            const kb = getAgileKanbanWeek();
+            const qw = getSnowballQuickWins();
+            const ind = getInductiveInsight();
+            return `
+              <div style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;">
+                <div style="padding:9px;border-radius:10px;background:#080E1B;border:1px solid var(--border);font-size:12px;">
+                  <strong style="color:#94A3B8;">POR HACER (${kb.todo.length})</strong><br>
+                  ${kb.todo.map(x => `• ${x.lbl}`).join('<br>') || '<span class="muted">Nada pendiente</span>'}
+                </div>
+                <div style="padding:9px;border-radius:10px;background:#080E1B;border:1px solid rgba(245,158,11,.45);font-size:12px;">
+                  <strong style="color:#FBBF24;">EN CURSO (${kb.doing.length})</strong><br>
+                  ${kb.doing.map(x => `• ${x.lbl} (${x.c.done}/${x.c.total})`).join('<br>') || '<span class="muted">Sin sesiones abiertas</span>'}
+                </div>
+                <div style="padding:9px;border-radius:10px;background:#080E1B;border:1px solid rgba(20,184,166,.5);font-size:12px;">
+                  <strong style="color:#5EEAD4;">VALIDADO (${kb.done.length})</strong><br>
+                  ${kb.done.map(x => `✓ ${x.lbl}`).join('<br>') || '<span class="muted">Aún sin cerrar</span>'}
+                </div>
+              </div>
+              <div class="grid-2" style="gap:8px;margin-top:8px;">
+                <div class="banner" style="margin:0;font-size:12.2px;">
+                  <strong>Efecto Bola de Nieve (Victorias rápidas hoy):</strong><br>
+                  ${qw.map(w => `• ${w}`).join('<br>')}
+                </div>
+                <div class="banner" style="margin:0;font-size:12.2px;">
+                  <strong>Análisis Inductivo / DMAIC:</strong><br>
+                  • ${ind.hyp}<br>
+                  • Defectos detectados (días &lt;55 o dolor): <strong>${ind.defects}</strong> en ${ind.totalDays} día(s) medidos.
+                </div>
+              </div>
+              <div class="grid-2" style="gap:8px;margin-top:8px;">
+                ${(() => {
+                  const abd = getAbductiveRootCause();
+                  const inv = getInversionBlocker();
+                  const boca = getBocaChapter();
+                  return `
+                    <div class="banner" style="margin:0;font-size:12.2px;border-left:3px solid #38BDF8;">
+                      <strong>Diagnóstico Abductivo (Customer Success):</strong><br>
+                      • Causa más probable: <strong>${abd.cause}</strong><br>
+                      • Acción de rescate: ${abd.action}
+                    </div>
+                    <div class="banner warn" style="margin:0;font-size:12.2px;border-left:3px solid #F5B700;">
+                      <strong>Inversión / Pre-Mortem (qué evitar):</strong><br>
+                      ${inv.map(b => `• ${b}`).join('<br>')}
+                      <div style="margin-top:5px;color:#F5B700;"><strong>${boca.era}:</strong> ${boca.motto}</div>
+                    </div>
+                  `;
+                })()}
+              </div>
+            `;
+          })()}
+        </details>
+      </div>
+
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
           <h2 style="margin:0;">Motor IA Multimodal (Fotos · Audio · Video)</h2>
@@ -3151,6 +3489,7 @@ function bindEvents() {
     saveState(); render();
   }));
   document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => {
+    stopCoachSpeech();
     state.activeExId = b.dataset.ex; saveState(); render();
   }));
   document.querySelectorAll('[data-angle]').forEach(b => b.addEventListener('click', () => {
@@ -3159,7 +3498,69 @@ function bindEvents() {
   const tp = document.getElementById('togglePlay');
   if (tp) tp.addEventListener('click', () => { state.playing = !state.playing; saveState(); render(); });
   const exVid = document.getElementById('exGuideVideo');
-  if (exVid) exVid.playbackRate = state.speed || 1;
+  const syncEx = DEFAULT_EXERCISES.find(e => e.id === state.activeExId);
+  if (exVid && syncEx) {
+    exVid.playbackRate = state.speed || 1;
+    const cb = getCoachBriefing(syncEx);
+    const barEl = document.getElementById('syncProgBar');
+    const lblEl = document.getElementById('syncTimeLbl');
+    const cueEl = document.getElementById('syncCueText');
+    _lastSpokenPhase = -1;
+    exVid.addEventListener('timeupdate', () => {
+      if (!exVid.duration || !isFinite(exVid.duration)) return;
+      const pct = Math.min(100, (exVid.currentTime / exVid.duration) * 100);
+      if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
+      if (lblEl) lblEl.textContent = `${fmtTimer(Math.floor(exVid.currentTime))} / ${fmtTimer(Math.floor(exVid.duration))}`;
+      const p = Math.min(3, Math.floor((exVid.currentTime / exVid.duration) * 4));
+      document.querySelectorAll('[data-syncph]').forEach((el, i) => el.classList.toggle('active', i === p));
+      if (cueEl) cueEl.innerHTML = `<strong>${cb.phases[p].label}:</strong> ${cb.phases[p].cue}`;
+      if (state.coachPhaseVoice && !exVid.paused && p !== _lastSpokenPhase && !_coachSpeaking && getArgentineVoice()) {
+        _lastSpokenPhase = p;
+        speakCoachText(`${cb.phases[p].label}. ${cb.phases[p].cue}`);
+      }
+    });
+    exVid.addEventListener('pause', () => { if (state.coachPhaseVoice) stopCoachSpeech(); });
+  }
+  const csb = document.getElementById('coachSpeakBtn');
+  if (csb && syncEx) {
+    const cb = getCoachBriefing(syncEx);
+    csb.addEventListener('click', () => {
+      if (_coachSpeaking) {
+        stopCoachSpeech();
+      } else {
+        csb.textContent = '⏹ Detener a NAMI';
+        speakCoachText(cb.speechScript, () => {
+          const b2 = document.getElementById('coachSpeakBtn');
+          if (b2) b2.textContent = '▶ Escuchar a NAMI';
+        });
+      }
+    });
+  }
+  const ncv = document.getElementById('namiCheckVoiceBtn');
+  if (ncv) ncv.addEventListener('click', () => {
+    const ar = getArgentineVoice();
+    const msg = document.getElementById('namiNoArMsg');
+    if (ar) {
+      if (msg) msg.style.display = 'none';
+      toast(`¡Voz argentina encontrada: ${ar.name}!`);
+      speakCoachText('¡Hola! Soy NAMI, tu coach argentina y bien de Boca. ¡Vamos a entrenar con técnica impecable!');
+    } else {
+      if (msg) msg.style.display = 'block';
+      toast('Todavía no aparece una voz es-AR. Instalala y reiniciá el navegador.');
+    }
+  });
+  if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = () => {
+      const msg = document.getElementById('namiNoArMsg');
+      if (msg && getArgentineVoice()) msg.style.display = 'none';
+    };
+  }
+  const cpvb = document.getElementById('coachPhaseVoiceBtn');
+  if (cpvb) cpvb.addEventListener('click', () => {
+    state.coachPhaseVoice = !state.coachPhaseVoice;
+    if (!state.coachPhaseVoice) stopCoachSpeech();
+    saveState(); toast(state.coachPhaseVoice ? 'Voz por fase activada (se sincroniza con el video)' : 'Voz por fase desactivada'); render();
+  });
   const ts = document.getElementById('toggleSpeed');
   if (ts) ts.addEventListener('click', () => { state.speed = state.speed === 1 ? 0.5 : 1; saveState(); render(); });
 
@@ -3464,6 +3865,7 @@ function fallbackCopy(text) {
 
 document.querySelectorAll('.nav-btn, .bnav-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    stopCoachSpeech();
     state.tab = btn.dataset.tab;
     saveState(); render();
     window.scrollTo({ top: 0, behavior: 'instant' });
