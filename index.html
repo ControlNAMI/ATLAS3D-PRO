@@ -779,6 +779,34 @@ const FAULT_MAP = {
   pallof: { bad: 'Dejar que el cable gire hombros o cadera.', risk: ['Lumbar (rotación con carga)'], good: 'Resistencia anti-rotación total con glúteos firmes y brazos al frente.' }
 };
 
+const VIDEO_PATHS = {
+  pulldown: 'Video/1. Torso 1/1. pulldown.mp4',
+  incline_db: 'Video/1. Torso 1/2. incline_db.mp4',
+  row_chest: 'Video/1. Torso 1/3. row_chest.mp4',
+  lat_cable: 'Video/1. Torso 1/4. lat_cable.mp4',
+  facepull: 'Video/1. Torso 1/5. facepull.mp4',
+  curl_db: 'Video/1. Torso 1/6. curl_db.mp4',
+  hack: 'Video/2. Piernas 1/7. hack.mp4',
+  rdl: 'Video/2. Piernas 1/8. rdl.mp4',
+  bulg: 'Video/2. Piernas 1/9. bulg.mp4',
+  legext: 'Video/2. Piernas 1/10. legext.mp4',
+  calf: 'Video/2. Piernas 1/11. calf.mp4',
+  deadbug: 'Video/2. Piernas 1/12. deadbug.mp4',
+  walk_z2: 'Video/3. Recupero/13. walk_z2.mp4',
+  hip_stretch: 'Video/3. Recupero/14. hip_stretch.mp4',
+  wallslide: 'Video/3. Recupero/15. wallslide.mp4',
+  plank_rkc: 'Video/3. Recupero/16. plank_rkc.mp4',
+  pullup_wide: 'Video/4. Torso 2/17. pullup_wide.mp4',
+  flat_press: 'Video/4. Torso 2/18. flat_press.mp4',
+  one_arm_row: 'Video/4. Torso 2/19. one_arm_row.mp4',
+  pec_deck: 'Video/4. Torso 2/20. pec_deck.mp4',
+  tri_push: 'Video/4. Torso 2/21. tri_push.mp4',
+  hip_thrust: 'Video/5. Piernas 2/22. hip_thrust.mp4',
+  legpress: 'Video/5. Piernas 2/23. legpress.mp4',
+  legcurl: 'Video/5. Piernas 2/24. legcurl.mp4',
+  hip_abd: 'Video/5. Piernas 2/25. hip_abd.mp4',
+  pallof: 'Video/5. Piernas 2/26. pallof.mp4'
+};
 const VIDEO_SHARE = { lat_b: 'lat_cable' }; // Elevaciones laterales comparten 1 solo video
 const VIDEO_READY = { pulldown: true, incline_db: true, row_chest: true, lat_cable: true, facepull: true, curl_db: true, hack: true, rdl: true, bulg: true, legext: true, calf: true, deadbug: true, walk_z2: true, hip_stretch: true, wallslide: true, plank_rkc: true, pullup_wide: true, flat_press: true, one_arm_row: true, pec_deck: true, tri_push: true, hip_thrust: true, legpress: true, legcurl: true, hip_abd: true, pallof: true };
 
@@ -2071,14 +2099,15 @@ function renderEntreno() {
           ${(() => {
             const vk = getVideoKey(ex.id);
             const ready = !!VIDEO_READY[vk];
-            const sharedNote = VIDEO_SHARE[ex.id] ? ' (usa lat_cable.mp4)' : '';
+            const sharedNote = VIDEO_SHARE[ex.id] ? ' (usa 4. lat_cable.mp4)' : '';
             const savedUrl = (state.videoUrls && state.videoUrls[vk]) || '';
-            const localMp4 = `./videos/${vk}.mp4`;
+            const relPath = VIDEO_PATHS[vk] || `videos/${vk}.mp4`;
+            const localMp4 = `./${encodeURI(relPath)}`;
             const isDirectMp4 = /^https?:\/\/.*\.(mp4|mov|webm)(\?.*)?$/i.test(savedUrl);
             const srcToPlay = savedUrl ? (isDirectMp4 ? savedUrl : '') : localMp4;
             return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                <span class="small"><strong>Video guía:</strong> <code>videos/${vk}.mp4</code>${sharedNote}</span>
+                <span class="small"><strong>Video guía:</strong> <code>${relPath}</code>${sharedNote}</span>
                 ${ready ? '<span class="tag done">Listo</span>' : ''}
               </div>
               ${srcToPlay ? `
@@ -2086,7 +2115,7 @@ function renderEntreno() {
                   style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;background:#000;"
                   onerror="this.style.display='none';document.getElementById('vidMissHint').style.display='block';"></video>
                 <div id="vidMissHint" class="banner warn" style="display:none;margin:0 0 6px;font-size:12px;">
-                  Todavía no está subido <strong><code>videos/${vk}.mp4</code></strong> en tu repositorio de GitHub. Subilo a la carpeta <code>videos/</code> o pegá un link abajo.
+                  Todavía no está subido <strong><code>${relPath}</code></strong> en tu repositorio de GitHub. Subí tu carpeta <code>Video/</code> o pegá un link abajo.
                 </div>
               ` : `<a href="${savedUrl}" target="_blank" rel="noopener noreferrer" class="btn sm primary full" style="margin-bottom:6px;text-decoration:none;">Abrir video guardado ↗</a>`}
               <details style="margin-top:4px;">
@@ -3444,9 +3473,5 @@ document.querySelectorAll('.nav-btn, .bnav-btn').forEach(btn => {
 syncTimerUI();
 render();
 </script>
-</body>
-</html>
-
-  
 </body>
 </html>
