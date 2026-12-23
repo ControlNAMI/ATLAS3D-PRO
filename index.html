@@ -433,7 +433,7 @@ details.drawer[open] summary::after { content: '▴'; }
   .day-cell .dkind { font-size: 8.8px; }
 }
 
-/* === ATLAS v8.4 MINIMALIST SURGICAL THEME === */
+/* === ATLAS v8.5 MINIMALIST SURGICAL THEME === */
 :root {
   --bg: #060911;
   --surface: #0D1320;
@@ -720,7 +720,7 @@ input[type="time"], input[type="date"] {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '8.4';
+const APP_BUILD_VERSION = '8.5';
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -1152,7 +1152,7 @@ const VIDEO_PATHS = {
   stretch_lower_b: 'Video/5. Piernas 2/34. stretch_lower_b.mp4'
 };
 const VIDEO_SHARE = { lat_b: 'lat_cable', z2_finish: 'walk_z2' }; // Elevaciones laterales comparten 1 solo video
-const VIDEO_READY = { cable_crunch: true, stretch_upper_a: true, pulldown: true, incline_db: true, row_chest: true, lat_cable: true, facepull: true, curl_db: true, hack: true, rdl: true, bulg: true, legext: true, calf: true, deadbug: true, walk_z2: true, hip_stretch: true, wallslide: true, plank_rkc: true, pullup_wide: true, flat_press: true, one_arm_row: true, pec_deck: true, tri_push: true, hip_thrust: true, legpress: true, legcurl: true, hip_abd: true, pallof: true };
+const VIDEO_READY = { cable_crunch: true, stretch_upper_a: true, stretch_lower_a: true, breath_rec: true, hanging_leg: true, pulldown: true, incline_db: true, row_chest: true, lat_cable: true, facepull: true, curl_db: true, hack: true, rdl: true, bulg: true, legext: true, calf: true, deadbug: true, walk_z2: true, hip_stretch: true, wallslide: true, plank_rkc: true, pullup_wide: true, flat_press: true, one_arm_row: true, pec_deck: true, tri_push: true, hip_thrust: true, legpress: true, legcurl: true, hip_abd: true, pallof: true };
 
 function getVideoKey(exId) { return VIDEO_SHARE[exId] || exId; }
 
@@ -2231,6 +2231,7 @@ function defaultState() {
     activeFoodSlot: '',
     planStartLocked: false,
     manualCompletedDays: {},
+    sleepLog: {},
     lastSundayAdvanceIso: '',
     readinessSavedByDate: {},
     rutaSubTab: 'historial',
@@ -2271,6 +2272,7 @@ try {
     state.activeFoodSlot = parsed.activeFoodSlot || '';
     state.planStartLocked = !!parsed.planStartLocked;
     state.manualCompletedDays = parsed.manualCompletedDays || {};
+    state.sleepLog = parsed.sleepLog || {};
     state.lastSundayAdvanceIso = parsed.lastSundayAdvanceIso || '';
     state.readinessSavedByDate = parsed.readinessSavedByDate || {};
     state.rutaSubTab = parsed.rutaSubTab || 'historial';
@@ -3629,6 +3631,17 @@ function updateHeader() {
   });
 }
 
+function calcSleepHours(bedHHMM, wakeHHMM) {
+  if (!bedHHMM || !wakeHHMM) return null;
+  const [bh, bm] = String(bedHHMM).split(':').map(Number);
+  const [wh, wm] = String(wakeHHMM).split(':').map(Number);
+  if ([bh, bm, wh, wm].some(isNaN)) return null;
+  let diffMin = (wh * 60 + wm) - (bh * 60 + bm);
+  if (diffMin <= 0) diffMin += 24 * 60;
+  if (diffMin > 16 * 60) diffMin = diffMin - 12 * 60;
+  return +(diffMin / 60).toFixed(2);
+}
+
 function renderHoy() {
   const meta = getWeekMeta(state.currentWeek);
   const info = getDateInfo(state.selectedDate) || getDateInfo(getPlanStart());
@@ -3660,8 +3673,20 @@ function renderHoy() {
   const extrasOnly = foodToday.filter(e => !slots.some(s => s.toLowerCase() === (e.slot || '').toLowerCase()));
   const closedRec = state.closedDays && state.closedDays[iso];
 
+  const prevIso = addDays(iso, -1);
+  const slToday = (state.sleepLog && state.sleepLog[iso]) || {};
+  const slPrev = (state.sleepLog && state.sleepLog[prevIso]) || {};
+  const wakeDone = !!slToday.wakeTime;
+  const bedDone = !!slToday.bedTime;
+  const lastBed = slPrev.bedTime || slToday.prevBedTime || '';
+
   // Coreografía diaria en orden horario estricto (lo completado desaparece de la lista activa)
   const choreoTasks = [
+    {
+      id: 'wake_up', time: '07:30', title: 'Me levanté (fin de sueño)',
+      sub: wakeDone ? `Arriba ${slToday.wakeTime} hs${slToday.hours ? ' · ' + slToday.hours + ' h dormidas' : ''}` : (lastBed ? `Dormiste desde ${lastBed} hs · 1 toque calcula horas` : '1 toque registra hora real al despertar'),
+      done: wakeDone, actionLabel: '☀️ Arriba', kind: 'wake'
+    },
     {
       id: 'checkin', time: '08:00', title: 'Check-in matutino',
       sub: checkinRec ? `${checkinRec.weight} kg · ${checkinRec.sleep} h · ${checkinRec.time} hs` : 'Peso en ayunas y sueño',
@@ -3726,6 +3751,11 @@ function renderHoy() {
       id: 'sup_holo', time: '22:45', title: 'Holo Magnesio Total 5 (1 dosis)',
       sub: holoDone ? `Confirmado ${getEventTime(iso,'m6')||''} hs` : `Pre-dormir · stock: ${state.supplements.magServings} dosis`,
       done: holoDone, actionLabel: '✓ Tomado', kind: 'sup', supKey: 'holo'
+    },
+    {
+      id: 'bed_time', time: '23:00', title: 'Me voy a dormir (inicio de sueño)',
+      sub: bedDone ? `Acostado ${slToday.bedTime} hs` : '1 toque registra hora exacta al acostarte',
+      done: bedDone, actionLabel: '🌙 Dormir', kind: 'bed'
     }
   ];
 
@@ -3768,6 +3798,8 @@ function renderHoy() {
               : t.kind === 'workout' ? `id="goWorkoutBtn" data-seqday="${t.seqDay}"`
               : t.kind === 'meal' ? `data-todomeal="${t.slot}"`
               : t.kind === 'water' ? `data-todowater="${t.targetL}"`
+              : t.kind === 'wake' ? `data-todosleep="wake"`
+              : t.kind === 'bed' ? `data-todosleep="bed"`
               : `data-supcheck="${t.supKey}"`;
             return `
               <div class="todo-item" ${attr}>
@@ -4721,6 +4753,32 @@ function buildMiRutaItems() {
     });
   });
 
+  // Registro automático de sueño (Me voy a dormir / Me levanté)
+  Object.keys(state.sleepLog || {}).forEach(iso => {
+    const sl = state.sleepLog[iso];
+    if (!sl) return;
+    if (sl.wakeTime) {
+      items.push({
+        id: `sleepwake:${iso}`, kind: 'sleepwake', cat: 'Check-in', iso,
+        dateLabel: fmtDateShort(iso), time: sl.wakeTime,
+        title: 'Me levanté (sueño)',
+        summary: sl.hours ? `${sl.hours} h dormidas` : `${sl.wakeTime} hs`,
+        detail: `Despertar ${sl.wakeTime} hs${sl.fromBed ? ` (desde ${sl.fromBed} hs → ${sl.hours} h)` : ''}`,
+        editData: { iso, time: sl.wakeTime }
+      });
+    }
+    if (sl.bedTime) {
+      items.push({
+        id: `sleepbed:${iso}`, kind: 'sleepbed', cat: 'Check-in', iso,
+        dateLabel: fmtDateShort(iso), time: sl.bedTime,
+        title: 'Me voy a dormir',
+        summary: `${sl.bedTime} hs`,
+        detail: `Inicio de sueño registrado a las ${sl.bedTime} hs`,
+        editData: { iso, time: sl.bedTime }
+      });
+    }
+  });
+
   // Check-ins diarios
   Object.keys(state.readinessSavedByDate || {}).forEach(iso => {
     const r = state.readinessSavedByDate[iso];
@@ -4853,7 +4911,7 @@ function renderMiRuta() {
                 </div>
               ` : `
                 <div style="display:flex;gap:6px;justify-content:flex-end;">
-                  ${['food','weight','waist','sup'].includes(it.kind) ? `<button type="button" class="btn xs" data-rutaedit="${it.id}">✏️ Editar</button>` : ''}
+                  ${['food','weight','waist','sup','sleepwake','sleepbed'].includes(it.kind) ? `<button type="button" class="btn xs" data-rutaedit="${it.id}">✏️ Editar</button>` : ''}
                   <button type="button" class="btn xs danger" data-rutadel="${it.id}">🗑️ Borrar</button>
                 </div>
               `}
@@ -5022,6 +5080,32 @@ function bindEvents() {
   });
   const cancelCk = document.getElementById('cancelCheckinBtn');
   if (cancelCk) cancelCk.addEventListener('click', () => { state._showCheckinForm = false; render(); });
+
+
+  document.querySelectorAll('[data-todosleep]').forEach(el => el.addEventListener('click', () => {
+    const kind = el.dataset.todosleep;
+    const iso = state.selectedDate || getRealTodayISO();
+    const hm = nowHHMM();
+    if (!state.sleepLog) state.sleepLog = {};
+    if (!state.sleepLog[iso]) state.sleepLog[iso] = {};
+    if (kind === 'bed') {
+      state.sleepLog[iso].bedTime = hm;
+      saveState(); toast(`🌙 Hora de dormir guardada: ${hm} hs`); render();
+    } else if (kind === 'wake') {
+      const prevIso = addDays(iso, -1);
+      const fromBed = (state.sleepLog[prevIso] && state.sleepLog[prevIso].bedTime) || state.sleepLog[iso].bedTime || '';
+      state.sleepLog[iso].wakeTime = hm;
+      if (fromBed) {
+        const hrs = calcSleepHours(fromBed, hm);
+        state.sleepLog[iso].fromBed = fromBed;
+        state.sleepLog[iso].hours = hrs;
+        if (hrs) state.readiness.sleep = hrs;
+        saveState(); toast(`☀️ Arriba ${hm} hs · Dormiste ${hrs} h (desde ${fromBed})`); render();
+      } else {
+        saveState(); toast(`☀️ Hora de despertar guardada: ${hm} hs`); render();
+      }
+    }
+  }));
 
   document.querySelectorAll('[data-todowater]').forEach(el => el.addEventListener('click', () => {
     const target = parseFloat(el.dataset.todowater) || 0.5;
@@ -6094,6 +6178,18 @@ function bindEvents() {
     } else if (parts[0] === 'sup') {
       const iso = parts[1], key = parts[2];
       setEventTime(iso, key, tVal);
+    } else if (parts[0] === 'sleepwake') {
+      const iso = parts[1];
+      if (state.sleepLog && state.sleepLog[iso]) {
+        state.sleepLog[iso].wakeTime = tVal;
+        if (state.sleepLog[iso].fromBed) {
+          state.sleepLog[iso].hours = calcSleepHours(state.sleepLog[iso].fromBed, tVal);
+          state.readiness.sleep = state.sleepLog[iso].hours;
+        }
+      }
+    } else if (parts[0] === 'sleepbed') {
+      const iso = parts[1];
+      if (state.sleepLog && state.sleepLog[iso]) state.sleepLog[iso].bedTime = tVal;
     }
     state.rutaEditId = '';
     saveState(); toast('Registro actualizado'); render();
@@ -6107,6 +6203,10 @@ function bindEvents() {
       if (state.weightsHistory.length > 1) state.weightsHistory.splice(+parts[1], 1);
     } else if (parts[0] === 'waist') {
       state.waistHistory.splice(+parts[1], 1);
+    } else if (parts[0] === 'sleepwake') {
+      if (state.sleepLog && state.sleepLog[parts[1]]) delete state.sleepLog[parts[1]].wakeTime;
+    } else if (parts[0] === 'sleepbed') {
+      if (state.sleepLog && state.sleepLog[parts[1]]) delete state.sleepLog[parts[1]].bedTime;
     } else if (parts[0] === 'checkin') {
       if (state.readinessSavedByDate) delete state.readinessSavedByDate[parts[1]];
     } else if (parts[0] === 'sup') {
