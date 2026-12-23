@@ -433,7 +433,7 @@ details.drawer[open] summary::after { content: '▴'; }
   .day-cell .dkind { font-size: 8.8px; }
 }
 
-/* === ATLAS v8.5 MINIMALIST SURGICAL THEME === */
+/* === ATLAS v8.7 MINIMALIST SURGICAL THEME === */
 :root {
   --bg: #060911;
   --surface: #0D1320;
@@ -720,7 +720,7 @@ input[type="time"], input[type="date"] {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '8.5';
+const APP_BUILD_VERSION = '8.7';
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -1152,7 +1152,7 @@ const VIDEO_PATHS = {
   stretch_lower_b: 'Video/5. Piernas 2/34. stretch_lower_b.mp4'
 };
 const VIDEO_SHARE = { lat_b: 'lat_cable', z2_finish: 'walk_z2' }; // Elevaciones laterales comparten 1 solo video
-const VIDEO_READY = { cable_crunch: true, stretch_upper_a: true, stretch_lower_a: true, breath_rec: true, hanging_leg: true, pulldown: true, incline_db: true, row_chest: true, lat_cable: true, facepull: true, curl_db: true, hack: true, rdl: true, bulg: true, legext: true, calf: true, deadbug: true, walk_z2: true, hip_stretch: true, wallslide: true, plank_rkc: true, pullup_wide: true, flat_press: true, one_arm_row: true, pec_deck: true, tri_push: true, hip_thrust: true, legpress: true, legcurl: true, hip_abd: true, pallof: true };
+const VIDEO_READY = { hiit_bike: true, stretch_upper_b: true, stretch_lower_b: true, cable_crunch: true, stretch_upper_a: true, stretch_lower_a: true, breath_rec: true, hanging_leg: true, pulldown: true, incline_db: true, row_chest: true, lat_cable: true, facepull: true, curl_db: true, hack: true, rdl: true, bulg: true, legext: true, calf: true, deadbug: true, walk_z2: true, hip_stretch: true, wallslide: true, plank_rkc: true, pullup_wide: true, flat_press: true, one_arm_row: true, pec_deck: true, tri_push: true, hip_thrust: true, legpress: true, legcurl: true, hip_abd: true, pallof: true };
 
 function getVideoKey(exId) { return VIDEO_SHARE[exId] || exId; }
 
@@ -3642,6 +3642,41 @@ function calcSleepHours(bedHHMM, wakeHHMM) {
   return +(diffMin / 60).toFixed(2);
 }
 
+function addMinutesHHMM(hhmm, deltaMin) {
+  const [h, m] = String(hhmm || '07:30').split(':').map(Number);
+  if (isNaN(h) || isNaN(m)) return hhmm || '07:30';
+  const total = ((h * 60 + m + Math.round(deltaMin)) % 1440 + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function computeChoreoSchedule(wakeHHMM) {
+  const base = wakeHHMM || '07:30';
+  const [wh, wm] = base.split(':').map(Number);
+  const wakeMin = (isNaN(wh) ? 7 : wh) * 60 + (isNaN(wm) ? 30 : wm);
+  // Compresión fisiológica adaptativa: si te despertás tarde (>=10:00), compacta la vigilia de 15.5h hacia 13h para no empujar la cena/sueño a las 4 AM
+  const lateFactor = Math.max(0, Math.min(1, (wakeMin - 540) / 180)); // 0 a <=09:00, 1 a >=12:00
+  const scale = 1 - lateFactor * 0.16; // 1.00 -> 0.84
+  const at = (minOffset) => addMinutesHHMM(base, minOffset * scale);
+  return {
+    wake: base,
+    checkin: addMinutesHHMM(base, 15),
+    w1: addMinutesHHMM(base, 20),
+    desayuno: addMinutesHHMM(base, 45),
+    w2: at(165),     // +2h45m (o ~+2h20m si despertás tarde)
+    almuerzo: at(270), // +4h30m (o ~+3h45m)
+    w3: at(420),     // +7h00m (pre-entreno)
+    workout: at(465), // +7h45m (2h-3h post almuerzo)
+    w4: at(540),     // +9h00m (post-entreno)
+    ena: at(545),    // +9h05m (inmediato post-entreno)
+    merienda: at(600), // +10h00m
+    w5: at(705),     // +11h45m
+    cena: at(795),   // +13h15m
+    w6: at(840),     // +14h00m
+    holo: at(885),   // +14h45m (45m pre-dormir)
+    bed: at(930)     // +15h30m (o ~+13h00m si despertás a las 12:00 -> 01:00)
+  };
+}
+
 function renderHoy() {
   const meta = getWeekMeta(state.currentWeek);
   const info = getDateInfo(state.selectedDate) || getDateInfo(getPlanStart());
@@ -3680,80 +3715,82 @@ function renderHoy() {
   const bedDone = !!slToday.bedTime;
   const lastBed = slPrev.bedTime || slToday.prevBedTime || '';
 
-  // Coreografía diaria en orden horario estricto (lo completado desaparece de la lista activa)
+  const sch = computeChoreoSchedule(slToday.wakeTime || '07:30');
+
+  // Coreografía diaria recalculada dinámicamente desde tu hora real de despertar
   const choreoTasks = [
     {
-      id: 'wake_up', time: '07:30', title: 'Me levanté (fin de sueño)',
-      sub: wakeDone ? `Arriba ${slToday.wakeTime} hs${slToday.hours ? ' · ' + slToday.hours + ' h dormidas' : ''}` : (lastBed ? `Dormiste desde ${lastBed} hs · 1 toque calcula horas` : '1 toque registra hora real al despertar'),
+      id: 'wake_up', time: sch.wake, title: 'Me levanté (fin de sueño)',
+      sub: wakeDone ? `Arriba ${slToday.wakeTime} hs${slToday.hours ? ' · ' + slToday.hours + ' h dormidas' : ''}` : (lastBed ? `Dormiste desde ${lastBed} hs · 1 toque recalcula todo el día` : '1 toque registra hora real y ajusta todos los horarios'),
       done: wakeDone, actionLabel: '☀️ Arriba', kind: 'wake'
     },
     {
-      id: 'checkin', time: '08:00', title: 'Check-in matutino',
+      id: 'checkin', time: sch.checkin, title: 'Check-in matutino',
       sub: checkinRec ? `${checkinRec.weight} kg · ${checkinRec.sleep} h · ${checkinRec.time} hs` : 'Peso en ayunas y sueño',
       done: !!checkinRec, actionLabel: 'Cargar →', kind: 'checkin'
     },
     {
-      id: 'w1', time: '08:15', title: 'Agua · Dosis 1 (0,5 L)',
+      id: 'w1', time: sch.w1, title: 'Agua · Dosis 1 (0,5 L)',
       sub: 'Al despertar (meta 0,5 L)', done: waterL >= 0.5, actionLabel: '+0.5 L', kind: 'water', targetL: 0.5
     },
     {
-      id: 'm_des', time: '08:30', title: 'Desayuno',
+      id: 'm_des', time: sch.desayuno, title: 'Desayuno',
       sub: slotInfo('Desayuno') ? `${slotInfo('Desayuno').kcal} kcal · ${slotInfo('Desayuno').p}g P · ${slotInfo('Desayuno').time} hs` : 'Registrar desayuno',
       done: !!slotInfo('Desayuno'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Desayuno'
     },
     {
-      id: 'w2', time: '10:30', title: 'Agua · Dosis 2 (1,0 L)',
+      id: 'w2', time: sch.w2, title: 'Agua · Dosis 2 (1,0 L)',
       sub: 'Media mañana (acum. 1,0 L)', done: waterL >= 1.0, actionLabel: '+0.5 L', kind: 'water', targetL: 1.0
     },
     {
-      id: 'm_alm', time: '12:30', title: 'Almuerzo',
+      id: 'm_alm', time: sch.almuerzo, title: 'Almuerzo',
       sub: slotInfo('Almuerzo') ? `${slotInfo('Almuerzo').kcal} kcal · ${slotInfo('Almuerzo').p}g P · ${slotInfo('Almuerzo').time} hs` : 'Registrar almuerzo',
       done: !!slotInfo('Almuerzo'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Almuerzo'
     },
     {
-      id: 'w3', time: '15:00', title: 'Agua · Dosis 3 (1,5 L)',
+      id: 'w3', time: sch.w3, title: 'Agua · Dosis 3 (1,5 L)',
       sub: 'Pre-entreno (acum. 1,5 L)', done: waterL >= 1.5, actionLabel: '+0.5 L', kind: 'water', targetL: 1.5
     },
     {
-      id: 'workout', time: '16:00',
+      id: 'workout', time: sch.workout,
       title: activeSched.id !== 'rest' ? `Entreno · Día ${seq.nextOrderNum} (${activeSched.label})` : 'Descanso semanal',
       sub: activeSched.id !== 'rest' ? (workoutPct > 0 ? `Avance ${workoutPct}% · ${meta.rir}` : `${activeSched.desc}`) : 'Recuperación',
       done: workoutDone, actionLabel: 'Entrenar →', kind: 'workout', seqDay: activeSched.id
     },
     {
-      id: 'w4', time: '17:15', title: 'Agua · Dosis 4 (2,0 L)',
+      id: 'w4', time: sch.w4, title: 'Agua · Dosis 4 (2,0 L)',
       sub: 'Post-entreno (acum. 2,0 L)', done: waterL >= 2.0, actionLabel: '+0.5 L', kind: 'water', targetL: 2.0
     },
     {
-      id: 'sup_ena', time: '17:20', title: 'ENA Truemade Whey (1 scoop)',
+      id: 'sup_ena', time: sch.ena, title: 'ENA Truemade Whey (1 scoop)',
       sub: enaDone ? `Confirmado ${getEventTime(iso,'m2')||''} hs · 25g P` : `Post-entreno · stock: ${state.supplements.wheyScoops} scoops`,
       done: enaDone, actionLabel: '✓ Tomado', kind: 'sup', supKey: 'ena'
     },
     {
-      id: 'm_mer', time: '18:00', title: 'Merienda',
+      id: 'm_mer', time: sch.merienda, title: 'Merienda',
       sub: slotInfo('Merienda') ? `${slotInfo('Merienda').kcal} kcal · ${slotInfo('Merienda').p}g P · ${slotInfo('Merienda').time} hs` : 'Registrar merienda',
       done: !!slotInfo('Merienda'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Merienda'
     },
     {
-      id: 'w5', time: '20:00', title: 'Agua · Dosis 5 (2,5 L)',
+      id: 'w5', time: sch.w5, title: 'Agua · Dosis 5 (2,5 L)',
       sub: 'Tarde/noche (acum. 2,5 L)', done: waterL >= 2.5, actionLabel: '+0.5 L', kind: 'water', targetL: 2.5
     },
     {
-      id: 'm_cen', time: '21:30', title: 'Cena',
+      id: 'm_cen', time: sch.cena, title: 'Cena',
       sub: slotInfo('Cena') ? `${slotInfo('Cena').kcal} kcal · ${slotInfo('Cena').p}g P · ${slotInfo('Cena').time} hs` : 'Registrar cena',
       done: !!slotInfo('Cena'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Cena'
     },
     {
-      id: 'w6', time: '22:15', title: 'Agua · Dosis 6 (3,0 L)',
+      id: 'w6', time: sch.w6, title: 'Agua · Dosis 6 (3,0 L)',
       sub: 'Cierre hidratación (3,0 L)', done: waterL >= 3.0, actionLabel: '+0.5 L', kind: 'water', targetL: 3.0
     },
     {
-      id: 'sup_holo', time: '22:45', title: 'Holo Magnesio Total 5 (1 dosis)',
+      id: 'sup_holo', time: sch.holo, title: 'Holo Magnesio Total 5 (1 dosis)',
       sub: holoDone ? `Confirmado ${getEventTime(iso,'m6')||''} hs` : `Pre-dormir · stock: ${state.supplements.magServings} dosis`,
       done: holoDone, actionLabel: '✓ Tomado', kind: 'sup', supKey: 'holo'
     },
     {
-      id: 'bed_time', time: '23:00', title: 'Me voy a dormir (inicio de sueño)',
+      id: 'bed_time', time: sch.bed, title: 'Me voy a dormir (inicio de sueño)',
       sub: bedDone ? `Acostado ${slToday.bedTime} hs` : '1 toque registra hora exacta al acostarte',
       done: bedDone, actionLabel: '🌙 Dormir', kind: 'bed'
     }
@@ -3772,6 +3809,7 @@ function renderHoy() {
             ${fmtDateFull(iso)} · Semana ${state.currentWeek}/26 · ${seq.count}/5 entrenos
           </div>
           <h2 style="margin:2px 0 0;font-size:17px;">${pendingTasks.length ? `Pendiente hoy (${pendingTasks.length})` : '🏆 ¡Día 100% cumplido!'}</h2>
+          ${wakeDone ? `<div class="small" style="color:#8B9BB4;margin-top:2px;">Horarios recalculados desde tu despertar (${slToday.wakeTime} hs)</div>` : ''}
         </div>
         <span class="num" style="font-size:14px;font-weight:800;color:${dayPct===100?'#4ADE80':'#5EEAD4'};">${dayPct}%</span>
       </div>
