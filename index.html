@@ -438,7 +438,7 @@ details.drawer[open] summary::after { content: '▴'; }
   .day-cell .dkind { font-size: 8.8px; }
 }
 
-/* === ATLAS v10.1 MINIMALIST SURGICAL THEME === */
+/* === ATLAS v10.2 MINIMALIST SURGICAL THEME === */
 :root {
   --bg: #060911;
   --surface: #0D1320;
@@ -628,6 +628,130 @@ input[type="time"], input[type="date"] {
   font-size: 12.5px;
 }
 
+
+/* === ATLAS v10.2 IPHONE MOBILE-FIRST + ASD-STE100 VISUAL OVERHAUL === */
+html, body {
+  font-size: 16px !important;
+  line-height: 1.42 !important;
+}
+.app {
+  padding: 12px 12px calc(var(--nav-h) + env(safe-area-inset-bottom) + 96px) !important;
+}
+.topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  padding-bottom: 10px !important;
+}
+.brand h1 { font-size: 20px !important; line-height: 1.15 !important; }
+.brand-sub { font-size: 13px !important; color: #94A3B8 !important; }
+.phase-badge { font-size: 12.5px !important; padding: 6px 10px !important; flex-shrink: 0 !important; }
+
+.card {
+  padding: 14px !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+.card h2 { font-size: 17.5px !important; line-height: 1.25 !important; margin: 0 0 8px !important; }
+.card h3 { font-size: 15.5px !important; line-height: 1.25 !important; }
+.small, .muted { font-size: 13.5px !important; line-height: 1.38 !important; }
+
+/* Strict Button Containment: NOTHING overflows outside buttons */
+.btn {
+  min-height: 44px !important;
+  padding: 10px 12px !important;
+  font-size: 14.5px !important;
+  line-height: 1.2 !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  text-align: center !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+  box-sizing: border-box !important;
+}
+.btn.sm { min-height: 42px !important; padding: 8px 12px !important; font-size: 14px !important; }
+.btn.xs { min-height: 38px !important; padding: 7px 10px !important; font-size: 13.5px !important; }
+.tag {
+  font-size: 12.5px !important;
+  padding: 4px 9px !important;
+  line-height: 1.25 !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+/* Clean 2-column action grids for iPhone */
+.action-grid-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+.action-grid-2 > .btn { width: 100% !important; }
+
+/* Clean Macro Visual Strip */
+.macro-strip-3 {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 10px 0 !important;
+}
+.macro-pill {
+  background: #080E1B;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 8px;
+  text-align: center;
+}
+.macro-pill .m-val { font-size: 16px; font-weight: 800; color: #F8FAFC; line-height: 1.2; }
+.macro-pill .m-lbl { font-size: 12px; color: #94A3B8; margin-top: 2px; }
+
+/* Clean To-Do Items (Zero squishing or overflow) */
+.todo-list { display: flex !important; flex-direction: column !important; gap: 9px !important; }
+.todo-item {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 12px !important;
+  border-radius: 14px !important;
+  background: #0B1220 !important;
+  border: 1px solid rgba(148,163,184,0.18) !important;
+}
+.todo-item.is-now {
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  background: rgba(251, 191, 36, 0.06) !important;
+}
+.todo-action-pill {
+  background: rgba(20, 184, 166, 0.16);
+  color: #5EEAD4;
+  border: 1px solid rgba(20, 184, 166, 0.45);
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.todo-item.is-now .todo-action-pill {
+  background: rgba(251, 191, 36, 0.2);
+  color: #FBBF24;
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+/* Readable Bottom Nav */
+@media (max-width: 860px) {
+  .bnav-btn { font-size: 11px !important; min-height: 52px !important; gap: 3px !important; }
+  .bnav-btn svg { width: 21px !important; height: 21px !important; }
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .kpi-card { background: #0B1220; border: 1px solid var(--border); border-radius: 13px; padding: 12px; }
+  .media-head { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+  .day-pill { font-size: 13.5px !important; min-height: 42px !important; padding: 8px 14px !important; }
+}
 </style>
 </head>
 <body>
@@ -725,7 +849,7 @@ input[type="time"], input[type="date"] {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '10.1';
+const APP_BUILD_VERSION = '10.2';
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -3710,7 +3834,7 @@ function selectDateAndSync(iso, jumpToWorkout = false) {
 
 // =========================================================================
 // =========================================================================
-// 6B. ENTERPRISE SPORTS-SCIENCE & OFFLINE-FIRST EDGE ENGINE (v10.1)
+// 6B. ENTERPRISE SPORTS-SCIENCE & OFFLINE-FIRST EDGE ENGINE (v10.2)
 // =========================================================================
 function genUUIDv4() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -3907,7 +4031,7 @@ function calculateNextSessionTargets({ lastSets, repMin, repMax, targetRpe = 8.0
       target_reps_min: repMin, target_reps_max: repMax,
       recommended_weight_kg: 0, target_rpe: targetRpe,
       gate: 'baseline',
-      rationale: 'Cargá tu primera serie con peso para calcular progresión automática.'
+      rationale: 'Cargá 1 serie con peso.'
     };
   }
   const baseWeight = Math.max(...completed.map(s => Number(s.w)));
@@ -3922,7 +4046,7 @@ function calculateNextSessionTargets({ lastSets, repMin, repMax, targetRpe = 8.0
     return {
       target_sets: deloadSets, target_reps_min: repMin, target_reps_max: repMax,
       recommended_weight_kg: deloadWeight, target_rpe: 6.5, gate: 'deload',
-      rationale: `Descarga autorregulada (ACWR ${acwrScore.toFixed(2)}, fatiga ${muscleSoreness10}/10): volumen -40% (${deloadSets} series) y carga -15% (${deloadWeight} kg).`
+      rationale: `Deload: ${deloadSets} series · ${deloadWeight} kg (−15%).`
     };
   }
   if (allHitCeiling && avgRpe <= (targetRpe + 0.5)) {
@@ -3931,7 +4055,7 @@ function calculateNextSessionTargets({ lastSets, repMin, repMax, targetRpe = 8.0
     return {
       target_sets: completed.length, target_reps_min: repMin, target_reps_max: repMax,
       recommended_weight_kg: newW, target_rpe: targetRpe, gate: 'load_up',
-      rationale: `Todas las series llegaron a ${repMax} reps (RPE ${avgRpe.toFixed(1)}): subí +${jump} kg → ${newW} kg y arrancá en ${repMin} reps.`
+      rationale: `Subí a ${newW} kg (+${jump} kg) · ${repMin} reps.`
     };
   }
   if (anyMissedFloor || avgRpe >= 9.5) {
@@ -3939,14 +4063,14 @@ function calculateNextSessionTargets({ lastSets, repMin, repMax, targetRpe = 8.0
     return {
       target_sets: completed.length, target_reps_min: repMin, target_reps_max: repMax,
       recommended_weight_kg: redW, target_rpe: targetRpe, gate: 'regress',
-      rationale: `Fatiga excesiva o por debajo del piso (RPE ${avgRpe.toFixed(1)}): bajá 5% → ${redW} kg para recuperar velocidad técnica.`
+      rationale: `Bajá a ${redW} kg (−5%). Técnica limpia.`
     };
   }
   const nextRep = Math.min(repMax, Math.floor(avgReps) + 1);
   return {
     target_sets: completed.length, target_reps_min: nextRep, target_reps_max: repMax,
     recommended_weight_kg: baseWeight, target_rpe: targetRpe, gate: 'rep_up',
-    rationale: `Mantené ${baseWeight} kg y buscá ${nextRep}+ reps por serie antes de subir peso.`
+    rationale: `Mantené ${baseWeight} kg · Buscá ${nextRep}+ reps.`
   };
 }
 
@@ -4175,11 +4299,9 @@ function transitionWorkoutFsm(nextStatus) {
 // 7. VIEW RENDERERS
 // =========================================================================
 function updateHeader() {
-  const m = getWeekMeta(state.currentWeek);
   const info = getSafeDateInfo(state.selectedDate);
-  document.getElementById('headerPhaseBadge').textContent = `Sem ${state.currentWeek}/26 · ${m.block}`;
-  const liveClock = nowHHMM();
-  document.getElementById('brandSubDate').textContent = `${fmtDateFull(info.iso)} · ${liveClock} hs · ${info.sched.label}`;
+  document.getElementById('headerPhaseBadge').textContent = `Sem ${state.currentWeek}/26`;
+  document.getElementById('brandSubDate').textContent = `${fmtDateFull(info.iso)} · ${nowHHMM()}`;
   document.querySelectorAll('.nav-btn, .bnav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === state.tab);
   });
@@ -4339,46 +4461,23 @@ function computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin
   const sleepGoal = 7.5;
   const diffSleep = sleepH !== null ? +(sleepH - sleepGoal).toFixed(1) : null;
 
-  // Detectores NAMI (diagnósticos accionables)
+  // Detectores NAMI — ASD-STE100 (1 acción directa por línea)
   const detectors = [];
   if (isViewingToday && diffP <= -20) {
-    const falta = Math.abs(diffP);
-    detectors.push({
-      level: falta >= 40 ? 'warn' : 'info',
-      tag: 'Proteína atrasada',
-      msg: `A esta hora deberías llevar ~${expectedP} g P y vas ${realP} g (${diffP} g). Empatalo metiendo carne/pollo/huevos fuertes en la próxima comida + 1 scoop de ENA.`
-    });
+    detectors.push({ level: Math.abs(diffP) >= 40 ? 'warn' : 'info', tag: `Proteína ${diffP}g`, msg: `Sumá carne/pollo + ENA.` });
   }
   if (isViewingToday && diffWaterL <= -0.5) {
     const vasos = Math.ceil(Math.abs(diffWaterL) / 0.25);
-    detectors.push({
-      level: diffWaterL <= -1.0 ? 'warn' : 'info',
-      tag: 'Hidratación baja',
-      msg: `Deberías llevar ${expectedWaterL.toFixed(1)} L y vas ${waterL.toFixed(1)} L (${diffWaterL.toFixed(1)} L). Tomá ${vasos} vasos repartidos antes del próximo bloque.`
-    });
+    detectors.push({ level: diffWaterL <= -1.0 ? 'warn' : 'info', tag: `Agua ${diffWaterL.toFixed(1)}L`, msg: `Tomá ${vasos} vasos ahora.` });
   }
   if (isViewingToday && shiftedCount >= 3) {
-    detectors.push({
-      level: 'warn',
-      tag: 'Rutina corrida',
-      msg: `${shiftedCount} tareas se corrieron por horario. Ya reordené el resto del día para que no patees la cena ni el sueño — atacá primero el bloque en amarillo (AHORA).`
-    });
+    detectors.push({ level: 'warn', tag: `${shiftedCount} atrasadas`, msg: `Empezá por el bloque AHORA.` });
   }
   if (sleepH !== null && sleepH < 6.5) {
-    detectors.push({
-      level: 'warn',
-      tag: 'Deuda de sueño',
-      msg: `Dormiste ${sleepH} h (meta ${sleepGoal} h). Hoy priorizá técnica limpia sin buscar PRs límite y clavá el Holo Magnesio 45 min antes de acostarte.`
-    });
+    detectors.push({ level: 'warn', tag: `Sueño ${sleepH}h`, msg: `Bajá carga hoy. Tomá Holo.` });
   }
   if (!detectors.length) {
-    detectors.push({
-      level: 'ok',
-      tag: 'En ritmo óptimo',
-      msg: isViewingToday
-        ? `Venís prolijo con el reloj: ${doneCount}/${expectedByNow || 1} bloques al día, ${realP} g P y ${waterL.toFixed(1)} L de agua. Seguí así.`
-        : `Resumen del día: ${doneCount}/${totalTasks} bloques, ${realP}/${nt.p} g P y ${waterL.toFixed(1)} L de agua.`
-    });
+    detectors.push({ level: 'ok', tag: 'Al día ✓', msg: `Ritmo, proteína y agua en meta.` });
   }
   return { doneCount, expectedByNow, totalTasks, shiftedCount, pacePct, expectedP, realP, diffP, expectedWaterL, waterL, diffWaterL, sleepH, sleepGoal, diffSleep, detectors };
 }
@@ -4521,83 +4620,24 @@ function renderHoy() {
 
   const sch = computeChoreoSchedule(slToday.wakeTime || '07:30');
 
-  // Coreografía diaria recalculada dinámicamente desde tu hora real de despertar
+  // Coreografía diaria — ASD-STE100 (títulos cortos, acción directa)
   const choreoTasks = [
-    {
-      id: 'wake_up', time: sch.wake, baseMin: sch.wakeMin, title: 'Me levanté (fin de sueño)',
-      sub: wakeDone ? `Arriba ${slToday.wakeTime} hs${slToday.hours ? ' · ' + slToday.hours + ' h dormidas' : ''}` : (lastBed ? `Dormiste desde ${lastBed} hs · 1 toque recalcula todo el día` : '1 toque registra hora real y ajusta todos los horarios'),
-      done: wakeDone, actionLabel: '☀️ Arriba', kind: 'wake'
-    },
-    {
-      id: 'checkin', time: sch.checkin, baseMin: sch.checkinMin, title: 'Check-in matutino',
-      sub: checkinRec ? `${checkinRec.weight} kg · ${checkinRec.sleep} h · ${checkinRec.time} hs` : 'Peso en ayunas y sueño',
-      done: !!checkinRec, actionLabel: 'Cargar →', kind: 'checkin'
-    },
-    {
-      id: 'w1', time: sch.w1, baseMin: sch.w1Min, title: 'Agua · Dosis 1 (0,5 L)',
-      sub: 'Al despertar (meta 0,5 L)', done: waterL >= 0.5, actionLabel: '+0.5 L', kind: 'water', targetL: 0.5
-    },
-    {
-      id: 'm_des', time: sch.desayuno, baseMin: sch.desayunoMin, title: 'Desayuno',
-      sub: slotInfo('Desayuno') ? `${slotInfo('Desayuno').kcal} kcal · ${slotInfo('Desayuno').p}g P · ${slotInfo('Desayuno').time} hs` : 'Registrar desayuno',
-      done: !!slotInfo('Desayuno'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Desayuno'
-    },
-    {
-      id: 'w2', time: sch.w2, baseMin: sch.w2Min, title: 'Agua · Dosis 2 (1,0 L)',
-      sub: 'Media mañana (acum. 1,0 L)', done: waterL >= 1.0, actionLabel: '+0.5 L', kind: 'water', targetL: 1.0
-    },
-    {
-      id: 'm_alm', time: sch.almuerzo, baseMin: sch.almuerzoMin, title: 'Almuerzo',
-      sub: slotInfo('Almuerzo') ? `${slotInfo('Almuerzo').kcal} kcal · ${slotInfo('Almuerzo').p}g P · ${slotInfo('Almuerzo').time} hs` : 'Registrar almuerzo',
-      done: !!slotInfo('Almuerzo'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Almuerzo'
-    },
-    {
-      id: 'w3', time: sch.w3, baseMin: sch.w3Min, title: 'Agua · Dosis 3 (1,5 L)',
-      sub: 'Pre-entreno (acum. 1,5 L)', done: waterL >= 1.5, actionLabel: '+0.5 L', kind: 'water', targetL: 1.5
-    },
-    {
-      id: 'workout', time: sch.workout, baseMin: sch.workoutMin,
-      title: activeSched.id !== 'rest' ? `Entreno · Día ${seq.nextOrderNum} (${activeSched.label})` : 'Descanso semanal',
-      sub: activeSched.id !== 'rest' ? (workoutPct > 0 ? `Avance ${workoutPct}% · ${meta.rir}` : `${activeSched.desc}`) : 'Recuperación',
-      done: workoutDone, actionLabel: 'Entrenar →', kind: 'workout', seqDay: activeSched.id
-    },
-    {
-      id: 'w4', time: sch.w4, baseMin: sch.w4Min, title: 'Agua · Dosis 4 (2,0 L)',
-      sub: 'Post-entreno (acum. 2,0 L)', done: waterL >= 2.0, actionLabel: '+0.5 L', kind: 'water', targetL: 2.0
-    },
-    {
-      id: 'sup_ena', time: sch.ena, baseMin: sch.enaMin, title: 'ENA Truemade Whey (1 scoop)',
-      sub: enaDone ? `Confirmado ${getEventTime(iso,'m2')||''} hs · 25g P` : `Post-entreno · stock: ${state.supplements.wheyScoops} scoops`,
-      done: enaDone, actionLabel: '✓ Tomado', kind: 'sup', supKey: 'ena'
-    },
-    {
-      id: 'm_mer', time: sch.merienda, baseMin: sch.meriendaMin, title: 'Merienda',
-      sub: slotInfo('Merienda') ? `${slotInfo('Merienda').kcal} kcal · ${slotInfo('Merienda').p}g P · ${slotInfo('Merienda').time} hs` : 'Registrar merienda',
-      done: !!slotInfo('Merienda'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Merienda'
-    },
-    {
-      id: 'w5', time: sch.w5, baseMin: sch.w5Min, title: 'Agua · Dosis 5 (2,5 L)',
-      sub: 'Tarde/noche (acum. 2,5 L)', done: waterL >= 2.5, actionLabel: '+0.5 L', kind: 'water', targetL: 2.5
-    },
-    {
-      id: 'm_cen', time: sch.cena, baseMin: sch.cenaMin, title: 'Cena',
-      sub: slotInfo('Cena') ? `${slotInfo('Cena').kcal} kcal · ${slotInfo('Cena').p}g P · ${slotInfo('Cena').time} hs` : 'Registrar cena',
-      done: !!slotInfo('Cena'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Cena'
-    },
-    {
-      id: 'w6', time: sch.w6, baseMin: sch.w6Min, title: 'Agua · Dosis 6 (3,0 L)',
-      sub: 'Cierre hidratación (3,0 L)', done: waterL >= 3.0, actionLabel: '+0.5 L', kind: 'water', targetL: 3.0
-    },
-    {
-      id: 'sup_holo', time: sch.holo, baseMin: sch.holoMin, title: 'Holo Magnesio Total 5 (1 dosis)',
-      sub: holoDone ? `Confirmado ${getEventTime(iso,'m6')||''} hs` : `Pre-dormir · stock: ${state.supplements.magServings} dosis`,
-      done: holoDone, actionLabel: '✓ Tomado', kind: 'sup', supKey: 'holo'
-    },
-    {
-      id: 'bed_time', time: sch.bed, baseMin: sch.bedMin, title: 'Me voy a dormir (inicio de sueño)',
-      sub: bedDone ? `Acostado ${slToday.bedTime} hs` : '1 toque registra hora exacta al acostarte',
-      done: bedDone, actionLabel: '🌙 Dormir', kind: 'bed'
-    }
+    { id: 'wake_up', time: sch.wake, baseMin: sch.wakeMin, title: '☀️ Me levanté', sub: wakeDone ? `${slToday.wakeTime} hs${slToday.hours ? ' · ' + slToday.hours + 'h' : ''}` : 'Registrar hora', done: wakeDone, actionLabel: 'Arriba', kind: 'wake' },
+    { id: 'checkin', time: sch.checkin, baseMin: sch.checkinMin, title: 'Check-in', sub: checkinRec ? `${checkinRec.weight} kg · ${checkinRec.sleep} h` : 'Peso y sueño', done: !!checkinRec, actionLabel: 'Cargar', kind: 'checkin' },
+    { id: 'w1', time: sch.w1, baseMin: sch.w1Min, title: '💧 Agua 1', sub: 'Meta 0,5 L', done: waterL >= 0.5, actionLabel: '+0,5 L', kind: 'water', targetL: 0.5 },
+    { id: 'm_des', time: sch.desayuno, baseMin: sch.desayunoMin, title: 'Desayuno', sub: slotInfo('Desayuno') ? `${slotInfo('Desayuno').kcal} kcal · ${slotInfo('Desayuno').p}g P` : 'Pendiente', done: !!slotInfo('Desayuno'), actionLabel: 'Cargar', kind: 'meal', slot: 'Desayuno' },
+    { id: 'w2', time: sch.w2, baseMin: sch.w2Min, title: '💧 Agua 2', sub: 'Meta 1,0 L', done: waterL >= 1.0, actionLabel: '+0,5 L', kind: 'water', targetL: 1.0 },
+    { id: 'm_alm', time: sch.almuerzo, baseMin: sch.almuerzoMin, title: 'Almuerzo', sub: slotInfo('Almuerzo') ? `${slotInfo('Almuerzo').kcal} kcal · ${slotInfo('Almuerzo').p}g P` : 'Pendiente', done: !!slotInfo('Almuerzo'), actionLabel: 'Cargar', kind: 'meal', slot: 'Almuerzo' },
+    { id: 'w3', time: sch.w3, baseMin: sch.w3Min, title: '💧 Agua 3', sub: 'Meta 1,5 L', done: waterL >= 1.5, actionLabel: '+0,5 L', kind: 'water', targetL: 1.5 },
+    { id: 'workout', time: sch.workout, baseMin: sch.workoutMin, title: activeSched.id !== 'rest' ? `🏋️ D${seq.nextOrderNum} · ${activeSched.label}` : 'Descanso', sub: activeSched.id !== 'rest' ? `${workoutPct}% · ${meta.rir}` : 'Recuperar', done: workoutDone, actionLabel: 'Abrir', kind: 'workout', seqDay: activeSched.id },
+    { id: 'w4', time: sch.w4, baseMin: sch.w4Min, title: '💧 Agua 4', sub: 'Meta 2,0 L', done: waterL >= 2.0, actionLabel: '+0,5 L', kind: 'water', targetL: 2.0 },
+    { id: 'sup_ena', time: sch.ena, baseMin: sch.enaMin, title: 'ENA Whey', sub: `25g P · ${state.supplements.wheyScoops} left`, done: enaDone, actionLabel: 'Listo', kind: 'sup', supKey: 'ena' },
+    { id: 'm_mer', time: sch.merienda, baseMin: sch.meriendaMin, title: 'Merienda', sub: slotInfo('Merienda') ? `${slotInfo('Merienda').kcal} kcal · ${slotInfo('Merienda').p}g P` : 'Pendiente', done: !!slotInfo('Merienda'), actionLabel: 'Cargar', kind: 'meal', slot: 'Merienda' },
+    { id: 'w5', time: sch.w5, baseMin: sch.w5Min, title: '💧 Agua 5', sub: 'Meta 2,5 L', done: waterL >= 2.5, actionLabel: '+0,5 L', kind: 'water', targetL: 2.5 },
+    { id: 'm_cen', time: sch.cena, baseMin: sch.cenaMin, title: 'Cena', sub: slotInfo('Cena') ? `${slotInfo('Cena').kcal} kcal · ${slotInfo('Cena').p}g P` : 'Pendiente', done: !!slotInfo('Cena'), actionLabel: 'Cargar', kind: 'meal', slot: 'Cena' },
+    { id: 'w6', time: sch.w6, baseMin: sch.w6Min, title: '💧 Agua 6', sub: 'Meta 3,0 L', done: waterL >= 3.0, actionLabel: '+0,5 L', kind: 'water', targetL: 3.0 },
+    { id: 'sup_holo', time: sch.holo, baseMin: sch.holoMin, title: 'Holo Magnesio', sub: `Pre-sueño · ${state.supplements.magServings} left`, done: holoDone, actionLabel: 'Listo', kind: 'sup', supKey: 'holo' },
+    { id: 'bed_time', time: sch.bed, baseMin: sch.bedMin, title: '🌙 Dormir', sub: bedDone ? `${slToday.bedTime} hs` : 'Registrar hora', done: bedDone, actionLabel: 'Dormir', kind: 'bed' }
   ];
 
   const mealTimesDone = ['Desayuno','Almuerzo','Merienda','Cena']
@@ -4630,47 +4670,54 @@ function renderHoy() {
   const pvr = computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin, isViewingToday });
 
   return `
-    <!-- Cabecera compacta de la jornada -->
-    <div class="card" style="margin-bottom:12px;border-color:rgba(20,184,166,.3);">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
+    <!-- 1. RESUMEN VISUAL DEL DÍA -->
+    <div class="card" style="margin-bottom:12px;border-color:rgba(20,184,166,.35);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
         <div>
-          <div class="small" style="color:#5EEAD4;font-weight:700;text-transform:uppercase;">
-            ${fmtDateFull(iso)} · ${liveClockStr} hs · Semana ${state.currentWeek}/26 · ${seq.count}/5 entrenos
-          </div>
-          <h2 style="margin:2px 0 0;font-size:17px;">${pendingTasks.length ? `Pendiente hoy (${pendingTasks.length})` : '🏆 ¡Día 100% cumplido!'}</h2>
-          <div class="small" style="color:#8B9BB4;margin-top:2px;">
-            ${isViewingToday ? `Sincro en vivo (${liveClockStr} hs)${wakeDone ? ` · Despertar ${slToday.wakeTime} hs` : ''} · Se reordena sola` : `Viendo otra fecha · <button type="button" id="snapTodayBtn" class="btn xs" style="margin-left:4px;padding:2px 8px;">↩ Volver a hoy</button>`}
-          </div>
+          <h2 style="margin:0;">${pendingTasks.length ? `Hoy · ${pendingTasks.length} pendientes` : '🏆 Día completo'}</h2>
+          <div class="small">${seq.count}/5 entrenos${!isViewingToday ? ' · Otra fecha' : ''}</div>
         </div>
-        <span class="num" style="font-size:14px;font-weight:800;color:${dayPct===100?'#4ADE80':'#5EEAD4'};">${dayPct}%</span>
+        <span class="num" style="font-size:22px;font-weight:900;color:${dayPct===100?'#4ADE80':'#5EEAD4'};">${dayPct}%</span>
       </div>
-      <div class="bar-track" style="height:6px;margin-bottom:8px;">
+      <div class="bar-track" style="height:8px;">
         <div class="bar-fill" style="width:${dayPct}%;background:${dayPct===100?'#22C55E':'linear-gradient(90deg,#14B8A6,#38BDF8)'};"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span class="small num">Hoy: <strong>${adj.intake.kcal}/${nt.kcal}</strong> kcal · <strong>${adj.intake.p}/${nt.p}g P</strong> · <strong>${waterL.toFixed(1)}L</strong></span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${!state.planStartLocked ? `<button class="btn xs" id="startTodayBtn" type="button">Fijar Sem 1 hoy</button>` : ''}
-          ${activeSched.id !== 'rest' && !workoutDone ? `<button class="btn xs" id="markSeqDoneBtn" data-markseq="${activeSched.id}" type="button" title="Si ya completaste este día antes, pasá al siguiente">Ya hice D${seq.nextOrderNum} ✓</button>` : ''}
-          ${canAdvanceWeekOnSunday() ? `<button class="btn xs primary" id="advanceSundayWeekBtn" type="button">✓ Habilitar Sem ${state.currentWeek + 1}</button>` : ''}
-          <button class="btn xs ${state.alertsEnabled ? 'primary' : ''}" id="toggleAlertsBtn" type="button">${state.alertsEnabled ? '🔔 Alertas ON' : '🔕 Alertas'}</button>
-          ${pendingTasks.length ? `<button class="btn xs" id="exportIcsAlertsBtn" type="button" title="Agrega los horarios de hoy al Calendario del iPhone con alarmas nativas">📅 Alertas iPhone</button>` : ''}
-          ${workoutDone && !closedRec ? `<button class="btn xs primary" id="closeDayHoyBtn" type="button" style="background:#0033A0;color:#F5B700;border:1px solid #F5B700;">🏆 Cerrar día</button>` : ''}
+      <div class="macro-strip-3">
+        <div class="macro-pill">
+          <div class="m-val num">${adj.intake.kcal}</div>
+          <div class="m-lbl">/ ${nt.kcal} kcal</div>
+        </div>
+        <div class="macro-pill">
+          <div class="m-val num" style="color:#5EEAD4;">${adj.intake.p}g</div>
+          <div class="m-lbl">/ ${nt.p}g Prot</div>
+        </div>
+        <div class="macro-pill">
+          <div class="m-val num" style="color:#38BDF8;">${waterL.toFixed(1)}L</div>
+          <div class="m-lbl">/ 3,0L Agua</div>
         </div>
       </div>
-    </div>
-
-    <!-- CARGA RÁPIDA INTELIGENTE POR TEXTO O VOZ (distribuye en cada sección y fecha) -->
-    <div class="card" style="margin-bottom:12px;padding:10px 12px;border-color:rgba(20,184,166,.28);">
-      <div style="display:flex;gap:6px;align-items:center;">
-        <button type="button" class="btn xs" id="hoyVoiceBtn" title="Dictar por voz (distribuye solo en cada sección)" style="min-height:38px;min-width:38px;padding:0 10px;">🎙️</button>
-        <input type="text" id="hoySmartIn" placeholder="Escribí o dictá (ej: El martes hice torso A, comí 1/4 pollo 17hs...)" style="flex:1;min-width:0;min-height:38px;font-size:13px;">
-        <button type="button" class="btn xs primary" id="hoySmartSendBtn" style="min-height:38px;white-space:nowrap;">Cargar</button>
+      <div class="action-grid-2">
+        <button class="btn xs ${state.alertsEnabled ? 'primary' : ''}" id="toggleAlertsBtn" type="button">${state.alertsEnabled ? '🔔 Alertas ON' : '🔕 Alertas'}</button>
+        ${pendingTasks.length ? `<button class="btn xs" id="exportIcsAlertsBtn" type="button">📅 Alarmas iPhone</button>` : `<button class="btn xs" id="snapTodayBtn" type="button">Hoy ✓</button>`}
+        ${!isViewingToday ? `<button class="btn xs primary" id="snapTodayBtn" type="button">↩ Volver a hoy</button>` : ''}
+        ${!state.planStartLocked ? `<button class="btn xs" id="startTodayBtn" type="button">Fijar Sem 1</button>` : ''}
+        ${activeSched.id !== 'rest' && !workoutDone ? `<button class="btn xs" id="markSeqDoneBtn" data-markseq="${activeSched.id}" type="button">Ya hice D${seq.nextOrderNum} ✓</button>` : ''}
+        ${canAdvanceWeekOnSunday() ? `<button class="btn xs primary" id="advanceSundayWeekBtn" type="button">Pasar a Sem ${state.currentWeek + 1}</button>` : ''}
+        ${workoutDone && !closedRec ? `<button class="btn xs primary" id="closeDayHoyBtn" type="button" style="background:#0033A0;color:#F5B700;border-color:#F5B700;">🏆 Cerrar día</button>` : ''}
       </div>
-      ${state.lastConsultReply ? `<div class="small" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#080E1B;border-left:2px solid #14B8A6;color:#CBD5E1;line-height:1.35;">${escHtml(state.lastConsultReply)}</div>` : ''}
     </div>
 
-    <!-- LISTA COREOGRAFIADA PENDIENTE (al tildar y completar, desaparece de acá) -->
+    <!-- 2. CARGA RÁPIDA POR VOZ O TEXTO -->
+    <div class="card" style="margin-bottom:12px;padding:12px;">
+      <div style="display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;">
+        <button type="button" class="btn xs" id="hoyVoiceBtn" style="padding:0;min-height:44px;">🎙️</button>
+        <input type="text" id="hoySmartIn" placeholder="Ej: Pollo 17hs, 2L agua, Torso A">
+        <button type="button" class="btn xs primary" id="hoySmartSendBtn" style="min-height:44px;padding:0 14px;">Cargar</button>
+      </div>
+      ${state.lastConsultReply ? `<div class="small" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#080E1B;border-left:3px solid #14B8A6;color:#E2E8F0;">${escHtml(state.lastConsultReply)}</div>` : ''}
+    </div>
+
+    <!-- 3. TO-DO LIST EN VIVO -->
     <div class="card" style="margin-bottom:12px;">
       ${pendingTasks.length ? `
         <div class="todo-list">
@@ -4683,28 +4730,25 @@ function renderHoy() {
               : t.kind === 'bed' ? `data-todosleep="bed"`
               : `data-supcheck="${t.supKey}"`;
             return `
-              <div class="todo-item" ${attr}>
-                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                  <span class="todo-check">✓</span>
-                  <div style="min-width:0;">
-                    <div style="display:flex;align-items:center;gap:6px;">
-                      <span class="num small" style="color:${t.isNow ? '#FBBF24' : '#5EEAD4'};font-weight:800;">${t.liveTime}</span>
-                      ${t.isNow ? `<span style="font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;background:rgba(251,191,36,.16);color:#FBBF24;border:1px solid rgba(251,191,36,.4);">AHORA</span>` : (t.shifted ? `<span style="font-size:10px;color:#94A3B8;white-space:nowrap;">↳ ${t.origTime}</span>` : '')}
-                      <span style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.title}</span>
-                    </div>
-                    <div class="small">${t.sub}</div>
+              <div class="todo-item ${t.isNow ? 'is-now' : ''}" ${attr}>
+                <div style="min-width:0;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="num" style="font-size:15px;font-weight:900;color:${t.isNow ? '#FBBF24' : '#5EEAD4'};">${t.liveTime}</span>
+                    ${t.isNow ? `<span class="tag warn" style="padding:2px 7px;font-size:11.5px;">AHORA</span>` : ''}
+                    <span style="font-size:15.5px;font-weight:800;color:#F8FAFC;">${t.title}</span>
                   </div>
+                  <div class="small" style="margin-top:2px;">${t.sub}</div>
                 </div>
-                <span class="small" style="color:#5EEAD4;font-weight:700;white-space:nowrap;">${t.actionLabel}</span>
+                <span class="todo-action-pill">${t.actionLabel}</span>
               </div>
               ${t.kind === 'checkin' && state._showCheckinForm ? `
-                <div style="padding:10px;border-radius:12px;background:#080E1B;border:1px solid rgba(20,184,166,.35);display:flex;flex-direction:column;gap:8px;">
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                    <div><label class="small" for="rWeight">Peso (kg)</label><input type="number" step="0.1" inputmode="decimal" id="rWeight" value="${state.readiness.weight}" style="min-height:38px;"></div>
-                    <div><label class="small" for="rSleep">Sueño (h)</label><input type="number" step="0.5" inputmode="decimal" id="rSleep" value="${state.readiness.sleep}" style="min-height:38px;"></div>
+                <div style="padding:12px;border-radius:12px;background:#080E1B;border:1px solid rgba(20,184,166,.4);display:flex;flex-direction:column;gap:10px;">
+                  <div class="action-grid-2">
+                    <div><label class="flbl" for="rWeight">Peso (kg)</label><input type="number" step="0.1" inputmode="decimal" id="rWeight" value="${state.readiness.weight}"></div>
+                    <div><label class="flbl" for="rSleep">Sueño (h)</label><input type="number" step="0.5" inputmode="decimal" id="rSleep" value="${state.readiness.sleep}"></div>
                   </div>
-                  <div style="display:flex;gap:6px;">
-                    <button class="btn sm primary" id="saveReadiness" type="button" style="flex:1;">✓ Confirmar y guardar</button>
+                  <div class="action-grid-2">
+                    <button class="btn sm primary" id="saveReadiness" type="button">Guardar</button>
                     <button class="btn sm" id="cancelCheckinBtn" type="button">Cancelar</button>
                   </div>
                 </div>
@@ -4714,20 +4758,19 @@ function renderHoy() {
         </div>
       ` : `
         <div style="text-align:center;padding:18px 8px;">
-          <div style="font-size:22px;margin-bottom:4px;">🏆</div>
-          <div style="font-weight:700;font-size:14.5px;color:#4ADE80;">Completaste toda la coreografía de hoy</div>
-          <div class="small" style="margin-top:3px;">Todo quedó guardado con hora exacta en <strong>Mi Ruta</strong>.</div>
+          <div style="font-size:26px;">🏆</div>
+          <div style="font-weight:800;font-size:16px;color:#4ADE80;margin-top:4px;">Día 100% cumplido</div>
         </div>
       `}
 
       ${doneTasksList.length ? `
-        <details class="drawer" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
-          <summary class="small" style="color:#8B9BB4;">✓ Completado hoy (${doneTasksList.length}/${choreoTasks.length})</summary>
-          <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+        <details class="drawer" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+          <summary class="small" style="font-weight:700;">✓ Hecho hoy (${doneTasksList.length}/${choreoTasks.length})</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
             ${doneTasksList.map(t => `
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8B9BB4;padding:3px 0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#94A3B8;">
                 <span style="text-decoration:line-through;">${t.time} · ${t.title}</span>
-                <span style="color:#4ADE80;">✓</span>
+                <span style="color:#4ADE80;font-weight:800;">✓</span>
               </div>
             `).join('')}
           </div>
@@ -4735,58 +4778,57 @@ function renderHoy() {
       ` : ''}
     </div>
 
-    <!-- PLAN VS REALIDAD · DETECTORES NAMI -->
-    <div class="card" style="margin-bottom:12px;border-color:rgba(56,189,248,.28);">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <div style="font-size:13.5px;font-weight:800;color:#E2E8F0;">📡 Plan vs Realidad · Detectores NAMI</div>
-        <span class="num small" style="color:${pvr.pacePct>=80?'#4ADE80':(pvr.pacePct>=50?'#FBBF24':'#F87171')};font-weight:800;">Ritmo ${pvr.pacePct}%</span>
+    <!-- 4. PLAN VS REALIDAD · DETECTORES NAMI -->
+    <div class="card" style="margin-bottom:12px;border-color:rgba(56,189,248,.3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;">📡 Plan vs Real</h2>
+        <span class="tag ${pvr.pacePct>=80?'done':(pvr.pacePct>=50?'warn':'danger')}">Ritmo ${pvr.pacePct}%</span>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px;">
-        <div style="background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:7px 9px;">
-          <div class="small" style="color:#94A3B8;">Bloques a las ${liveClockStr}</div>
-          <div class="num" style="font-size:13px;font-weight:800;color:${pvr.doneCount>=pvr.expectedByNow?'#4ADE80':'#FBBF24'};">${pvr.doneCount} real <span style="color:#64748B;font-weight:600;">/ ${pvr.expectedByNow} plan</span></div>
+      <div class="action-grid-2" style="margin-bottom:10px;">
+        <div class="kpi-card">
+          <div class="small">Bloques</div>
+          <div class="num" style="font-size:18px;font-weight:900;color:${pvr.doneCount>=pvr.expectedByNow?'#4ADE80':'#FBBF24'};">${pvr.doneCount} / ${pvr.expectedByNow}</div>
         </div>
-        <div style="background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:7px 9px;">
-          <div class="small" style="color:#94A3B8;">Proteína a esta hora</div>
-          <div class="num" style="font-size:13px;font-weight:800;color:${pvr.diffP>=-15?'#4ADE80':(pvr.diffP>=-35?'#FBBF24':'#F87171')};">${pvr.realP}g <span style="color:#64748B;font-weight:600;">/ ${pvr.expectedP}g (${pvr.diffP>=0?'+':''}${pvr.diffP}g)</span></div>
+        <div class="kpi-card">
+          <div class="small">Proteína ahora</div>
+          <div class="num" style="font-size:18px;font-weight:900;color:${pvr.diffP>=-15?'#4ADE80':(pvr.diffP>=-35?'#FBBF24':'#F87171')};">${pvr.realP} / ${pvr.expectedP}g</div>
         </div>
-        <div style="background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:7px 9px;">
-          <div class="small" style="color:#94A3B8;">Agua al ritmo</div>
-          <div class="num" style="font-size:13px;font-weight:800;color:${pvr.diffWaterL>=0?'#4ADE80':(pvr.diffWaterL>=-0.5?'#FBBF24':'#F87171')};">${pvr.waterL.toFixed(1)}L <span style="color:#64748B;font-weight:600;">/ ${pvr.expectedWaterL.toFixed(1)}L</span></div>
+        <div class="kpi-card">
+          <div class="small">Agua ahora</div>
+          <div class="num" style="font-size:18px;font-weight:900;color:${pvr.diffWaterL>=0?'#4ADE80':(pvr.diffWaterL>=-0.5?'#FBBF24':'#F87171')};">${pvr.waterL.toFixed(1)} / ${pvr.expectedWaterL.toFixed(1)}L</div>
         </div>
-        <div style="background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:7px 9px;">
-          <div class="small" style="color:#94A3B8;">Sueño vs meta</div>
-          <div class="num" style="font-size:13px;font-weight:800;color:${pvr.sleepH===null?'#94A3B8':(pvr.sleepH>=7?'#4ADE80':(pvr.sleepH>=6?'#FBBF24':'#F87171'))};">${pvr.sleepH!==null?`${pvr.sleepH}h`:'Sin cargar'} <span style="color:#64748B;font-weight:600;">/ ${pvr.sleepGoal}h</span></div>
+        <div class="kpi-card">
+          <div class="small">Sueño</div>
+          <div class="num" style="font-size:18px;font-weight:900;color:${pvr.sleepH===null?'#94A3B8':(pvr.sleepH>=7?'#4ADE80':'#FBBF24')};">${pvr.sleepH!==null?`${pvr.sleepH}h`:'—'} / ${pvr.sleepGoal}h</div>
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;flex-direction:column;gap:7px;">
         ${pvr.detectors.map(d => {
           const borderCol = d.level === 'warn' ? '#F59E0B' : (d.level === 'ok' ? '#22C55E' : '#38BDF8');
-          return `<div style="padding:7px 10px;border-radius:9px;background:#080E1B;border-left:3px solid ${borderCol};font-size:12px;line-height:1.38;">
-            <strong style="color:${borderCol};">${d.tag}:</strong> <span style="color:#CBD5E1;">${d.msg}</span>
+          return `<div style="padding:9px 11px;border-radius:10px;background:#080E1B;border-left:4px solid ${borderCol};font-size:14px;">
+            <strong style="color:${borderCol};">${d.tag}:</strong> ${d.msg}
           </div>`;
         }).join('')}
       </div>
     </div>
 
-    <!-- EXTRAS FUERA DE RUTINA (separado y chico) -->
-    <div class="card" style="padding:11px 14px;">
+    <!-- 5. EXTRAS -->
+    <div class="card">
       <details class="drawer">
-        <summary style="font-size:13px;font-weight:700;">➕ Extras fuera de rutina ${extrasOnly.length ? `(${extrasOnly.length})` : ''}</summary>
-        <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;flex-wrap:wrap;gap:5px;">
-            ${QUICK_EXTRAS.map((q, i) => `<button type="button" class="btn xs" data-qextra="${i}" style="font-size:11.5px;">+ ${q.name}</button>`).join('')}
+        <summary style="font-size:15px;font-weight:800;">➕ Extras ${extrasOnly.length ? `(${extrasOnly.length})` : ''}</summary>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <div class="action-grid-2">
+            ${QUICK_EXTRAS.map((q, i) => `<button type="button" class="btn xs" data-qextra="${i}">+ ${q.name}</button>`).join('')}
           </div>
-          <div style="display:flex;gap:6px;">
-            <input type="text" id="hoyExtraName" placeholder="Ej: café, cerveza, snack..." style="flex:1;min-height:36px;font-size:13px;">
-            <button type="button" class="btn xs primary" id="hoyExtraAddBtn" style="min-height:36px;">Sumar</button>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;">
+            <input type="text" id="hoyExtraName" placeholder="Ej: café, cerveza...">
+            <button type="button" class="btn xs primary" id="hoyExtraAddBtn" style="min-height:44px;padding:0 14px;">Sumar</button>
           </div>
         </div>
       </details>
     </div>
   `;
 }
-
 function renderEntreno() {
   const planStart = getPlanStart();
   const dowFor = (offset) => {
@@ -4849,11 +4891,11 @@ function renderEntreno() {
             <div class="muted num">${ex.sets}×${ex.repMin === ex.repMax ? ex.repMin : ex.repMin + '–' + ex.repMax} · RIR ${ex.targetRir} · Tempo ${ex.tempo}</div>
             ${state.activeRotations && state.activeRotations[ex.id] ? `<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="tag warn">Rotado → ${state.activeRotations[ex.id]}</span><button type="button" class="btn xs" id="restoreRotBtn">Restaurar</button></div>` : ''}
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn sm ${window._atlasWakeLock ? 'primary' : ''}" id="toggleWakeLockBtn" title="Mantiene la pantalla prendida mientras entrenás">${window._atlasWakeLock ? '🔒 Pantalla ON' : '🔓 WakeLock'}</button>
-            <button type="button" class="btn sm ${window._bleLive && window._bleLive.connected ? 'primary' : ''}" id="connectBleBtn" title="Sensor de pulso BLE 0x180D / HRV"><span id="bleLiveBadge">${window._bleLive && window._bleLive.hrBpm ? `❤️ ${window._bleLive.hrBpm} bpm` : '❤️ BLE HR'}</span></button>
+          <div class="action-grid-2">
+            <button type="button" class="btn sm ${window._atlasWakeLock ? 'primary' : ''}" id="toggleWakeLockBtn">${window._atlasWakeLock ? '🔒 Pantalla ON' : '🔓 Pantalla'}</button>
+            <button type="button" class="btn sm ${window._bleLive && window._bleLive.connected ? 'primary' : ''}" id="connectBleBtn"><span id="bleLiveBadge">${window._bleLive && window._bleLive.hrBpm ? `❤️ ${window._bleLive.hrBpm}` : '❤️ Pulso BLE'}</span></button>
             <button type="button" class="btn sm ${state.gymCompactMode ? 'primary' : ''}" id="toggleGymCompact">${state.gymCompactMode ? 'Solo Gym ✓' : 'Solo Gym'}</button>
-            <button type="button" class="btn sm ${state.speed === 0.5 ? 'active' : ''}" id="toggleSpeed" title="Velocidad del video">${state.speed}×</button>
+            <button type="button" class="btn sm ${state.speed === 0.5 ? 'active' : ''}" id="toggleSpeed">Vel ${state.speed}×</button>
           </div>
         </div>
 
@@ -4869,28 +4911,25 @@ function renderEntreno() {
           const selJoint = state._subPainJoint || '';
           const subs = selJoint ? findBiomechanicalSubstitutes(ex.id, [selJoint], curWeight) : [];
           return `
-            <div style="margin:8px 0;padding:9px 11px;border-radius:10px;background:#080E1B;border:1px solid rgba(20,184,166,.28);display:flex;flex-direction:column;gap:6px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span class="small" style="color:#5EEAD4;font-weight:800;">⚡ Motor IA · ACWR ${acwrObj.acwr.toFixed(2)} (${acwrObj.status})</span>
-                <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-                  ${prRec && prRec.best1rm ? `<span class="tag done" style="font-size:10.5px;">🏆 PR e1RM ${prRec.best1rm} kg</span>` : ''}
-                  <span class="tag accent" style="font-size:10.5px;">FSM: ${fsm.status}</span>
-                  ${fsm.status !== 'DONE' ? `<button type="button" class="btn xs primary" id="finishFsmBtn" style="font-size:10.5px;">🏁 Cerrar sesión</button>` : ''}
-                </div>
+            <div style="margin:10px 0;padding:12px;border-radius:12px;background:#080E1B;border:1px solid rgba(20,184,166,.3);display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="tag accent">⚡ ACWR ${acwrObj.acwr.toFixed(2)}</span>
+                ${prRec && prRec.best1rm ? `<span class="tag done">🏆 PR ${prRec.best1rm} kg</span>` : ''}
+                ${fsm.status !== 'DONE' ? `<button type="button" class="btn xs primary" id="finishFsmBtn">🏁 Cerrar sesión</button>` : `<span class="tag done">Sesión ✓</span>`}
               </div>
-              <div class="small" style="color:#CBD5E1;line-height:1.35;"><strong>Doble Progresión:</strong> ${dp.rationale}</div>
-              <details class="drawer" ${selJoint ? 'open' : ''} style="border-top:1px solid rgba(51,65,85,.5);padding-top:5px;">
-                <summary class="small" style="color:#93C5FD;font-weight:700;">🔄 Sustituto biomecánico inteligente (con conversión de peso)</summary>
-                <div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">
-                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                    ${['hombro','rodilla','lumbar','codo','muneca'].map(j => `<button type="button" class="btn xs ${selJoint===j?'primary':''}" data-painjoint="${j}" style="font-size:11px;">Sin dolor: ${j}</button>`).join('')}
+              <div style="font-size:14.5px;font-weight:700;color:#E2E8F0;">${dp.rationale}</div>
+              <details class="drawer" ${selJoint ? 'open' : ''} style="border-top:1px solid var(--border);padding-top:8px;">
+                <summary style="font-size:14px;color:#93C5FD;font-weight:700;">🔄 Cambiar por molestia</summary>
+                <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+                  <div class="action-grid-2">
+                    ${['hombro','rodilla','lumbar','codo','muneca'].map(j => `<button type="button" class="btn xs ${selJoint===j?'primary':''}" data-painjoint="${j}">Cuidar ${j}</button>`).join('')}
                   </div>
                   ${subs.length ? subs.map(s => `
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:#0F172A;border:1px solid var(--border);font-size:11.8px;">
-                      <div><strong>${s.name}</strong> <span style="color:#5EEAD4;">(${Math.round(s.match_score*100)}% match${s.converted_weight_kg ? ' · ' + s.converted_weight_kg + ' kg' : ''})</span></div>
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border-radius:10px;background:#0F172A;border:1px solid var(--border);">
+                      <div><strong style="font-size:14px;">${s.name}</strong><div class="small" style="color:#5EEAD4;">${Math.round(s.match_score*100)}%${s.converted_weight_kg ? ' · ' + s.converted_weight_kg + ' kg' : ''}</div></div>
                       <button type="button" class="btn xs primary" data-applysub="${escHtml(s.name)}">Usar</button>
                     </div>
-                  `).join('') : (selJoint ? `<div class="small" style="color:#94A3B8;">Sin alternativas con match ≥50% para esa articulación.</div>` : `<div class="small" style="color:#94A3B8;">Elegí qué articulación querés cuidar y calculo el reemplazo + kilos exactos.</div>`)}
+                  `).join('') : (selJoint ? `<div class="small">Sin reemplazo disponible.</div>` : `<div class="small">Tocá la articulación a cuidar.</div>`)}
                 </div>
               </details>
             </div>`;
