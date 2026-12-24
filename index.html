@@ -7,6 +7,11 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atlas Bio3D">
+<meta name="theme-color" content="#070C17">
+<link rel="manifest" href="./manifest.json">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: http://localhost:* http://127.0.0.1:* blob: data:; img-src 'self' https: blob: data:; media-src 'self' https: blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*;">
 <title>Atlas Bio3D Pro · Entreno, Calendario Real 26 Semanas y Nutrición</title>
 <style>
@@ -433,7 +438,7 @@ details.drawer[open] summary::after { content: '▴'; }
   .day-cell .dkind { font-size: 8.8px; }
 }
 
-/* === ATLAS v8.7 MINIMALIST SURGICAL THEME === */
+/* === ATLAS v10.1 MINIMALIST SURGICAL THEME === */
 :root {
   --bg: #060911;
   --surface: #0D1320;
@@ -720,7 +725,7 @@ input[type="time"], input[type="date"] {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '8.7';
+const APP_BUILD_VERSION = '10.1';
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -803,6 +808,39 @@ function getPlanStart() {
 function getRealTodayISO() {
   return toISO(new Date());
 }
+function syncRealDateAndRollover(forceToday = false, shouldRender = false) {
+  if (typeof state === 'undefined' || !state) return false;
+  const realToday = getRealTodayISO();
+  let changed = false;
+  if (state.lastActiveDate && state.lastActiveDate !== realToday) {
+    state.waterLiters = 0;
+    state.mealsDone = {};
+    state.notifiedKeys = {};
+    if (state.readiness) state.readiness.saved = false;
+    state.lastActiveDate = realToday;
+    state._manualDatePicked = false;
+    changed = true;
+  } else if (!state.lastActiveDate) {
+    state.lastActiveDate = realToday;
+    changed = true;
+  }
+  if (forceToday || !state._manualDatePicked) {
+    if (state.selectedDate !== realToday) {
+      state.selectedDate = realToday;
+      const dt = parseISO(realToday);
+      state.calMonthYear = dt.getFullYear();
+      state.calMonthIdx = dt.getMonth();
+      const info = getSafeDateInfo(realToday);
+      if (info && !info.outsidePlan) state.currentWeek = info.week;
+      changed = true;
+    }
+  }
+  if (changed) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    if (shouldRender && typeof render === 'function') render();
+  }
+  return changed;
+}
 function getDateInfo(iso) {
   const startIso = getPlanStart();
   const d = diffDays(iso, startIso);
@@ -813,6 +851,18 @@ function getDateInfo(iso) {
   const ovId = (typeof state !== 'undefined' && state && state.dayOverrides) ? state.dayOverrides[iso] : null;
   const sched = (ovId && SCHED_BY_ID[ovId]) ? SCHED_BY_ID[ovId] : DAY_SCHEDULE[dowIdx];
   return { iso, dayIndex: d, week, dowIdx, dowName: DOW_SHORT[realDow], sched, isOverridden: !!ovId, meta: getWeekMeta(week) };
+}
+function getSafeDateInfo(iso) {
+  const safeIso = iso || getRealTodayISO();
+  const exact = getDateInfo(safeIso);
+  if (exact) return exact;
+  const startIso = getPlanStart();
+  const d = diffDays(safeIso, startIso);
+  const clampedWeek = Math.max(1, Math.min(26, Math.floor(Math.max(0, d) / 7) + 1));
+  const realDow = (parseISO(safeIso).getDay() + 6) % 7;
+  const ovId = (typeof state !== 'undefined' && state && state.dayOverrides) ? state.dayOverrides[safeIso] : null;
+  const sched = (ovId && SCHED_BY_ID[ovId]) ? SCHED_BY_ID[ovId] : DAY_SCHEDULE[realDow];
+  return { iso: safeIso, dayIndex: d, week: clampedWeek, dowIdx: realDow, dowName: DOW_SHORT[realDow], sched, isOverridden: !!ovId, meta: getWeekMeta(clampedWeek), outsidePlan: true };
 }
 function getWeekStartISO(w) {
   return addDays(getPlanStart(), (w - 1) * 7);
@@ -1643,13 +1693,60 @@ function inferMealSlotByHour(hm) {
 
 function extractWrittenTime(raw) {
   const s = String(raw || '').toLowerCase();
-  let m = s.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  let m = s.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:hs|hrs|h)?\b/);
   if (m) return `${String(+m[1]).padStart(2,'0')}:${m[2]}`;
   m = s.match(/\b(?:a\s+las\s+)?([01]?\d|2[0-3])\s*(?:hs|hrs|h)\b/);
   if (m) return `${String(+m[1]).padStart(2,'0')}:00`;
   m = s.match(/\ba\s+las\s+([01]?\d|2[0-3])\b/);
   if (m) return `${String(+m[1]).padStart(2,'0')}:00`;
   return null;
+}
+
+function resolveTargetDateFromText(raw, fallbackIso) {
+  const s = String(raw || '').toLowerCase();
+  const baseToday = getRealTodayISO();
+  if (/\banteayer\b/.test(s)) return addDays(baseToday, -2);
+  if (/\bayer\b/.test(s)) return addDays(baseToday, -1);
+  if (/\bhoy\b/.test(s)) return baseToday;
+  // Evitar confundir fracciones de comida (1/4 pollo, 1/2 palta, 3/4 plato) con fechas DD/MM
+  const dm = s.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b(?!\s*(?:de\s+)?(?:pollo|plato|kilo|kg|litro|l\b|taza|palta|docena|porci[oó]n))/);
+  if (dm) {
+    const day = +dm[1], mon = +dm[2];
+    const isFoodFrac = !dm[3] && ((day === 1 && (mon === 2 || mon === 4)) || (day === 3 && mon === 4));
+    const yr = dm[3] ? (+dm[3] < 100 ? 2000 + +dm[3] : +dm[3]) : parseISO(baseToday).getFullYear();
+    if (!isFoodFrac && day >= 1 && day <= 31 && mon >= 1 && mon <= 12) {
+      return `${yr}-${String(mon).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    }
+  }
+  const dowMap = [
+    { re: /\blunes\b/, dow: 1 },
+    { re: /\bmartes\b/, dow: 2 },
+    { re: /\bmi[eé]rcoles\b/, dow: 3 },
+    { re: /\bjueves\b/, dow: 4 },
+    { re: /\bviernes\b/, dow: 5 },
+    { re: /\bs[aá]bado\b/, dow: 6 },
+    { re: /\bdomingo\b/, dow: 0 }
+  ];
+  for (const item of dowMap) {
+    if (item.re.test(s)) {
+      const todayDt = parseISO(baseToday);
+      const todayDow = todayDt.getDay();
+      let delta = (todayDow - item.dow + 7) % 7;
+      if (delta === 0 && /pasado|anterior/.test(s)) delta = 7;
+      return addDays(baseToday, -delta);
+    }
+  }
+  return fallbackIso;
+}
+
+function splitSmartClauses(rawText) {
+  const normalized = String(rawText || '').trim()
+    .replace(/\r\n?/g, '\n')
+    .replace(/([;\n]+)/g, ' || ')
+    .replace(/\.\s+(?=[a-záéíóúñ])/gi, ' || ')
+    .replace(/,\s*(?=(?:despu[eé]s|luego|a\s+las|desayun|almorc|merend|cen[eé]|com[ií]|tom[eé]|me\s+levant|me\s+despert|me\s+acost|me\s+fui\s+a\s+dormir|dorm[ií]|hice|entren[eé]|jugu[eé]|camin[eé]|peso|pes[eé]|cintura|agua|ena\b|whey|holo|magnesio|el\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)|ayer\b|hoy\b))/gi, ' || ')
+    .replace(/\s+y\s+(?=(?:a\s+las|desayun|almorc|merend|cen[eé]|com[ií]|tom[eé]|me\s+levant|me\s+despert|me\s+acost|me\s+fui\s+a\s+dormir|dorm[ií]|hice|entren[eé]|jugu[eé]|camin[eé]|peso|pes[eé]|cintura|agua|\d+(?:[.,]\d+)?\s*(?:l\b|litros?|vasos?)|ena\b|whey|holo|magnesio))/gi, ' || ');
+  return normalized.split(' || ').map(s => s.trim()).filter(Boolean);
 }
 
 function estimateFoodOffline(raw) {
@@ -1667,7 +1764,7 @@ function estimateFoodOffline(raw) {
     { re: /mermelada(?!\s+(?:de\s+\w+\s+)?bc|\s+light)/, kcal: 45, p: 0, src: 'Tabla Argenfoods (mermelada común, 20g)', qtyRe: null },
     { re: /1\/4\s*(?:de\s*)?pollo|cuarto\s*(?:de\s*)?pollo|pata\s*(?:y\s*)?muslo/, kcal: 365, p: 44, src: 'USDA FDC #171450 (pata-muslo cocida sin piel ~180g)', qtyRe: null },
     { re: isPataMuslo ? /$^/ : /pollo|pechuga/, kcal: 165, p: 31, gramBase: 100, src: 'USDA FDC #171477 (pechuga cocida a la plancha)', qtyRe: null },
-    { re: /cappelletti|la\s+virginia/, kcal: 251, p: 7, gramBase: 70, src: 'Rótulo oficial La Virginia (70g = 251 kcal · 7,1g P)', qtyRe: null },
+    { re: /cappelletti|capellitin|cappelletini|capeletini|la\s+virginia/, kcal: 251, p: 7, gramBase: 70, src: 'Rótulo oficial La Virginia (70g = 251 kcal · 7,1g P)', qtyRe: null },
     { re: /raviol(?:es)?|sorrentino|pasta\s+rellena/, kcal: 260, p: 9, gramBase: 80, src: 'Tabla Argenfoods (pasta rellena fresca/seca)', qtyRe: null },
     { re: /arroz|fideo|pasta(?!\s+rellena)|pur[eé]|polenta|[ñn]oqui/, kcal: 220, p: 6, src: 'USDA FDC / Argenfoods (porción cocida estándar)', qtyRe: null },
     { re: /at[uú]n/, kcal: 115, p: 26, src: 'Rótulo La Campagnola / Argenfoods (1 lata al natural)', qtyRe: /(\d+)\s*(?:lata|latas)\s*(?:de\s*)?at[uú]n/ },
@@ -1724,266 +1821,249 @@ function estimateFoodOffline(raw) {
 
 function parseAndProcessInput(rawText, mode) {
   const txt = (rawText || '').trim();
-  const low = txt.toLowerCase();
-  const iso = state.selectedDate || PLAN_START_ISO;
-  const writtenTime = extractWrittenTime(txt);
-  const hm = writtenTime || nowHHMM();
+  const lowFull = txt.toLowerCase();
+  const defaultIso = state.selectedDate || getRealTodayISO();
 
-  if (mode === 'ask' || low.startsWith('?') || low.startsWith('¿') || /\b(que hago|qué hago|cuanto|cuánto|como|cómo|puedo|conviene|cuando|cuándo)\b/.test(low)) {
+  if (mode === 'ask' || lowFull.startsWith('?') || lowFull.startsWith('¿') || (/\b(que hago|qué hago|cuanto|cuánto|como|cómo|puedo|conviene|cuando|cuándo)\b/.test(lowFull) && !/\b(com[ií]|almorc[eé]|cen[eé]|desayun[eé]|merend[eé]|tom[eé]|hice|entren[eé]|jugu[eé]|me\s+levant|me\s+despert|me\s+acost|dorm[ií]|peso|pes[eé]|cintura)\b/.test(lowFull))) {
     const adj = computeAdaptiveAdjustment();
     const hs = computeHealthScore();
-    if (/hombro|rodilla|espalda|lumbar|codo|dolor|molestia/.test(low)) {
+    if (/hombro|rodilla|espalda|lumbar|codo|dolor|molestia/.test(lowFull)) {
       return `Consulta articular: bajá a RIR 2–3 y aplicá una Rotación Segura en Entreno (ej. agarre neutro en empujes/tracciones o prensa pies altos si molesta la rodilla). Si el dolor se repite 2+ sesiones, consultá a un kinesiólogo.`;
     }
-    if (/super|súper|comprar|pollo|carne|huevo|lista/.test(low)) {
+    if (/super|súper|comprar|pollo|carne|huevo|lista/.test(lowFull)) {
       const days = state.groceryDays || 7;
       const items = computeGroceryList(days, 'all');
       const top = items.slice(0, 5).map(i => `${i.name}: ${fmtQty(i.total, i.unit)}`).join(' · ');
-      return `Lista de súper (${days} días): ${top}... Abrí la pestaña Comidas para copiar la lista completa.`;
+      return `Lista de súper (${days} días): ${top}... Abrí la pestaña Alacena para copiar la lista completa.`;
     }
-    if (/descarga|deload/.test(low)) {
+    if (/descarga|deload/.test(lowFull)) {
       return `Tus semanas de descarga son S9, S17 y S26: subís a 2.150 kcal (+40% carbos) y bajás ~45% las series para disipar fatiga.`;
     }
-    if (/whey|magnesio|suplemento/.test(low)) {
+    if (/whey|magnesio|suplemento/.test(lowFull)) {
       return `Suplementos: ENA Whey post-entreno (stock: ${state.supplements.wheyScoops} scoops) y Holo Magnesio Total 5 antes de dormir (stock: ${state.supplements.magServings} dosis).`;
     }
-    return `Estado hoy (${fmtDateShort(iso)}): Health Score ${hs.total}/100 (${hs.status.label}). Foco único: ${hs.bottleneck.label} — ${hs.bottleneck.action} Balance hoy: ${adj.intake.kcal}/${adj.nt.kcal} kcal (${adj.intake.p}/${adj.nt.p} g P) · Sueño total: ${adj.totalSleep} h.`;
+    return `Estado hoy (${fmtDateShort(defaultIso)}): Health Score ${hs.total}/100 (${hs.status.label}). Foco único: ${hs.bottleneck.label} — ${hs.bottleneck.action} Balance hoy: ${adj.intake.kcal}/${adj.nt.kcal} kcal (${adj.intake.p}/${adj.nt.p} g P) · Sueño total: ${adj.totalSleep} h.`;
   }
 
-  // Modo INGRESAR DATOS (parseo automático natural)
-  const actions = [];
-  const mWeight = low.match(/peso\s*:?\s*(\d{2,3}(?:[.,]\d)?)/);
-  if (mWeight) {
-    const w = parseFloat(mWeight[1].replace(',', '.'));
-    if (w >= 40 && w <= 180) {
-      state.readiness.weight = w; state.readiness.saved = true;
-      state.weightsHistory.push({ day: fmtDateShort(iso), kg: w });
-      actions.push(`Peso ${w} kg`);
-    }
-  }
-  const mWaist = low.match(/cintura\s*:?\s*(\d{2,3}(?:[.,]\d)?)/);
-  if (mWaist) {
-    const cm = parseFloat(mWaist[1].replace(',', '.'));
-    if (cm >= 50 && cm <= 160) {
-      if (!state.waistHistory) state.waistHistory = [];
-      state.waistHistory.push({ day: fmtDateShort(iso), cm });
-      actions.push(`Cintura ${cm} cm`);
-    }
-  }
-  const mSleep = low.match(/(?:dorm[ií]|sue[ñn]o)\s*:?\s*(\d{1,2}(?:[.,]\d)?)/);
-  if (mSleep) {
-    const h = parseFloat(mSleep[1].replace(',', '.'));
-    if (h >= 1 && h <= 16) {
-      state.readiness.sleep = h; state.readiness.saved = true;
-      actions.push(`Sueño noche ${h} h`);
-    }
-  }
-  const mNap = low.match(/siesta\s*:?\s*(\d{1,3})\s*(?:min|m|h)?/);
-  if (mNap) {
-    const mins = parseInt(mNap[1]);
-    state.readiness.napMin = mins <= 3 ? mins * 60 : mins;
-    state.readiness.saved = true;
-    actions.push(`Siesta ${state.readiness.napMin} min`);
-  }
-  const mWater = low.match(/agua\s*:?\s*(\d(?:[.,]\d)?)/);
-  if (mWater) {
-    const l = parseFloat(mWater[1].replace(',', '.'));
-    state.waterLiters = Math.min(5, +(state.waterLiters + l).toFixed(1));
-    actions.push(`+${l} L agua`);
-  }
-  const mFat = low.match(/(?:cansancio|fatiga)\s*:?\s*([1-5])/);
-  if (mFat) { state.readiness.soreness = +mFat[1]; state.readiness.saved = true; actions.push(`Cansancio ${mFat[1]}/5`); }
-  const mEn = low.match(/energ[ií]a\s*:?\s*([1-5])/);
-  if (mEn) { state.readiness.energy = +mEn[1]; state.readiness.saved = true; actions.push(`Energía ${mEn[1]}/5`); }
-
-  // Suplementos en texto libre (Holo Magnesio / ENA Whey / Creatina)
-  const hasHolo = /\b(holo|magnesio)\b/.test(low);
-  const hasEna = /\b(ena|whey|scoop|prote[ií]na)\b/.test(low);
-  const hasCrea = /\bcreatina\b/.test(low);
-  if (hasHolo) {
-    state.mealsDone.m6 = true;
-    setEventTime(iso, 'm6', hm);
-    const dk = `${iso}:m6`;
-    if (!state.supDeducted[dk]) {
-      state.supplements.magServings = Math.max(0, (state.supplements.magServings ?? 30) - 1);
-      state.supDeducted[dk] = true;
-    }
-    actions.push(`Holo Magnesio (${hm} hs)`);
-  }
-  if (hasEna) {
-    state.mealsDone.m2 = true;
-    setEventTime(iso, 'm2', hm);
-    const dk = `${iso}:m2`;
-    if (!state.supDeducted[dk]) {
-      state.supplements.wheyScoops = Math.max(0, (state.supplements.wheyScoops ?? 30) - 1);
-      state.supDeducted[dk] = true;
-    }
-    actions.push(`ENA Whey (${hm} hs · 120 kcal · 25g P)`);
-  }
-  if (hasCrea) {
-    if (!state.extraSups) state.extraSups = {};
-    if (!state.extraSups[iso]) state.extraSups[iso] = {};
-    state.extraSups[iso].creatina = true;
-    setEventTime(iso, 'sup_creatina', hm);
-    actions.push(`Creatina (${hm} hs)`);
-  }
-
-  // Comidas (reconoce cualquier alimento del diccionario argentino o verbo de comida o kcal explícitas)
-  const mKcal = low.match(/(\d{2,4})\s*kcal/);
-  const mProt = low.match(/(?:^|\s)(\d{1,3})\s*(?:g\s*)?(?:p|prot|prote[ií]na)\b/);
-  const textWithoutSupOnly = low.replace(/\b(tom[eé]|tome|holo|magnesio|total\s*5|ena|whey|scoop|prote[ií]na|creatina|a\s+las|\d{1,2}(?::\d{2})?\s*(?:hs|hrs|h)?)\b/g, '').trim();
-  const est = estimateFoodOffline(hasEna ? textWithoutSupOnly : txt);
-  const hasFoodVerb = /\b(com[ií]|almorc[eé]|cen[eé]|desayun[eé]|merend[eé]|picote[eé]|tom[eé]|agreg[aá]|carg[aá]|sum[aá])\b/.test(low);
-  const onlySupplements = (hasHolo || hasEna || hasCrea) && !mKcal && est.hits === 0;
-
-  if (!onlySupplements && (mKcal || est.hits > 0 || (hasFoodVerb && !mWeight && !mWaist && !mSleep && !mNap && !mWater && !mFat && !mEn))) {
-    const kcal = mKcal ? parseInt(mKcal[1]) : est.kcal;
-    const prot = mProt ? parseInt(mProt[1]) : est.p;
-    let slot = inferMealSlotByHour(hm);
-    if (/desayun/.test(low)) slot = 'Desayuno';
-    else if (/almorc|almuerzo/.test(low)) slot = 'Almuerzo';
-    else if (/merend|merienda/.test(low)) slot = 'Merienda';
-    else if (/cen[eé]|cena/.test(low)) slot = 'Cena';
-    if (!state.foodLog) state.foodLog = {};
-    if (!state.foodLog[iso]) state.foodLog[iso] = [];
-    const entry = { id: 'f_' + Date.now(), time: hm, slot, name: txt.slice(0, 75), kcal, p: prot, source: est.source || '' };
-    state.foodLog[iso].push(entry);
-    recordRecentFood(slot, entry);
-    const pNotes = deductPantryFromFood(txt);
-    if (pNotes.length) actions.push(`Stock: ${pNotes.join(', ')}`);
-    actions.push(`${slot} ${hm} hs (${kcal} kcal · ${prot}g P)`);
-  }
-
-  if (!state.mediaInbox) state.mediaInbox = {};
-  if (!state.mediaInbox[iso]) state.mediaInbox[iso] = [];
-  state.mediaInbox[iso].unshift({
-    id: 'in_' + Date.now(), time: hm, type: 'text',
-    mode: actions.length ? 'Ingresado' : 'Nota',
-    text: txt, summary: actions.length ? actions.join(' · ') : 'Guardado en registro del día'
-  });
-
-  if (actions.length) return `Cargado y balance recalculado: ${actions.join(' · ')}.`;
-  return `Guardado como nota (${hm} hs). Para sumar comidas al contador, escribí el alimento (ej: "1/4 pollo pata muslo 17hs", "cappelletti 70g + 2 huevos 23:15" o "café con leche y 2 tostadas").`;
-}
-
-function compressImageToDataUrl(file, cb) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const maxW = 320;
-      const scale = Math.min(1, maxW / img.width);
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * scale);
-      c.height = Math.round(img.height * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      cb(c.toDataURL('image/jpeg', 0.65));
-    };
-    img.onerror = () => cb('');
-    img.src = reader.result;
+  // Modo DISTRIBUIDOR INTELIGENTE MULTI-SECCIÓN (soporta múltiples eventos y fechas como "martes", "miércoles", "ayer", "hoy")
+  const clauses = splitSmartClauses(txt);
+  let activeIso = resolveTargetDateFromText(txt, defaultIso);
+  const actionsByDate = {};
+  const addAct = (isoKey, label) => {
+    if (!actionsByDate[isoKey]) actionsByDate[isoKey] = [];
+    actionsByDate[isoKey].push(label);
   };
-  reader.readAsDataURL(file);
-}
+  const realToday = getRealTodayISO();
 
-window._sessionMediaUrls = window._sessionMediaUrls || {};
+  clauses.forEach((clause, cIdx) => {
+    const low = clause.toLowerCase();
+    // Si esta cláusula nombra explícitamente otra fecha ("el miércoles..."), cambia la fecha activa
+    const explicitIso = resolveTargetDateFromText(clause, null);
+    if (explicitIso) activeIso = explicitIso;
+    const iso = activeIso;
+    const hm = extractWrittenTime(clause) || nowHHMM();
+    const isTodayTarget = (iso === realToday);
+    let clauseMatched = false;
 
-function hasAiEnabled() {
-  if (!state.aiConfig) return false;
-  if (state.aiConfig.provider === 'omniroute') return !!(state.aiConfig.proxyUrl || '').trim();
-  return !!((state.aiConfig.apiKey || '').trim() || (state.aiConfig.proxyUrl || '').trim());
-}
-
-function blobToBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => {
-      const res = String(r.result || '');
-      const idx = res.indexOf(',');
-      resolve(idx >= 0 ? res.slice(idx + 1) : res);
-    };
-    r.onerror = reject;
-    r.readAsDataURL(blob);
-  });
-}
-
-function compressImageForAi(file, maxW = 768) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxW / img.width);
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * scale);
-        c.height = Math.round(img.height * scale);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        const dataUrl = c.toDataURL('image/jpeg', 0.78);
-        resolve(dataUrl.split(',')[1] || '');
-      };
-      img.onerror = () => resolve('');
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-function applyAiUpdates(updates, iso) {
-  if (!updates || typeof updates !== 'object') return [];
-  const applied = [];
-  const now = new Date();
-  const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-  if (typeof updates.weight === 'number' && updates.weight >= 40 && updates.weight <= 180) {
-    state.readiness.weight = +updates.weight.toFixed(1);
-    state.readiness.saved = true;
-    state.weightsHistory.push({ day: fmtDateShort(iso), kg: state.readiness.weight });
-    applied.push(`Peso ${state.readiness.weight} kg`);
-  }
-  if (typeof updates.waistCm === 'number' && updates.waistCm >= 50 && updates.waistCm <= 160) {
-    if (!state.waistHistory) state.waistHistory = [];
-    state.waistHistory.push({ day: fmtDateShort(iso), cm: +updates.waistCm.toFixed(1) });
-    applied.push(`Cintura ${updates.waistCm} cm`);
-  }
-  if (typeof updates.sleep === 'number' && updates.sleep >= 1 && updates.sleep <= 16) {
-    state.readiness.sleep = +updates.sleep.toFixed(1);
-    state.readiness.saved = true;
-    applied.push(`Sueño noche ${state.readiness.sleep} h`);
-  }
-  if (typeof updates.napMin === 'number' && updates.napMin >= 0 && updates.napMin <= 240) {
-    state.readiness.napMin = Math.round(updates.napMin);
-    state.readiness.saved = true;
-    applied.push(`Siesta ${state.readiness.napMin} min`);
-  }
-  if (typeof updates.waterAdd === 'number' && updates.waterAdd > 0 && updates.waterAdd <= 4) {
-    state.waterLiters = Math.min(5, +(state.waterLiters + updates.waterAdd).toFixed(1));
-    applied.push(`+${updates.waterAdd} L agua`);
-  }
-  if (typeof updates.soreness === 'number' && updates.soreness >= 1 && updates.soreness <= 5) {
-    state.readiness.soreness = Math.round(updates.soreness);
-    state.readiness.saved = true;
-    applied.push(`Cansancio ${state.readiness.soreness}/5`);
-  }
-  if (typeof updates.energy === 'number' && updates.energy >= 1 && updates.energy <= 5) {
-    state.readiness.energy = Math.round(updates.energy);
-    state.readiness.saved = true;
-    applied.push(`Energía ${state.readiness.energy}/5`);
-  }
-  if (Array.isArray(updates.foods) && updates.foods.length) {
-    if (!state.foodLog) state.foodLog = {};
-    if (!state.foodLog[iso]) state.foodLog[iso] = [];
-    updates.foods.forEach(f => {
-      if (f && f.name && (+f.kcal > 0)) {
-        state.foodLog[iso].push({
-          id: 'ai_' + Date.now() + Math.random().toString(36).slice(2, 5),
-          time: hm,
-          name: String(f.name).slice(0, 65),
-          kcal: Math.round(+f.kcal),
-          p: Math.round(+f.p || 0)
-        });
-        applied.push(`${f.name} (${Math.round(+f.kcal)} kcal · ${Math.round(+f.p || 0)}g P)`);
+    // 1. SUEÑO: despertar / acostarse / horas dormidas
+    if (/me\s+(?:levant[eé]|despert[eé])|arriba\s+a\s+las/.test(low)) {
+      const wt = extractWrittenTime(clause) || hm;
+      if (!state.sleepLog) state.sleepLog = {};
+      if (!state.sleepLog[iso]) state.sleepLog[iso] = {};
+      state.sleepLog[iso].wakeTime = wt;
+      const prevSl = state.sleepLog[addDays(iso, -1)] || {};
+      const refBed = prevSl.bedTime || state.sleepLog[iso].prevBedTime || '';
+      if (refBed) {
+        const hrs = calcSleepHours(refBed, wt);
+        if (hrs) { state.sleepLog[iso].hours = hrs; if (isTodayTarget) state.readiness.sleep = hrs; }
       }
+      addAct(iso, `Despertar ${wt} hs`);
+      clauseMatched = true;
+    }
+    if (/me\s+(?:acost[eé]|fui\s+a\s+dormir)|dormir\s+a\s+las/.test(low)) {
+      const bt = extractWrittenTime(clause) || hm;
+      if (!state.sleepLog) state.sleepLog = {};
+      if (!state.sleepLog[iso]) state.sleepLog[iso] = {};
+      state.sleepLog[iso].bedTime = bt;
+      addAct(iso, `Dormir ${bt} hs`);
+      clauseMatched = true;
+    }
+    const mSleep = low.match(/(?:dorm[ií]|sue[ñn]o)\s*:?\s*(\d{1,2}(?:[.,]\d)?)\s*(?:h|hs|horas?)?/);
+    if (mSleep && !/a\s+las/.test(low)) {
+      const h = parseFloat(mSleep[1].replace(',', '.'));
+      if (h >= 1 && h <= 16) {
+        if (!state.sleepLog) state.sleepLog = {};
+        if (!state.sleepLog[iso]) state.sleepLog[iso] = {};
+        state.sleepLog[iso].hours = h;
+        if (isTodayTarget) { state.readiness.sleep = h; state.readiness.saved = true; }
+        addAct(iso, `Sueño ${h} h`);
+        clauseMatched = true;
+      }
+    }
+    const mNap = low.match(/siesta\s*:?\s*(\d{1,3})\s*(?:min|m|h)?/);
+    if (mNap) {
+      const mins = parseInt(mNap[1]);
+      state.readiness.napMin = mins <= 3 ? mins * 60 : mins;
+      state.readiness.saved = true;
+      addAct(iso, `Siesta ${state.readiness.napMin} min`);
+      clauseMatched = true;
+    }
+
+    // 2. PESO Y CINTURA
+    const mWeight = low.match(/(?:peso|pes[eé])\s*:?\s*(\d{2,3}(?:[.,]\d)?)/);
+    if (mWeight) {
+      const w = parseFloat(mWeight[1].replace(',', '.'));
+      if (w >= 40 && w <= 180) {
+        if (isTodayTarget) { state.readiness.weight = w; state.readiness.saved = true; }
+        state.weightsHistory.push({ day: fmtDateShort(iso), iso, time: hm, kg: w });
+        if (!state.readinessSavedByDate) state.readinessSavedByDate = {};
+        state.readinessSavedByDate[iso] = Object.assign({}, state.readinessSavedByDate[iso] || {}, { weight: w, sleep: (state.sleepLog && state.sleepLog[iso] && state.sleepLog[iso].hours) || state.readiness.sleep, time: hm });
+        addAct(iso, `Peso ${w} kg`);
+        clauseMatched = true;
+      }
+    }
+    const mWaist = low.match(/cintura\s*:?\s*(\d{2,3}(?:[.,]\d)?)/);
+    if (mWaist) {
+      const cm = parseFloat(mWaist[1].replace(',', '.'));
+      if (cm >= 50 && cm <= 160) {
+        if (!state.waistHistory) state.waistHistory = [];
+        state.waistHistory.push({ day: fmtDateShort(iso), iso, time: hm, cm });
+        addAct(iso, `Cintura ${cm} cm`);
+        clauseMatched = true;
+      }
+    }
+
+    // 3. AGUA (litros, ml o vasos)
+    let waterAddL = 0;
+    const mWaterL = low.match(/(?:agua\s*:?\s*|tom[eé]\s*)(\d(?:[.,]\d)?)\s*(?:l\b|lt\b|lts\b|litros?)/) || low.match(/agua\s*:?\s*(\d(?:[.,]\d)?)/);
+    const mWaterVasos = low.match(/(\d{1,2})\s*vasos?\s*(?:de\s*)?agua/);
+    const mWaterMl = low.match(/(\d{3,4})\s*ml\s*(?:de\s*)?agua/);
+    if (mWaterL) waterAddL = parseFloat(mWaterL[1].replace(',', '.'));
+    else if (mWaterVasos) waterAddL = +(parseInt(mWaterVasos[1]) * 0.25).toFixed(2);
+    else if (mWaterMl) waterAddL = +(parseInt(mWaterMl[1]) / 1000).toFixed(2);
+    if (waterAddL > 0 && waterAddL <= 5) {
+      if (isTodayTarget) state.waterLiters = Math.min(5, +(Number(state.waterLiters || 0) + waterAddL).toFixed(1));
+      setEventTime(iso, 'water', hm);
+      addAct(iso, `Agua +${waterAddL} L`);
+      clauseMatched = true;
+    }
+
+    // 4. CANSANCIO / ENERGÍA
+    const mFat = low.match(/(?:cansancio|fatiga)\s*:?\s*([1-5])/);
+    if (mFat) { state.readiness.soreness = +mFat[1]; state.readiness.saved = true; addAct(iso, `Cansancio ${mFat[1]}/5`); clauseMatched = true; }
+    const mEn = low.match(/energ[ií]a\s*:?\s*([1-5])/);
+    if (mEn) { state.readiness.energy = +mEn[1]; state.readiness.saved = true; addAct(iso, `Energía ${mEn[1]}/5`); clauseMatched = true; }
+
+    // 5. ENTRENOS Y DEPORTES (Torso A/B, Pierna A/B, Descarga, Fútbol, Caminata)
+    const workoutMatch =
+      /torso\s*(?:a|1)\b/.test(low) ? { id: 'upper_a', label: 'Torso A' } :
+      /pierna(?:s)?\s*(?:a|1)\b/.test(low) ? { id: 'lower_a', label: 'Pierna A' } :
+      /descarga(?:\s+activa)?\b/.test(low) ? { id: 'active_recovery', label: 'Descarga Activa' } :
+      /torso\s*(?:b|2)\b/.test(low) ? { id: 'upper_b', label: 'Torso B' } :
+      /pierna(?:s)?\s*(?:b|2)\b/.test(low) ? { id: 'lower_b', label: 'Pierna B' } : null;
+    if (workoutMatch) {
+      const dInfo = getSafeDateInfo(iso);
+      const wk = dInfo ? dInfo.week : state.currentWeek;
+      if (!state.manualCompletedDays) state.manualCompletedDays = {};
+      state.manualCompletedDays[`${wk}_${workoutMatch.id}`] = { iso, time: hm, manual: true };
+      setEventTime(iso, 'workout', hm);
+      addAct(iso, `Entreno ${workoutMatch.label} ✓`);
+      clauseMatched = true;
+    } else if (/\b(f[uú]tbol|partido|camin[eé]|corr[ií]|bici|bicicleta|nataci[oó]n|p[aá]del|tenis)\b/.test(low)) {
+      setEventTime(iso, 'sport', hm);
+      if (!state.mediaInbox) state.mediaInbox = {};
+      if (!state.mediaInbox[iso]) state.mediaInbox[iso] = [];
+      state.mediaInbox[iso].unshift({ id: 'sp_' + Date.now() + '_' + cIdx, time: hm, type: 'text', mode: 'Actividad', text: clause, summary: `Actividad física registrada (${hm} hs)` });
+      addAct(iso, `Actividad: ${clause.slice(0, 34)} (${hm} hs)`);
+      clauseMatched = true;
+    }
+
+    // 6. SUPLEMENTOS (Holo Magnesio / ENA Whey / Creatina)
+    const hasHolo = /\b(holo|magnesio)\b/.test(low);
+    const hasEna = /\b(ena|whey|scoop)\b/.test(low);
+    const hasCrea = /\bcreatina\b/.test(low);
+    if (hasHolo) {
+      if (isTodayTarget) state.mealsDone.m6 = true;
+      setEventTime(iso, 'm6', hm);
+      const dk = `${iso}:m6`;
+      if (!state.supDeducted[dk]) {
+        state.supplements.magServings = Math.max(0, (state.supplements.magServings ?? 30) - 1);
+        state.supDeducted[dk] = true;
+      }
+      addAct(iso, `Holo Magnesio (${hm} hs)`);
+      clauseMatched = true;
+    }
+    if (hasEna) {
+      if (isTodayTarget) state.mealsDone.m2 = true;
+      setEventTime(iso, 'm2', hm);
+      const dk = `${iso}:m2`;
+      if (!state.supDeducted[dk]) {
+        state.supplements.wheyScoops = Math.max(0, (state.supplements.wheyScoops ?? 30) - 1);
+        state.supDeducted[dk] = true;
+      }
+      addAct(iso, `ENA Whey (${hm} hs · 25g P)`);
+      clauseMatched = true;
+    }
+    if (hasCrea) {
+      if (!state.extraSups) state.extraSups = {};
+      if (!state.extraSups[iso]) state.extraSups[iso] = {};
+      state.extraSups[iso].creatina = true;
+      setEventTime(iso, 'sup_creatina', hm);
+      addAct(iso, `Creatina (${hm} hs)`);
+      clauseMatched = true;
+    }
+
+    // 7. COMIDAS (distribuye cada comida a su slot exacto en foodLog[iso])
+    const mKcal = low.match(/(\d{2,4})\s*kcal/);
+    const mProt = low.match(/(?:^|\s)(\d{1,3})\s*(?:g\s*)?(?:p|prot|prote[ií]na)\b/);
+    const textWithoutSupOnly = low.replace(/\b(tom[eé]|tome|holo|magnesio|total\s*5|ena|whey|scoop|prote[ií]na|creatina|a\s+las|\d{1,2}(?:[:.]\d{2})?\s*(?:hs|hrs|h)?)\b/g, '').trim();
+    const est = estimateFoodOffline(hasEna ? textWithoutSupOnly : clause);
+    const hasFoodVerb = /\b(com[ií]|almorc[eé]|cen[eé]|desayun[eé]|merend[eé]|picote[eé])\b/.test(low);
+    const onlySupplements = (hasHolo || hasEna || hasCrea) && !mKcal && est.hits === 0;
+
+    if (!onlySupplements && (mKcal || est.hits > 0 || (hasFoodVerb && !clauseMatched))) {
+      const kcal = mKcal ? parseInt(mKcal[1]) : est.kcal;
+      const prot = mProt ? parseInt(mProt[1]) : est.p;
+      let slot = inferMealSlotByHour(hm);
+      if (/desayun/.test(low)) slot = 'Desayuno';
+      else if (/almorc|almuerzo/.test(low)) slot = 'Almuerzo';
+      else if (/merend|merienda/.test(low)) slot = 'Merienda';
+      else if (/cen[eé]|cena/.test(low)) slot = 'Cena';
+      if (!state.foodLog) state.foodLog = {};
+      if (!state.foodLog[iso]) state.foodLog[iso] = [];
+      const entry = { id: 'f_' + Date.now() + '_' + cIdx, time: hm, slot, name: clause.slice(0, 75), kcal, p: prot, source: est.source || '' };
+      state.foodLog[iso].push(entry);
+      recordRecentFood(slot, entry);
+      const pNotes = deductPantryFromFood(clause);
+      if (pNotes.length) addAct(iso, `Stock: ${pNotes.join(', ')}`);
+      addAct(iso, `${slot} ${hm} hs (${kcal} kcal · ${prot}g P)`);
+      clauseMatched = true;
+    }
+  });
+
+  const dateKeys = Object.keys(actionsByDate);
+  const totalActions = dateKeys.reduce((acc, k) => acc + actionsByDate[k].length, 0);
+  if (totalActions > 0) {
+    const summaryParts = dateKeys.map(k => `${fmtDateShort(k)}: ${actionsByDate[k].join(' · ')}`);
+    const fullSummary = summaryParts.join(' | ');
+    const targetInboxIso = dateKeys[0] || defaultIso;
+    if (!state.mediaInbox) state.mediaInbox = {};
+    if (!state.mediaInbox[targetInboxIso]) state.mediaInbox[targetInboxIso] = [];
+    state.mediaInbox[targetInboxIso].unshift({
+      id: 'in_' + Date.now(), time: nowHHMM(), type: 'text',
+      mode: 'Distribuido ✓', text: txt, summary: fullSummary
     });
+    return `✓ Distribuido en cada sección — ${fullSummary}`;
   }
-  return applied;
+
+  const hmFallback = extractWrittenTime(txt) || nowHHMM();
+  if (!state.mediaInbox) state.mediaInbox = {};
+  if (!state.mediaInbox[defaultIso]) state.mediaInbox[defaultIso] = [];
+  state.mediaInbox[defaultIso].unshift({
+    id: 'in_' + Date.now(), time: hmFallback, type: 'text',
+    mode: 'Nota', text: txt, summary: 'Guardado como nota del día'
+  });
+  return `Guardado como nota (${hmFallback} hs). Para que se reparta solo en cada sección, nombrá el dato (ej: "El martes me levanté 9hs, desayuné café con leche y 2 tostadas, hice torso A, tomé 2L agua y ENA").`;
 }
 
 async function callGeminiMultimodal({ text, base64Data, mimeType, mode }) {
@@ -2285,12 +2365,22 @@ try {
     state.aiConfig = Object.assign({ provider: 'omniroute', apiKey: '', proxyUrl: 'http://localhost:20128/v1', model: 'auto' }, parsed.aiConfig || {});
     state.readiness = Object.assign({ weight: 70.0, sleep: 7.5, napMin: 0, soreness: 2, energy: 4, saved: false }, parsed.readiness || {});
     state.planStartIso = parsed.planStartIso || PLAN_START_ISO;
+    state.lastActiveDate = parsed.lastActiveDate || '';
+    state.alertsEnabled = !!parsed.alertsEnabled;
+    state.notifiedKeys = parsed.notifiedKeys || {};
+    state.deviceId = parsed.deviceId || ('ios-atlas-' + Math.random().toString(36).slice(2, 8));
+    state.hlcLastMs = parsed.hlcLastMs || 0;
+    state.hlcCounter = parsed.hlcCounter || 0;
+    state.syncOutbox = Array.isArray(parsed.syncOutbox) ? parsed.syncOutbox : [];
+    state.personalRecords = parsed.personalRecords || {};
+    state.sessionLoads = Array.isArray(parsed.sessionLoads) ? parsed.sessionLoads : [];
+    state.muscleFatigueLog = Array.isArray(parsed.muscleFatigueLog) ? parsed.muscleFatigueLog : [];
+    state.externalSessions = Array.isArray(parsed.externalSessions) ? parsed.externalSessions : [];
+    state.workoutFsm = parsed.workoutFsm || { status: 'IDLE', startedAt: null, pausedSec: 0, sessionRpe: 8.0 };
     state.schemaVersion = SCHEMA_VERSION;
   }
-  if (!getDateInfo(state.selectedDate)) {
-    const tIso = getRealTodayISO();
-    state.selectedDate = getDateInfo(tIso) ? tIso : getPlanStart();
-  }
+  state._manualDatePicked = false;
+  syncRealDateAndRollover(true, false);
 } catch (e) {}
 
 function saveState() {
@@ -3174,7 +3264,8 @@ function addQuickExtraToday(name, kcal, p, tag, customTime) {
   render();
 }
 
-let _wakeLockSentinel = null;
+// Reuses existing _wakeLockSentinel or initializes on window
+window._atlasWakeLock = window._atlasWakeLock || null;
 
 function syncFromUrlParams() {
   try {
@@ -3328,13 +3419,13 @@ async function toggleWakeLock() {
     return;
   }
   try {
-    if (_wakeLockSentinel) {
-      await _wakeLockSentinel.release();
-      _wakeLockSentinel = null;
+    if (window._atlasWakeLock) {
+      await window._atlasWakeLock.release();
+      window._atlasWakeLock = null;
       toast('Pantalla activa desactivada');
     } else {
-      _wakeLockSentinel = await navigator.wakeLock.request('screen');
-      _wakeLockSentinel.addEventListener('release', () => { _wakeLockSentinel = null; render(); });
+      window._atlasWakeLock = await navigator.wakeLock.request('screen');
+      window._atlasWakeLock.addEventListener('release', () => { window._atlasWakeLock = null; render(); });
       toast('Pantalla activa ON (no se apaga durante el entreno)');
     }
     render();
@@ -3600,8 +3691,9 @@ function getRestReason(sec) {
   return 'Actividad continua o movilidad suave.';
 }
 function selectDateAndSync(iso, jumpToWorkout = false) {
-  const info = getDateInfo(iso);
+  const info = getSafeDateInfo(iso);
   if (!info) return;
+  state._manualDatePicked = (iso !== getRealTodayISO());
   state.selectedDate = iso;
   state.currentWeek = info.week;
   const dt = parseISO(iso);
@@ -3617,15 +3709,477 @@ function selectDateAndSync(iso, jumpToWorkout = false) {
 }
 
 // =========================================================================
+// =========================================================================
+// 6B. ENTERPRISE SPORTS-SCIENCE & OFFLINE-FIRST EDGE ENGINE (v10.1)
+// =========================================================================
+function genUUIDv4() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+function nextHLC() {
+  const nowMs = Date.now();
+  if (!state.deviceId) state.deviceId = 'ios-atlas-' + Math.random().toString(36).slice(2, 8);
+  if (nowMs > (state.hlcLastMs || 0)) {
+    state.hlcLastMs = nowMs;
+    state.hlcCounter = 0;
+  } else {
+    state.hlcCounter = (state.hlcCounter || 0) + 1;
+  }
+  return `${state.hlcLastMs}:${String(state.hlcCounter).padStart(4, '0')}:${state.deviceId}`;
+}
+
+function backoffWithFullJitter(attempt, baseMs = 1000, maxMs = 60000) {
+  const cap = Math.min(maxMs, baseMs * Math.pow(2, Math.max(0, attempt)));
+  return Math.floor(Math.random() * cap);
+}
+
+function enqueueOutbox(entityType, operation, data, clientUuid) {
+  if (!Array.isArray(state.syncOutbox)) state.syncOutbox = [];
+  const seqId = state.syncOutbox.length ? (state.syncOutbox[state.syncOutbox.length - 1].seq_id + 1) : 1;
+  const entry = {
+    seq_id: seqId,
+    entity_type: entityType,
+    operation: operation || 'UPSERT',
+    client_uuid: clientUuid || genUUIDv4(),
+    hlc_timestamp: nextHLC(),
+    retry_count: 0,
+    status: 'PENDING',
+    data: data || {}
+  };
+  state.syncOutbox.push(entry);
+  if (state.syncOutbox.length > 150) state.syncOutbox = state.syncOutbox.slice(-150);
+  return entry;
+}
+
+function buildSyncBatchPayload() {
+  const pending = (state.syncOutbox || []).filter(m => m.status === 'PENDING').slice(0, 100);
+  return {
+    batch_id: genUUIDv4(),
+    device_id: state.deviceId || 'ios-atlas-edge',
+    schema_version: SCHEMA_VERSION,
+    last_pulled_server_hlc: state.lastPulledServerHlc || '0:0000:local',
+    mutations: pending
+  };
+}
+
+// Brzycki (<=10 reps) & Epley (>10 reps) e1RM + PR Ledger
+function roundToMicroplate(weightKg, increment = 2.5) {
+  return Math.round((Number(weightKg) || 0) / increment) * increment;
+}
+
+function calcE1RM(weightKg, reps) {
+  const w = Number(weightKg) || 0;
+  const r = Math.round(Number(reps) || 0);
+  if (w <= 0 || r <= 0) return 0;
+  if (r === 1) return +w.toFixed(2);
+  if (r <= 10) return +(w * (36 / (37 - r))).toFixed(2);
+  return +(w * (1 + r / 30)).toFixed(2);
+}
+
+function evaluateAndRecordPR(exId, weightKg, reps, iso) {
+  const w = Number(weightKg) || 0;
+  const r = Math.round(Number(reps) || 0);
+  if (w <= 0 || r <= 0) return { e1rm: 0, isPR: false, broken: [] };
+  const e1rm = calcE1RM(w, r);
+  const vol = +(w * r).toFixed(1);
+  if (!state.personalRecords) state.personalRecords = {};
+  const rec = state.personalRecords[exId] || { best1rm: 0, maxWeight: 0, maxVol: 0, achievedAt: '' };
+  const broken = [];
+  if (e1rm > (rec.best1rm || 0)) { rec.best1rm = e1rm; broken.push('1rm'); }
+  if (w > (rec.maxWeight || 0)) { rec.maxWeight = w; broken.push('max_weight'); }
+  if (vol > (rec.maxVol || 0)) { rec.maxVol = vol; broken.push('max_volume'); }
+  if (broken.length) {
+    rec.achievedAt = iso || getRealTodayISO();
+    state.personalRecords[exId] = rec;
+    enqueueOutbox('personal_record', 'UPSERT', { exercise_id: exId, estimated_1rm_kg: e1rm, broken, achieved_at: rec.achievedAt });
+  }
+  return { e1rm, isPR: broken.length > 0, broken };
+}
+
+// Biomechanical Taxonomy & Weighted Substitutor (0.40 pattern + 0.35 primary + 0.15 vector + 0.10 Jaccard)
+const BIOMECH_TAXONOMY = {
+  pulldown:     { primary: 'espalda', secondary: ['biceps', 'core'], pattern: 'vertical_pull', vector: 'pull', equip: ['cable', 'machine'], joints: ['hombro'], ratio: 1.00 },
+  incline_db:   { primary: 'pecho', secondary: ['deltoides', 'triceps'], pattern: 'incline_push', vector: 'push', equip: ['dumbbells', 'bench'], joints: ['hombro', 'muneca'], ratio: 0.78 },
+  row_chest:    { primary: 'espalda', secondary: ['biceps', 'deltoides'], pattern: 'horizontal_pull', vector: 'pull', equip: ['machine', 'bench'], joints: ['codo'], ratio: 0.90 },
+  lat_cable:    { primary: 'deltoides', secondary: ['espalda'], pattern: 'lateral_raise', vector: 'pull', equip: ['cable'], joints: ['hombro'], ratio: 0.85 },
+  facepull:     { primary: 'deltoides', secondary: ['espalda'], pattern: 'rear_delt_pull', vector: 'pull', equip: ['cable'], joints: [], ratio: 1.00 },
+  curl_db:      { primary: 'biceps', secondary: ['core'], pattern: 'elbow_flexion', vector: 'pull', equip: ['dumbbells'], joints: ['codo', 'muneca'], ratio: 1.00 },
+  cable_crunch: { primary: 'core', secondary: [], pattern: 'spinal_flexion', vector: 'static', equip: ['cable'], joints: ['lumbar'], ratio: 1.00 },
+  hack:         { primary: 'cuadriceps', secondary: ['gluteos'], pattern: 'knee_dominant', vector: 'squat', equip: ['machine'], joints: ['rodilla', 'lumbar'], ratio: 1.00 },
+  rdl:          { primary: 'isquios', secondary: ['gluteos', 'espalda'], pattern: 'hip_hinge', vector: 'hinge', equip: ['dumbbells', 'barbell'], joints: ['lumbar'], ratio: 1.00 },
+  bulg:         { primary: 'cuadriceps', secondary: ['gluteos', 'isquios'], pattern: 'knee_dominant', vector: 'lunge', equip: ['dumbbells', 'bench'], joints: ['rodilla'], ratio: 0.55 },
+  legext:       { primary: 'cuadriceps', secondary: [], pattern: 'knee_extension', vector: 'push', equip: ['machine'], joints: ['rodilla'], ratio: 0.70 },
+  calf:         { primary: 'gemelos', secondary: [], pattern: 'plantar_flexion', vector: 'push', equip: ['machine'], joints: [], ratio: 1.00 },
+  deadbug:      { primary: 'core', secondary: [], pattern: 'anti_extension', vector: 'static', equip: ['bodyweight'], joints: [], ratio: 1.00 },
+  pullup_wide:  { primary: 'espalda', secondary: ['biceps', 'core'], pattern: 'vertical_pull', vector: 'pull', equip: ['pullup_bar'], joints: ['hombro', 'codo'], ratio: 0.92 },
+  flat_press:   { primary: 'pecho', secondary: ['triceps', 'deltoides'], pattern: 'horizontal_push', vector: 'push', equip: ['dumbbells', 'bench', 'machine'], joints: ['hombro', 'muneca'], ratio: 1.00 },
+  one_arm_row:  { primary: 'espalda', secondary: ['biceps', 'core'], pattern: 'horizontal_pull', vector: 'pull', equip: ['dumbbells', 'bench'], joints: ['lumbar'], ratio: 0.82 },
+  pec_deck:     { primary: 'pecho', secondary: ['deltoides'], pattern: 'horizontal_push', vector: 'push', equip: ['machine'], joints: ['hombro'], ratio: 0.65 },
+  lat_b:        { primary: 'deltoides', secondary: ['espalda'], pattern: 'lateral_raise', vector: 'pull', equip: ['cable', 'dumbbells'], joints: ['hombro'], ratio: 0.85 },
+  tri_push:     { primary: 'triceps', secondary: [], pattern: 'elbow_extension', vector: 'push', equip: ['cable'], joints: ['codo'], ratio: 1.00 },
+  hanging_leg:  { primary: 'core', secondary: [], pattern: 'spinal_flexion', vector: 'static', equip: ['pullup_bar'], joints: ['hombro', 'lumbar'], ratio: 1.00 },
+  hip_thrust:   { primary: 'gluteos', secondary: ['isquios', 'core'], pattern: 'hip_hinge', vector: 'hinge', equip: ['barbell', 'bench', 'machine'], joints: ['lumbar'], ratio: 1.25 },
+  legpress:     { primary: 'cuadriceps', secondary: ['gluteos', 'isquios'], pattern: 'knee_dominant', vector: 'squat', equip: ['machine'], joints: ['rodilla'], ratio: 1.45 },
+  legcurl:      { primary: 'isquios', secondary: ['gemelos'], pattern: 'knee_flexion', vector: 'pull', equip: ['machine'], joints: ['rodilla'], ratio: 0.65 },
+  hip_abd:      { primary: 'gluteos', secondary: [], pattern: 'hip_abduction', vector: 'push', equip: ['machine'], joints: [], ratio: 1.00 },
+  pallof:       { primary: 'core', secondary: ['deltoides'], pattern: 'anti_rotation', vector: 'rotation', equip: ['cable'], joints: [], ratio: 1.00 },
+  plank_rkc:    { primary: 'core', secondary: ['gluteos', 'deltoides'], pattern: 'anti_extension', vector: 'static', equip: ['bodyweight'], joints: ['hombro'], ratio: 1.00 }
+};
+
+const JOINT_SAFE_POOL = [
+  { id: 'neutral_floor_press', name: 'Press de piso mancuernas agarre neutro', primary: 'pecho', secondary: ['triceps', 'deltoides'], pattern: 'horizontal_push', vector: 'push', equip: ['dumbbells'], joints: [], ratio: 0.72 },
+  { id: 'landmine_press', name: 'Press Landmine unilateral', primary: 'pecho', secondary: ['deltoides', 'triceps'], pattern: 'incline_push', vector: 'push', equip: ['barbell'], joints: [], ratio: 0.68 },
+  { id: 'neutral_pulldown', name: 'Jalón polea agarre neutro estrecho', primary: 'espalda', secondary: ['biceps'], pattern: 'vertical_pull', vector: 'pull', equip: ['cable'], joints: [], ratio: 0.95 },
+  { id: 'seal_row_db', name: 'Remo pecho apoyado en banco', primary: 'espalda', secondary: ['biceps', 'deltoides'], pattern: 'horizontal_pull', vector: 'pull', equip: ['dumbbells', 'bench'], joints: [], ratio: 0.80 },
+  { id: 'box_squat_goblet', name: 'Sentadilla Goblet a cajón controlado', primary: 'cuadriceps', secondary: ['gluteos'], pattern: 'knee_dominant', vector: 'squat', equip: ['dumbbells'], joints: [], ratio: 0.50 },
+  { id: 'cable_pull_through', name: 'Pull-through en polea baja (sin carga lumbar)', primary: 'gluteos', secondary: ['isquios'], pattern: 'hip_hinge', vector: 'hinge', equip: ['cable'], joints: [], ratio: 0.75 },
+  { id: 'mcgill_curlup', name: 'Curl-up McGill + Dead Bug', primary: 'core', secondary: [], pattern: 'anti_extension', vector: 'static', equip: ['bodyweight'], joints: [], ratio: 1.00 },
+  { id: 'rope_hammer_curl', name: 'Curl martillo en polea con soga', primary: 'biceps', secondary: [], pattern: 'elbow_flexion', vector: 'pull', equip: ['cable'], joints: [], ratio: 0.90 },
+  { id: 'cable_lat_neutral', name: 'Elevación lateral en plano escapular (30°)', primary: 'deltoides', secondary: ['espalda'], pattern: 'lateral_raise', vector: 'pull', equip: ['cable'], joints: [], ratio: 0.85 }
+];
+
+function findBiomechanicalSubstitutes(exId, painfulJoints = [], origWeightKg = 0) {
+  const orig = BIOMECH_TAXONOMY[exId];
+  if (!orig) return [];
+  const painSet = new Set((painfulJoints || []).map(j => String(j).toLowerCase()));
+  const pool = [
+    ...DEFAULT_EXERCISES.filter(e => e.id !== exId && BIOMECH_TAXONOMY[e.id]).map(e => Object.assign({ id: e.id, name: e.nameEs }, BIOMECH_TAXONOMY[e.id])),
+    ...JOINT_SAFE_POOL
+  ];
+  const origSec = new Set(orig.secondary || []);
+  const scored = [];
+  pool.forEach(cand => {
+    const cJoints = new Set(cand.joints || []);
+    for (const pj of painSet) { if (cJoints.has(pj)) return; }
+    let score = 0;
+    if (cand.pattern === orig.pattern) score += 0.40;
+    if (cand.primary === orig.primary) score += 0.35;
+    if (cand.vector === orig.vector) score += 0.15;
+    const candSec = new Set(cand.secondary || []);
+    if (origSec.size && candSec.size) {
+      let inter = 0;
+      origSec.forEach(m => { if (candSec.has(m)) inter++; });
+      const uni = new Set([...origSec, ...candSec]).size;
+      if (uni > 0) score += 0.10 * (inter / uni);
+    }
+    if (score >= 0.50) {
+      const converted = origWeightKg > 0 ? roundToMicroplate(origWeightKg * ((cand.ratio || 1) / (orig.ratio || 1)), 2.5) : 0;
+      scored.push({
+        exercise_id: cand.id,
+        name: cand.name,
+        match_score: +score.toFixed(3),
+        converted_weight_kg: converted
+      });
+    }
+  });
+  return scored.sort((a, b) => b.match_score - a.match_score).slice(0, 4);
+}
+
+// Foster's sRPE Acute:Chronic Workload Ratio (ACWR: 7d Acute / 28d Chronic)
+function computeACWR(nowMs) {
+  const refMs = nowMs || Date.now();
+  const loads = Array.isArray(state.sessionLoads) ? state.sessionLoads : [];
+  if (!loads.length) return { acwr: 1.00, acute7d: 0, chronic28d: 0, status: 'Base inicial' };
+  const dayMs = 86400000;
+  let sum7 = 0, sum28 = 0;
+  loads.forEach(s => {
+    const ageDays = (refMs - (s.ts || refMs)) / dayMs;
+    if (ageDays >= 0 && ageDays <= 7) sum7 += (s.load || 0);
+    if (ageDays >= 0 && ageDays <= 28) sum28 += (s.load || 0);
+  });
+  const acute = sum7 / 7;
+  const chronic = Math.max(sum28 / 28, 1);
+  const acwr = loads.length < 3 ? 1.00 : +(acute / chronic).toFixed(2);
+  const status = acwr > 1.50 ? 'Sobrecarga (Deload)' : (acwr >= 0.80 && acwr <= 1.30 ? 'Zona óptima' : (acwr > 1.30 ? 'Carga alta' : 'Baja carga'));
+  return { acwr, acute7d: Math.round(sum7), chronic28d: Math.round(sum28 / 4), status };
+}
+
+// Exact JS Port of Autoregulated Double-Progression Algorithm
+function calculateNextSessionTargets({ lastSets, repMin, repMax, targetRpe = 8.0, acwrScore = 1.0, muscleSoreness10 = 3, isUpperBody = true }) {
+  const completed = (lastSets || []).filter(s => s.done && Number(s.w) > 0 && Number(s.r) > 0);
+  if (!completed.length) {
+    return {
+      target_sets: (lastSets || []).length || 3,
+      target_reps_min: repMin, target_reps_max: repMax,
+      recommended_weight_kg: 0, target_rpe: targetRpe,
+      gate: 'baseline',
+      rationale: 'Cargá tu primera serie con peso para calcular progresión automática.'
+    };
+  }
+  const baseWeight = Math.max(...completed.map(s => Number(s.w)));
+  const avgReps = completed.reduce((a, s) => a + Number(s.r), 0) / completed.length;
+  const avgRpe = completed.reduce((a, s) => a + (Number(s.rpe) || (10 - Number(s.rir ?? 2))), 0) / completed.length;
+  const allHitCeiling = completed.every(s => Number(s.r) >= repMax);
+  const anyMissedFloor = completed.some(s => Number(s.r) < repMin);
+
+  if (acwrScore > 1.50 || muscleSoreness10 >= 8) {
+    const deloadWeight = roundToMicroplate(baseWeight * 0.85, 2.5);
+    const deloadSets = Math.max(2, Math.ceil(completed.length * 0.6));
+    return {
+      target_sets: deloadSets, target_reps_min: repMin, target_reps_max: repMax,
+      recommended_weight_kg: deloadWeight, target_rpe: 6.5, gate: 'deload',
+      rationale: `Descarga autorregulada (ACWR ${acwrScore.toFixed(2)}, fatiga ${muscleSoreness10}/10): volumen -40% (${deloadSets} series) y carga -15% (${deloadWeight} kg).`
+    };
+  }
+  if (allHitCeiling && avgRpe <= (targetRpe + 0.5)) {
+    const jump = isUpperBody ? 2.5 : 5.0;
+    const newW = roundToMicroplate(baseWeight + jump, 2.5);
+    return {
+      target_sets: completed.length, target_reps_min: repMin, target_reps_max: repMax,
+      recommended_weight_kg: newW, target_rpe: targetRpe, gate: 'load_up',
+      rationale: `Todas las series llegaron a ${repMax} reps (RPE ${avgRpe.toFixed(1)}): subí +${jump} kg → ${newW} kg y arrancá en ${repMin} reps.`
+    };
+  }
+  if (anyMissedFloor || avgRpe >= 9.5) {
+    const redW = roundToMicroplate(baseWeight * 0.95, 2.5);
+    return {
+      target_sets: completed.length, target_reps_min: repMin, target_reps_max: repMax,
+      recommended_weight_kg: redW, target_rpe: targetRpe, gate: 'regress',
+      rationale: `Fatiga excesiva o por debajo del piso (RPE ${avgRpe.toFixed(1)}): bajá 5% → ${redW} kg para recuperar velocidad técnica.`
+    };
+  }
+  const nextRep = Math.min(repMax, Math.floor(avgReps) + 1);
+  return {
+    target_sets: completed.length, target_reps_min: nextRep, target_reps_max: repMax,
+    recommended_weight_kg: baseWeight, target_rpe: targetRpe, gate: 'rep_up',
+    rationale: `Mantené ${baseWeight} kg y buscá ${nextRep}+ reps por serie antes de subir peso.`
+  };
+}
+
+// Anatomical Muscle Recovery State (Exponential Decay: tau=48h small, tau=72h large)
+const MUSCLE_TAU_HOURS = {
+  pecho: 72, espalda: 72, cuadriceps: 72, isquios: 72, gluteos: 72,
+  deltoides: 48, biceps: 48, triceps: 48, gemelos: 48, core: 48
+};
+const MUSCLE_LABELS_ES = {
+  pecho: 'Pectorales', espalda: 'Espalda / Dorsales', cuadriceps: 'Cuádriceps', isquios: 'Isquios',
+  gluteos: 'Glúteos', deltoides: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', gemelos: 'Gemelos', core: 'Core / Abs'
+};
+
+function recordMuscleFatigueForSet(exId, rpe = 8.0, tsMs) {
+  if (rpe < 6.5) return;
+  const tax = BIOMECH_TAXONOMY[exId];
+  if (!tax) return;
+  if (!Array.isArray(state.muscleFatigueLog)) state.muscleFatigueLog = [];
+  const ts = tsMs || Date.now();
+  state.muscleFatigueLog.push({ ts, muscle: tax.primary, effSets: 1.0, rpe });
+  (tax.secondary || []).forEach(m => {
+    state.muscleFatigueLog.push({ ts, muscle: m, effSets: 0.5, rpe });
+  });
+  if (state.muscleFatigueLog.length > 600) state.muscleFatigueLog = state.muscleFatigueLog.slice(-600);
+}
+
+function computeMuscleRecoveryState(nowMs) {
+  const refMs = nowMs || Date.now();
+  const res = {};
+  Object.keys(MUSCLE_TAU_HOURS).forEach(m => {
+    res[m] = { muscle: m, label: MUSCLE_LABELS_ES[m], fatigue: 0, weeklySets: 0, tau: MUSCLE_TAU_HOURS[m] };
+  });
+  const logs = Array.isArray(state.muscleFatigueLog) ? state.muscleFatigueLog : [];
+  logs.forEach(e => {
+    if (!res[e.muscle]) return;
+    const dtH = Math.max(0, (refMs - e.ts) / 3600000);
+    if (dtH <= 168) res[e.muscle].weeklySets += (e.effSets || 0);
+    if (dtH <= 240) {
+      const tau = res[e.muscle].tau;
+      const intensityMult = Math.max(0.7, Math.min(1.3, (e.rpe || 8) / 8));
+      res[e.muscle].fatigue += (e.effSets * 18 * intensityMult) * Math.exp(-dtH / tau);
+    }
+  });
+  Object.keys(res).forEach(m => {
+    res[m].fatigue = Math.min(100, Math.round(res[m].fatigue));
+    res[m].weeklySets = +res[m].weeklySets.toFixed(1);
+  });
+  return res;
+}
+
+function fatigueColor(f) {
+  if (f >= 75) return '#EF4444';
+  if (f >= 50) return '#F59E0B';
+  if (f >= 25) return '#14B8A6';
+  return '#22C55E';
+}
+
+function renderMuscleHeatmapSVG(recMap) {
+  const c = (m) => fatigueColor((recMap[m] && recMap[m].fatigue) || 0);
+  return `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;">
+      <svg viewBox="0 0 180 220" style="width:100%;max-width:170px;margin:0 auto;display:block;background:#080E1B;border-radius:12px;border:1px solid var(--border);">
+        <text x="90" y="16" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">ANTERIOR</text>
+        <circle cx="90" cy="34" r="12" fill="#334155"/>
+        <ellipse cx="64" cy="58" rx="11" ry="9" fill="${c('deltoides')}" opacity="0.88"/>
+        <ellipse cx="116" cy="58" rx="11" ry="9" fill="${c('deltoides')}" opacity="0.88"/>
+        <rect x="70" y="52" width="40" height="24" rx="8" fill="${c('pecho')}" opacity="0.9"/>
+        <rect x="52" y="68" width="12" height="30" rx="5" fill="${c('biceps')}" opacity="0.88"/>
+        <rect x="116" y="68" width="12" height="30" rx="5" fill="${c('biceps')}" opacity="0.88"/>
+        <rect x="74" y="79" width="32" height="36" rx="6" fill="${c('core')}" opacity="0.9"/>
+        <rect x="68" y="120" width="19" height="48" rx="8" fill="${c('cuadriceps')}" opacity="0.9"/>
+        <rect x="93" y="120" width="19" height="48" rx="8" fill="${c('cuadriceps')}" opacity="0.9"/>
+        <rect x="71" y="172" width="13" height="34" rx="5" fill="${c('gemelos')}" opacity="0.85"/>
+        <rect x="96" y="172" width="13" height="34" rx="5" fill="${c('gemelos')}" opacity="0.85"/>
+      </svg>
+      <svg viewBox="0 0 180 220" style="width:100%;max-width:170px;margin:0 auto;display:block;background:#080E1B;border-radius:12px;border:1px solid var(--border);">
+        <text x="90" y="16" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">POSTERIOR</text>
+        <circle cx="90" cy="34" r="12" fill="#334155"/>
+        <ellipse cx="64" cy="58" rx="11" ry="9" fill="${c('deltoides')}" opacity="0.88"/>
+        <ellipse cx="116" cy="58" rx="11" ry="9" fill="${c('deltoides')}" opacity="0.88"/>
+        <path d="M68 52 L112 52 L104 102 L76 102 Z" fill="${c('espalda')}" opacity="0.9"/>
+        <rect x="52" y="68" width="12" height="30" rx="5" fill="${c('triceps')}" opacity="0.88"/>
+        <rect x="116" y="68" width="12" height="30" rx="5" fill="${c('triceps')}" opacity="0.88"/>
+        <rect x="69" y="104" width="42" height="24" rx="9" fill="${c('gluteos')}" opacity="0.9"/>
+        <rect x="69" y="131" width="18" height="38" rx="7" fill="${c('isquios')}" opacity="0.9"/>
+        <rect x="93" y="131" width="18" height="38" rx="7" fill="${c('isquios')}" opacity="0.9"/>
+        <rect x="71" y="172" width="13" height="34" rx="5" fill="${c('gemelos')}" opacity="0.88"/>
+        <rect x="96" y="172" width="13" height="34" rx="5" fill="${c('gemelos')}" opacity="0.88"/>
+      </svg>
+    </div>`;
+}
+
+// BLE GATT 0x180D / 0x2A37 Byte-Level Parser (HR + Energy + 1/1024s RR -> RMSSD HRV)
+function parseBleHeartRate2A37(dataView) {
+  const flags = dataView.getUint8(0);
+  const is16Bit = (flags & 0x01) !== 0;
+  const hasEnergy = ((flags >> 3) & 0x01) !== 0;
+  const hasRR = ((flags >> 4) & 0x01) !== 0;
+  let offset = 1;
+  let hrBpm = 0;
+  if (is16Bit) { hrBpm = dataView.getUint16(offset, true); offset += 2; }
+  else { hrBpm = dataView.getUint8(offset); offset += 1; }
+  let energyKj = null;
+  if (hasEnergy && offset + 2 <= dataView.byteLength) {
+    energyKj = dataView.getUint16(offset, true);
+    offset += 2;
+  }
+  const rrIntervalsMs = [];
+  if (hasRR) {
+    while (offset + 2 <= dataView.byteLength) {
+      const raw = dataView.getUint16(offset, true);
+      rrIntervalsMs.push(+((raw / 1024.0) * 1000.0).toFixed(2));
+      offset += 2;
+    }
+  }
+  return { hrBpm, energyKj, rrIntervalsMs };
+}
+
+function computeRMSSD(rrArrayMs) {
+  if (!Array.isArray(rrArrayMs) || rrArrayMs.length < 2) return null;
+  let sumSq = 0;
+  for (let i = 1; i < rrArrayMs.length; i++) {
+    const diff = rrArrayMs[i] - rrArrayMs[i - 1];
+    sumSq += diff * diff;
+  }
+  return +Math.sqrt(sumSq / (rrArrayMs.length - 1)).toFixed(1);
+}
+
+// Multi-Source External Activity Deduplication Protocol
+const SOURCE_PRIORITY = { native_app_with_telemetry: 1, garmin_connect: 2, apple_healthkit: 3, google_health_connect: 4, strava_webhook: 5 };
+function deduplicateExternalActivity(existingSessions, incoming) {
+  const incStart = new Date(incoming.started_at).getTime();
+  const incDur = Number(incoming.duration_seconds) || 0;
+  const incPrio = SOURCE_PRIORITY[incoming.source] || 99;
+  const match = (existingSessions || []).find(s => {
+    const sStart = new Date(s.started_at).getTime();
+    const sDur = Number(s.duration_seconds) || 0;
+    const withinStart = Math.abs(sStart - incStart) <= 90000;
+    const withinDur = Math.abs(sDur - incDur) <= Math.max(30, incDur * 0.05);
+    const sameType = (s.activity_family || s.activity_type) === (incoming.activity_family || incoming.activity_type);
+    return withinStart && withinDur && sameType;
+  });
+  if (!match) return { action: 'INSERT', session: incoming };
+  const exPrio = SOURCE_PRIORITY[match.source] || 99;
+  if (exPrio <= incPrio) {
+    match.linked_external_sources = Array.from(new Set([...(match.linked_external_sources || []), incoming.external_activity_id || incoming.source]));
+    if (!match.avg_hr && incoming.avg_hr) match.avg_hr = incoming.avg_hr;
+    if (!match.power_watts && incoming.power_watts) match.power_watts = incoming.power_watts;
+    return { action: 'ENRICH_EXISTING', session: match };
+  }
+  return { action: 'UPGRADE_SOURCE', session: Object.assign({}, match, incoming) };
+}
+
+// WakeLock Manager + BLE Live State
+window._atlasWakeLock = window._atlasWakeLock || null;
+window._bleLive = { connected: false, hrBpm: null, rrBuffer: [], rmssd: null };
+async function toggleScreenWakeLock() {
+  if (window._atlasWakeLock) {
+    try { await window._atlasWakeLock.release(); } catch (e) {}
+    window._atlasWakeLock = null;
+    toast('Pantalla activa desactivada');
+    render();
+    return;
+  }
+  if (!('wakeLock' in navigator)) {
+    toast('Tu navegador no soporta WakeLock; activá bloqueo en 5 min en Ajustes');
+    return;
+  }
+  try {
+    window._atlasWakeLock = await navigator.wakeLock.request('screen');
+    window._atlasWakeLock.addEventListener('release', () => { window._atlasWakeLock = null; });
+    toast('🔒 Pantalla activa ON (no se bloquea entrenando)');
+    render();
+  } catch (e) { toast('No se pudo activar WakeLock'); }
+}
+
+async function connectBleHeartRate() {
+  if (!navigator.bluetooth) {
+    toast('Safari iOS no habilita Web Bluetooth directo; usá Apple Salud o Bluefy');
+    return;
+  }
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [0x180D] }] });
+    const server = await dev.gatt.connect();
+    const svc = await server.getPrimaryService(0x180D);
+    const ch = await svc.getCharacteristic(0x2A37);
+    await ch.startNotifications();
+    window._bleLive.connected = true;
+    ch.addEventListener('characteristicvaluechanged', (ev) => {
+      const parsed = parseBleHeartRate2A37(ev.target.value);
+      window._bleLive.hrBpm = parsed.hrBpm;
+      if (parsed.rrIntervalsMs.length) {
+        window._bleLive.rrBuffer = [...window._bleLive.rrBuffer, ...parsed.rrIntervalsMs].slice(-30);
+        window._bleLive.rmssd = computeRMSSD(window._bleLive.rrBuffer);
+      }
+      const badge = document.getElementById('bleLiveBadge');
+      if (badge) badge.textContent = `❤️ ${parsed.hrBpm} bpm${window._bleLive.rmssd ? ' · HRV ' + window._bleLive.rmssd + ' ms' : ''}`;
+    });
+    toast('❤️ Sensor cardíaco BLE conectado');
+    render();
+  } catch (e) { toast('Conexión BLE cancelada'); }
+}
+
+// Workout State Machine transition helper
+function transitionWorkoutFsm(nextStatus) {
+  if (!state.workoutFsm) state.workoutFsm = { status: 'IDLE', startedAt: null, pausedSec: 0, sessionRpe: 8.0 };
+  const fsm = state.workoutFsm;
+  const now = Date.now();
+  if (nextStatus === 'WARMUP' || (nextStatus === 'ACTIVE_SET' && !fsm.startedAt)) {
+    fsm.startedAt = fsm.startedAt || now;
+  }
+  fsm.status = nextStatus;
+  if (nextStatus === 'DONE') {
+    const durMin = fsm.startedAt ? Math.max(15, Math.round((now - fsm.startedAt) / 60000)) : 50;
+    const rpe = Number(fsm.sessionRpe) || 8.0;
+    const load = +(durMin * rpe).toFixed(1);
+    if (!Array.isArray(state.sessionLoads)) state.sessionLoads = [];
+    state.sessionLoads.push({ ts: now, iso: state.selectedDate || getRealTodayISO(), dayId: state.activeDay, durMin, rpe, load });
+    enqueueOutbox('workout_session', 'UPSERT', { status: 'completed', dayId: state.activeDay, active_duration_seconds: durMin * 60, session_rpe: rpe, acute_training_load: load });
+    fsm.startedAt = null;
+    toast(`🏁 Sesión cerrada · Carga Foster sRPE: ${load}`);
+  }
+  saveState();
+}
+
 // 7. VIEW RENDERERS
 // =========================================================================
 function updateHeader() {
   const m = getWeekMeta(state.currentWeek);
-  const info = getDateInfo(state.selectedDate);
+  const info = getSafeDateInfo(state.selectedDate);
   document.getElementById('headerPhaseBadge').textContent = `Sem ${state.currentWeek}/26 · ${m.block}`;
-  document.getElementById('brandSubDate').textContent = info
-    ? `${fmtDateFull(state.selectedDate)} · ${info.sched.label} · Gym 24 hs`
-    : 'Inicio: Lun 21/12/2026 · 26 semanas';
+  const liveClock = nowHHMM();
+  document.getElementById('brandSubDate').textContent = `${fmtDateFull(info.iso)} · ${liveClock} hs · ${info.sched.label}`;
   document.querySelectorAll('.nav-btn, .bnav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === state.tab);
   });
@@ -3642,45 +4196,295 @@ function calcSleepHours(bedHHMM, wakeHHMM) {
   return +(diffMin / 60).toFixed(2);
 }
 
+function hhmmToMin(hhmm, fallbackMin = 450) {
+  if (!hhmm || typeof hhmm !== 'string') return fallbackMin;
+  const [h, m] = hhmm.split(':').map(Number);
+  if (isNaN(h) || isNaN(m)) return fallbackMin;
+  return h * 60 + m;
+}
+function minToHHMM(totalMin) {
+  const mod = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(mod / 60)).padStart(2, '0')}:${String(mod % 60).padStart(2, '0')}`;
+}
 function addMinutesHHMM(hhmm, deltaMin) {
-  const [h, m] = String(hhmm || '07:30').split(':').map(Number);
-  if (isNaN(h) || isNaN(m)) return hhmm || '07:30';
-  const total = ((h * 60 + m + Math.round(deltaMin)) % 1440 + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  return minToHHMM(hhmmToMin(hhmm, 450) + Math.round(deltaMin));
 }
 
 function computeChoreoSchedule(wakeHHMM) {
   const base = wakeHHMM || '07:30';
-  const [wh, wm] = base.split(':').map(Number);
-  const wakeMin = (isNaN(wh) ? 7 : wh) * 60 + (isNaN(wm) ? 30 : wm);
-  // Compresión fisiológica adaptativa: si te despertás tarde (>=10:00), compacta la vigilia de 15.5h hacia 13h para no empujar la cena/sueño a las 4 AM
-  const lateFactor = Math.max(0, Math.min(1, (wakeMin - 540) / 180)); // 0 a <=09:00, 1 a >=12:00
-  const scale = 1 - lateFactor * 0.16; // 1.00 -> 0.84
-  const at = (minOffset) => addMinutesHHMM(base, minOffset * scale);
+  const wakeMin = hhmmToMin(base, 450);
+  // Compresión fisiológica adaptativa: si te despertás tarde (>=10:00), compacta la vigilia de 15.5h hacia 13h
+  const lateFactor = Math.max(0, Math.min(1, (wakeMin - 540) / 180));
+  const scale = 1 - lateFactor * 0.16;
+  const m = (minOffset) => Math.round(wakeMin + minOffset * scale);
   return {
-    wake: base,
-    checkin: addMinutesHHMM(base, 15),
-    w1: addMinutesHHMM(base, 20),
-    desayuno: addMinutesHHMM(base, 45),
-    w2: at(165),     // +2h45m (o ~+2h20m si despertás tarde)
-    almuerzo: at(270), // +4h30m (o ~+3h45m)
-    w3: at(420),     // +7h00m (pre-entreno)
-    workout: at(465), // +7h45m (2h-3h post almuerzo)
-    w4: at(540),     // +9h00m (post-entreno)
-    ena: at(545),    // +9h05m (inmediato post-entreno)
-    merienda: at(600), // +10h00m
-    w5: at(705),     // +11h45m
-    cena: at(795),   // +13h15m
-    w6: at(840),     // +14h00m
-    holo: at(885),   // +14h45m (45m pre-dormir)
-    bed: at(930)     // +15h30m (o ~+13h00m si despertás a las 12:00 -> 01:00)
+    wake: base, wakeMin,
+    checkin: minToHHMM(wakeMin + 15), checkinMin: wakeMin + 15,
+    w1: minToHHMM(wakeMin + 20), w1Min: wakeMin + 20,
+    desayuno: minToHHMM(wakeMin + 45), desayunoMin: wakeMin + 45,
+    w2: minToHHMM(m(165)), w2Min: m(165),
+    almuerzo: minToHHMM(m(270)), almuerzoMin: m(270),
+    w3: minToHHMM(m(420)), w3Min: m(420),
+    workout: minToHHMM(m(465)), workoutMin: m(465),
+    w4: minToHHMM(m(540)), w4Min: m(540),
+    ena: minToHHMM(m(545)), enaMin: m(545),
+    merienda: minToHHMM(m(600)), meriendaMin: m(600),
+    w5: minToHHMM(m(705)), w5Min: m(705),
+    cena: minToHHMM(m(795)), cenaMin: m(795),
+    w6: minToHHMM(m(840)), w6Min: m(840),
+    holo: minToHHMM(m(885)), holoMin: m(885),
+    bed: minToHHMM(m(930)), bedMin: m(930)
   };
+}
+
+function applyLiveScheduleAndOrder(tasks, opts) {
+  const { isToday, nowMin, wakeDone, completedAnchors } = opts;
+  const mealGap = nowMin >= 960 ? 120 : 150; // Si ya pasaron las 16:00, compacta entre comidas a 2h para no mandar la cena a las 2 AM
+  let lastMealMin = completedAnchors.lastMealMin || -1;
+  let lastWaterMin = completedAnchors.lastWaterMin || -1;
+  let workoutEndMin = completedAnchors.workoutEndMin || -1;
+  let enaDoneMin = completedAnchors.enaMin || -1;
+  let cenaMinResolved = completedAnchors.cenaMin || -1;
+  let holoMinResolved = completedAnchors.holoMin || -1;
+  let cursorMin = isToday ? nowMin : 0;
+
+  const enriched = tasks.map((t, idx) => {
+    const baseMin = typeof t.baseMin === 'number' ? t.baseMin : hhmmToMin(t.time, 450);
+    if (t.done || !isToday) {
+      return Object.assign({}, t, { origIdx: idx, baseMin, liveMin: baseMin, liveTime: minToHHMM(baseMin), shifted: false, isNow: false });
+    }
+    // Tareas de arranque (Me levanté / Check-in): si ya pasó su hora, quedan AHORA sin empujar artificialmente toda la cascada
+    if (t.id === 'wake_up' || t.id === 'checkin') {
+      const liveMin = Math.max(baseMin, nowMin);
+      const isNow = baseMin <= nowMin + 5;
+      return Object.assign({}, t, { origIdx: idx, baseMin, liveMin, liveTime: minToHHMM(liveMin), shifted: liveMin > baseMin + 2, isNow });
+    }
+
+    let minAllowed = Math.max(baseMin, nowMin);
+    if (t.kind === 'water') {
+      if (lastWaterMin >= 0) minAllowed = Math.max(minAllowed, lastWaterMin + 45);
+      else minAllowed = Math.max(minAllowed, cursorMin);
+      if (t.id === 'w4' && workoutEndMin >= 0) minAllowed = Math.max(minAllowed, workoutEndMin - 5);
+      if (t.id === 'w6' && cenaMinResolved >= 0) minAllowed = Math.max(minAllowed, cenaMinResolved + 15);
+      lastWaterMin = minAllowed;
+    } else if (t.kind === 'meal') {
+      if (lastMealMin >= 0) minAllowed = Math.max(minAllowed, lastMealMin + mealGap);
+      if (t.id === 'm_mer' && enaDoneMin >= 0) minAllowed = Math.max(minAllowed, enaDoneMin + 30);
+      minAllowed = Math.max(minAllowed, cursorMin);
+      lastMealMin = minAllowed;
+      if (t.id === 'm_cen') cenaMinResolved = minAllowed;
+      cursorMin = Math.max(cursorMin, minAllowed + 15);
+    } else if (t.kind === 'workout') {
+      if (lastMealMin >= 0) minAllowed = Math.max(minAllowed, lastMealMin + 90);
+      minAllowed = Math.max(minAllowed, cursorMin);
+      workoutEndMin = minAllowed + 65;
+      cursorMin = Math.max(cursorMin, minAllowed + 5);
+    } else if (t.id === 'sup_ena') {
+      if (workoutEndMin >= 0) minAllowed = Math.max(minAllowed, workoutEndMin);
+      minAllowed = Math.max(minAllowed, cursorMin);
+      enaDoneMin = minAllowed;
+      cursorMin = Math.max(cursorMin, minAllowed + 5);
+    } else if (t.id === 'sup_holo') {
+      if (cenaMinResolved >= 0) minAllowed = Math.max(minAllowed, cenaMinResolved + 45);
+      minAllowed = Math.max(minAllowed, cursorMin);
+      holoMinResolved = minAllowed;
+      cursorMin = Math.max(cursorMin, minAllowed + 5);
+    } else if (t.id === 'bed_time') {
+      if (holoMinResolved >= 0) minAllowed = Math.max(minAllowed, holoMinResolved + 30);
+      minAllowed = Math.max(minAllowed, cursorMin);
+    }
+
+    const shifted = minAllowed > baseMin + 2;
+    const isNow = minAllowed <= nowMin + 5;
+    return Object.assign({}, t, {
+      origIdx: idx,
+      baseMin,
+      liveMin: minAllowed,
+      liveTime: minToHHMM(minAllowed),
+      origTime: minToHHMM(baseMin),
+      shifted,
+      isNow
+    });
+  });
+
+  return enriched;
+}
+
+function computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin, isViewingToday }) {
+  const totalTasks = liveTasks.length || 1;
+  const doneCount = liveTasks.filter(t => t.done).length;
+  const expectedByNow = isViewingToday
+    ? liveTasks.filter(t => t.baseMin <= nowMin).length
+    : totalTasks;
+  const shiftedCount = liveTasks.filter(t => !t.done && t.shifted).length;
+  const pacePct = expectedByNow > 0 ? Math.min(100, Math.round((doneCount / expectedByNow) * 100)) : 100;
+
+  // Proteína esperada a esta hora según bloques de comida/ENA ya vencidos
+  const protWeights = { m_des: 0.22, m_alm: 0.28, sup_ena: 0.17, m_mer: 0.13, m_cen: 0.20 };
+  let expectedProtFrac = 0;
+  liveTasks.forEach(t => {
+    if (protWeights[t.id] && (!isViewingToday || t.baseMin <= nowMin)) expectedProtFrac += protWeights[t.id];
+  });
+  const expectedP = Math.round(nt.p * Math.min(1, expectedProtFrac));
+  const realP = Math.round(adj.intake.p || 0);
+  const diffP = realP - expectedP;
+
+  // Hidratación esperada a esta hora (0.5 L por dosis vencida)
+  const expectedWaterDoses = liveTasks.filter(t => t.kind === 'water' && (!isViewingToday || t.baseMin <= nowMin)).length;
+  const expectedWaterL = +(expectedWaterDoses * 0.5).toFixed(1);
+  const diffWaterL = +(waterL - expectedWaterL).toFixed(1);
+
+  // Sueño real vs meta 7.5 h
+  const sleepH = slToday.hours ? Number(slToday.hours) : (state.readinessSavedByDate && state.readinessSavedByDate[iso] ? Number(state.readinessSavedByDate[iso].sleep) : null);
+  const sleepGoal = 7.5;
+  const diffSleep = sleepH !== null ? +(sleepH - sleepGoal).toFixed(1) : null;
+
+  // Detectores NAMI (diagnósticos accionables)
+  const detectors = [];
+  if (isViewingToday && diffP <= -20) {
+    const falta = Math.abs(diffP);
+    detectors.push({
+      level: falta >= 40 ? 'warn' : 'info',
+      tag: 'Proteína atrasada',
+      msg: `A esta hora deberías llevar ~${expectedP} g P y vas ${realP} g (${diffP} g). Empatalo metiendo carne/pollo/huevos fuertes en la próxima comida + 1 scoop de ENA.`
+    });
+  }
+  if (isViewingToday && diffWaterL <= -0.5) {
+    const vasos = Math.ceil(Math.abs(diffWaterL) / 0.25);
+    detectors.push({
+      level: diffWaterL <= -1.0 ? 'warn' : 'info',
+      tag: 'Hidratación baja',
+      msg: `Deberías llevar ${expectedWaterL.toFixed(1)} L y vas ${waterL.toFixed(1)} L (${diffWaterL.toFixed(1)} L). Tomá ${vasos} vasos repartidos antes del próximo bloque.`
+    });
+  }
+  if (isViewingToday && shiftedCount >= 3) {
+    detectors.push({
+      level: 'warn',
+      tag: 'Rutina corrida',
+      msg: `${shiftedCount} tareas se corrieron por horario. Ya reordené el resto del día para que no patees la cena ni el sueño — atacá primero el bloque en amarillo (AHORA).`
+    });
+  }
+  if (sleepH !== null && sleepH < 6.5) {
+    detectors.push({
+      level: 'warn',
+      tag: 'Deuda de sueño',
+      msg: `Dormiste ${sleepH} h (meta ${sleepGoal} h). Hoy priorizá técnica limpia sin buscar PRs límite y clavá el Holo Magnesio 45 min antes de acostarte.`
+    });
+  }
+  if (!detectors.length) {
+    detectors.push({
+      level: 'ok',
+      tag: 'En ritmo óptimo',
+      msg: isViewingToday
+        ? `Venís prolijo con el reloj: ${doneCount}/${expectedByNow || 1} bloques al día, ${realP} g P y ${waterL.toFixed(1)} L de agua. Seguí así.`
+        : `Resumen del día: ${doneCount}/${totalTasks} bloques, ${realP}/${nt.p} g P y ${waterL.toFixed(1)} L de agua.`
+    });
+  }
+  return { doneCount, expectedByNow, totalTasks, shiftedCount, pacePct, expectedP, realP, diffP, expectedWaterL, waterL, diffWaterL, sleepH, sleepGoal, diffSleep, detectors };
+}
+
+function playAlertChime() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!_timerAudioCtx) _timerAudioCtx = new AC();
+    if (_timerAudioCtx.state === 'suspended') _timerAudioCtx.resume();
+    const t0 = _timerAudioCtx.currentTime;
+    [660, 880].forEach((freq, i) => {
+      const osc = _timerAudioCtx.createOscillator();
+      const gain = _timerAudioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0 + i * 0.16);
+      gain.gain.setValueAtTime(0.001, t0 + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.14, t0 + i * 0.16 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.16 + 0.14);
+      osc.connect(gain); gain.connect(_timerAudioCtx.destination);
+      osc.start(t0 + i * 0.16); osc.stop(t0 + i * 0.16 + 0.15);
+    });
+  } catch (e) {}
+}
+
+function buildTodayAlertsICS(iso, pendingTasks) {
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtICS = (dateIso, totalMin) => {
+    const dayShift = Math.floor(totalMin / 1440);
+    const modMin = ((totalMin % 1440) + 1440) % 1440;
+    const targetIso = dayShift > 0 ? addDays(dateIso, dayShift) : dateIso;
+    const [y, m, d] = targetIso.split('-');
+    return `${y}${m}${d}T${pad(Math.floor(modMin / 60))}${pad(modMin % 60)}00`;
+  };
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Atlas Bio3D Pro//Alertas Rutina//ES',
+    'CALSCALE:GREGORIAN',
+    'X-WR-CALNAME:Atlas Bio3D Hoy'
+  ];
+  pendingTasks.forEach(t => {
+    const startMin = typeof t.liveMin === 'number' ? t.liveMin : hhmmToMin(t.liveTime || t.time, 480);
+    const dur = t.kind === 'workout' ? 60 : (t.kind === 'meal' ? 25 : 10);
+    const uid = `atlas-${iso}-${t.id}@atlasbio3d`;
+    const summary = String(t.title || 'Tarea Atlas').replace(/[,;\n]/g, ' ');
+    const desc = String(t.sub || '').replace(/[,;\n]/g, ' ');
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      `DTSTART:${fmtICS(iso, startMin)}`,
+      `DTEND:${fmtICS(iso, startMin + dur)}`,
+      `SUMMARY:Atlas · ${summary}`,
+      `DESCRIPTION:${desc}`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:En 5 min: ${summary}`,
+      'TRIGGER:-PT5M',
+      'END:VALARM',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:AHORA: ${summary}`,
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT'
+    );
+  });
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+
+function checkAndFireTaskAlerts() {
+  if (!state.alertsEnabled) return;
+  const iso = getRealTodayISO();
+  if (state.selectedDate !== iso) return;
+  const pending = window._lastPendingLiveTasks || [];
+  if (!pending.length) return;
+  const nowDt = new Date();
+  const nowMin = nowDt.getHours() * 60 + nowDt.getMinutes();
+  if (!state.notifiedKeys) state.notifiedKeys = {};
+  const due = pending.find(t => !t.done && typeof t.liveMin === 'number' && t.liveMin <= nowMin + 2 && !state.notifiedKeys[`${iso}_${t.id}`]);
+  if (!due) return;
+  const key = `${iso}_${due.id}`;
+  state.notifiedKeys[key] = true;
+  saveState();
+  playAlertChime();
+  toast(`🔔 AHORA (${due.liveTime}): ${due.title}`);
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    try {
+      new Notification(`Atlas Bio3D · ${due.liveTime} hs`, {
+        body: `${due.title} — ${due.sub}`,
+        tag: key
+      });
+    } catch (e) {}
+  }
 }
 
 function renderHoy() {
   const meta = getWeekMeta(state.currentWeek);
-  const info = getDateInfo(state.selectedDate) || getDateInfo(getPlanStart());
+  const info = getSafeDateInfo(state.selectedDate);
   const iso = info.iso;
+  const realTodayIso = getRealTodayISO();
+  const isViewingToday = (iso === realTodayIso);
+  const nowDt = new Date();
+  const nowMin = nowDt.getHours() * 60 + nowDt.getMinutes();
+  const liveClockStr = nowHHMM();
   const seq = getStrictWeekProgress(state.currentWeek);
   const todayIsSun = isSundayToday();
   const activeSchedId = todayIsSun ? 'rest' : seq.nextDayId;
@@ -3720,85 +4524,110 @@ function renderHoy() {
   // Coreografía diaria recalculada dinámicamente desde tu hora real de despertar
   const choreoTasks = [
     {
-      id: 'wake_up', time: sch.wake, title: 'Me levanté (fin de sueño)',
+      id: 'wake_up', time: sch.wake, baseMin: sch.wakeMin, title: 'Me levanté (fin de sueño)',
       sub: wakeDone ? `Arriba ${slToday.wakeTime} hs${slToday.hours ? ' · ' + slToday.hours + ' h dormidas' : ''}` : (lastBed ? `Dormiste desde ${lastBed} hs · 1 toque recalcula todo el día` : '1 toque registra hora real y ajusta todos los horarios'),
       done: wakeDone, actionLabel: '☀️ Arriba', kind: 'wake'
     },
     {
-      id: 'checkin', time: sch.checkin, title: 'Check-in matutino',
+      id: 'checkin', time: sch.checkin, baseMin: sch.checkinMin, title: 'Check-in matutino',
       sub: checkinRec ? `${checkinRec.weight} kg · ${checkinRec.sleep} h · ${checkinRec.time} hs` : 'Peso en ayunas y sueño',
       done: !!checkinRec, actionLabel: 'Cargar →', kind: 'checkin'
     },
     {
-      id: 'w1', time: sch.w1, title: 'Agua · Dosis 1 (0,5 L)',
+      id: 'w1', time: sch.w1, baseMin: sch.w1Min, title: 'Agua · Dosis 1 (0,5 L)',
       sub: 'Al despertar (meta 0,5 L)', done: waterL >= 0.5, actionLabel: '+0.5 L', kind: 'water', targetL: 0.5
     },
     {
-      id: 'm_des', time: sch.desayuno, title: 'Desayuno',
+      id: 'm_des', time: sch.desayuno, baseMin: sch.desayunoMin, title: 'Desayuno',
       sub: slotInfo('Desayuno') ? `${slotInfo('Desayuno').kcal} kcal · ${slotInfo('Desayuno').p}g P · ${slotInfo('Desayuno').time} hs` : 'Registrar desayuno',
       done: !!slotInfo('Desayuno'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Desayuno'
     },
     {
-      id: 'w2', time: sch.w2, title: 'Agua · Dosis 2 (1,0 L)',
+      id: 'w2', time: sch.w2, baseMin: sch.w2Min, title: 'Agua · Dosis 2 (1,0 L)',
       sub: 'Media mañana (acum. 1,0 L)', done: waterL >= 1.0, actionLabel: '+0.5 L', kind: 'water', targetL: 1.0
     },
     {
-      id: 'm_alm', time: sch.almuerzo, title: 'Almuerzo',
+      id: 'm_alm', time: sch.almuerzo, baseMin: sch.almuerzoMin, title: 'Almuerzo',
       sub: slotInfo('Almuerzo') ? `${slotInfo('Almuerzo').kcal} kcal · ${slotInfo('Almuerzo').p}g P · ${slotInfo('Almuerzo').time} hs` : 'Registrar almuerzo',
       done: !!slotInfo('Almuerzo'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Almuerzo'
     },
     {
-      id: 'w3', time: sch.w3, title: 'Agua · Dosis 3 (1,5 L)',
+      id: 'w3', time: sch.w3, baseMin: sch.w3Min, title: 'Agua · Dosis 3 (1,5 L)',
       sub: 'Pre-entreno (acum. 1,5 L)', done: waterL >= 1.5, actionLabel: '+0.5 L', kind: 'water', targetL: 1.5
     },
     {
-      id: 'workout', time: sch.workout,
+      id: 'workout', time: sch.workout, baseMin: sch.workoutMin,
       title: activeSched.id !== 'rest' ? `Entreno · Día ${seq.nextOrderNum} (${activeSched.label})` : 'Descanso semanal',
       sub: activeSched.id !== 'rest' ? (workoutPct > 0 ? `Avance ${workoutPct}% · ${meta.rir}` : `${activeSched.desc}`) : 'Recuperación',
       done: workoutDone, actionLabel: 'Entrenar →', kind: 'workout', seqDay: activeSched.id
     },
     {
-      id: 'w4', time: sch.w4, title: 'Agua · Dosis 4 (2,0 L)',
+      id: 'w4', time: sch.w4, baseMin: sch.w4Min, title: 'Agua · Dosis 4 (2,0 L)',
       sub: 'Post-entreno (acum. 2,0 L)', done: waterL >= 2.0, actionLabel: '+0.5 L', kind: 'water', targetL: 2.0
     },
     {
-      id: 'sup_ena', time: sch.ena, title: 'ENA Truemade Whey (1 scoop)',
+      id: 'sup_ena', time: sch.ena, baseMin: sch.enaMin, title: 'ENA Truemade Whey (1 scoop)',
       sub: enaDone ? `Confirmado ${getEventTime(iso,'m2')||''} hs · 25g P` : `Post-entreno · stock: ${state.supplements.wheyScoops} scoops`,
       done: enaDone, actionLabel: '✓ Tomado', kind: 'sup', supKey: 'ena'
     },
     {
-      id: 'm_mer', time: sch.merienda, title: 'Merienda',
+      id: 'm_mer', time: sch.merienda, baseMin: sch.meriendaMin, title: 'Merienda',
       sub: slotInfo('Merienda') ? `${slotInfo('Merienda').kcal} kcal · ${slotInfo('Merienda').p}g P · ${slotInfo('Merienda').time} hs` : 'Registrar merienda',
       done: !!slotInfo('Merienda'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Merienda'
     },
     {
-      id: 'w5', time: sch.w5, title: 'Agua · Dosis 5 (2,5 L)',
+      id: 'w5', time: sch.w5, baseMin: sch.w5Min, title: 'Agua · Dosis 5 (2,5 L)',
       sub: 'Tarde/noche (acum. 2,5 L)', done: waterL >= 2.5, actionLabel: '+0.5 L', kind: 'water', targetL: 2.5
     },
     {
-      id: 'm_cen', time: sch.cena, title: 'Cena',
+      id: 'm_cen', time: sch.cena, baseMin: sch.cenaMin, title: 'Cena',
       sub: slotInfo('Cena') ? `${slotInfo('Cena').kcal} kcal · ${slotInfo('Cena').p}g P · ${slotInfo('Cena').time} hs` : 'Registrar cena',
       done: !!slotInfo('Cena'), actionLabel: 'Cargar →', kind: 'meal', slot: 'Cena'
     },
     {
-      id: 'w6', time: sch.w6, title: 'Agua · Dosis 6 (3,0 L)',
+      id: 'w6', time: sch.w6, baseMin: sch.w6Min, title: 'Agua · Dosis 6 (3,0 L)',
       sub: 'Cierre hidratación (3,0 L)', done: waterL >= 3.0, actionLabel: '+0.5 L', kind: 'water', targetL: 3.0
     },
     {
-      id: 'sup_holo', time: sch.holo, title: 'Holo Magnesio Total 5 (1 dosis)',
+      id: 'sup_holo', time: sch.holo, baseMin: sch.holoMin, title: 'Holo Magnesio Total 5 (1 dosis)',
       sub: holoDone ? `Confirmado ${getEventTime(iso,'m6')||''} hs` : `Pre-dormir · stock: ${state.supplements.magServings} dosis`,
       done: holoDone, actionLabel: '✓ Tomado', kind: 'sup', supKey: 'holo'
     },
     {
-      id: 'bed_time', time: sch.bed, title: 'Me voy a dormir (inicio de sueño)',
+      id: 'bed_time', time: sch.bed, baseMin: sch.bedMin, title: 'Me voy a dormir (inicio de sueño)',
       sub: bedDone ? `Acostado ${slToday.bedTime} hs` : '1 toque registra hora exacta al acostarte',
       done: bedDone, actionLabel: '🌙 Dormir', kind: 'bed'
     }
   ];
 
-  const pendingTasks = choreoTasks.filter(t => !t.done);
-  const doneTasksList = choreoTasks.filter(t => t.done);
-  const dayPct = Math.round((doneTasksList.length / choreoTasks.length) * 100);
+  const mealTimesDone = ['Desayuno','Almuerzo','Merienda','Cena']
+    .map(s => slotInfo(s))
+    .filter(x => x && x.time)
+    .map(x => hhmmToMin(x.time, -1))
+    .filter(v => v >= 0);
+  const cenaDoneObj = slotInfo('Cena');
+  const completedAnchors = {
+    lastMealMin: mealTimesDone.length ? Math.max(...mealTimesDone) : -1,
+    lastWaterMin: -1,
+    workoutEndMin: workoutDone ? hhmmToMin(getEventTime(iso, 'workout') || liveClockStr, -1) : -1,
+    enaMin: enaDone ? hhmmToMin(getEventTime(iso, 'm2') || liveClockStr, -1) : -1,
+    cenaMin: (cenaDoneObj && cenaDoneObj.time) ? hhmmToMin(cenaDoneObj.time, -1) : -1,
+    holoMin: holoDone ? hhmmToMin(getEventTime(iso, 'm6') || liveClockStr, -1) : -1
+  };
+  const liveTasks = applyLiveScheduleAndOrder(choreoTasks, {
+    isToday: isViewingToday,
+    nowMin,
+    wakeDone,
+    completedAnchors
+  });
+  const pendingTasks = liveTasks
+    .filter(t => !t.done)
+    .sort((a, b) => (a.liveMin - b.liveMin) || (a.origIdx - b.origIdx));
+  const doneTasksList = liveTasks.filter(t => t.done);
+  const dayPct = Math.round((doneTasksList.length / liveTasks.length) * 100);
+  window._lastPendingLiveTasks = pendingTasks;
+  window._lastLiveIso = iso;
+  const pvr = computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin, isViewingToday });
 
   return `
     <!-- Cabecera compacta de la jornada -->
@@ -3806,10 +4635,12 @@ function renderHoy() {
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
         <div>
           <div class="small" style="color:#5EEAD4;font-weight:700;text-transform:uppercase;">
-            ${fmtDateFull(iso)} · Semana ${state.currentWeek}/26 · ${seq.count}/5 entrenos
+            ${fmtDateFull(iso)} · ${liveClockStr} hs · Semana ${state.currentWeek}/26 · ${seq.count}/5 entrenos
           </div>
           <h2 style="margin:2px 0 0;font-size:17px;">${pendingTasks.length ? `Pendiente hoy (${pendingTasks.length})` : '🏆 ¡Día 100% cumplido!'}</h2>
-          ${wakeDone ? `<div class="small" style="color:#8B9BB4;margin-top:2px;">Horarios recalculados desde tu despertar (${slToday.wakeTime} hs)</div>` : ''}
+          <div class="small" style="color:#8B9BB4;margin-top:2px;">
+            ${isViewingToday ? `Sincro en vivo (${liveClockStr} hs)${wakeDone ? ` · Despertar ${slToday.wakeTime} hs` : ''} · Se reordena sola` : `Viendo otra fecha · <button type="button" id="snapTodayBtn" class="btn xs" style="margin-left:4px;padding:2px 8px;">↩ Volver a hoy</button>`}
+          </div>
         </div>
         <span class="num" style="font-size:14px;font-weight:800;color:${dayPct===100?'#4ADE80':'#5EEAD4'};">${dayPct}%</span>
       </div>
@@ -3822,9 +4653,21 @@ function renderHoy() {
           ${!state.planStartLocked ? `<button class="btn xs" id="startTodayBtn" type="button">Fijar Sem 1 hoy</button>` : ''}
           ${activeSched.id !== 'rest' && !workoutDone ? `<button class="btn xs" id="markSeqDoneBtn" data-markseq="${activeSched.id}" type="button" title="Si ya completaste este día antes, pasá al siguiente">Ya hice D${seq.nextOrderNum} ✓</button>` : ''}
           ${canAdvanceWeekOnSunday() ? `<button class="btn xs primary" id="advanceSundayWeekBtn" type="button">✓ Habilitar Sem ${state.currentWeek + 1}</button>` : ''}
+          <button class="btn xs ${state.alertsEnabled ? 'primary' : ''}" id="toggleAlertsBtn" type="button">${state.alertsEnabled ? '🔔 Alertas ON' : '🔕 Alertas'}</button>
+          ${pendingTasks.length ? `<button class="btn xs" id="exportIcsAlertsBtn" type="button" title="Agrega los horarios de hoy al Calendario del iPhone con alarmas nativas">📅 Alertas iPhone</button>` : ''}
           ${workoutDone && !closedRec ? `<button class="btn xs primary" id="closeDayHoyBtn" type="button" style="background:#0033A0;color:#F5B700;border:1px solid #F5B700;">🏆 Cerrar día</button>` : ''}
         </div>
       </div>
+    </div>
+
+    <!-- CARGA RÁPIDA INTELIGENTE POR TEXTO O VOZ (distribuye en cada sección y fecha) -->
+    <div class="card" style="margin-bottom:12px;padding:10px 12px;border-color:rgba(20,184,166,.28);">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="btn xs" id="hoyVoiceBtn" title="Dictar por voz (distribuye solo en cada sección)" style="min-height:38px;min-width:38px;padding:0 10px;">🎙️</button>
+        <input type="text" id="hoySmartIn" placeholder="Escribí o dictá (ej: El martes hice torso A, comí 1/4 pollo 17hs...)" style="flex:1;min-width:0;min-height:38px;font-size:13px;">
+        <button type="button" class="btn xs primary" id="hoySmartSendBtn" style="min-height:38px;white-space:nowrap;">Cargar</button>
+      </div>
+      ${state.lastConsultReply ? `<div class="small" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#080E1B;border-left:2px solid #14B8A6;color:#CBD5E1;line-height:1.35;">${escHtml(state.lastConsultReply)}</div>` : ''}
     </div>
 
     <!-- LISTA COREOGRAFIADA PENDIENTE (al tildar y completar, desaparece de acá) -->
@@ -3845,7 +4688,8 @@ function renderHoy() {
                   <span class="todo-check">✓</span>
                   <div style="min-width:0;">
                     <div style="display:flex;align-items:center;gap:6px;">
-                      <span class="num small" style="color:#5EEAD4;font-weight:700;">${t.time}</span>
+                      <span class="num small" style="color:${t.isNow ? '#FBBF24' : '#5EEAD4'};font-weight:800;">${t.liveTime}</span>
+                      ${t.isNow ? `<span style="font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;background:rgba(251,191,36,.16);color:#FBBF24;border:1px solid rgba(251,191,36,.4);">AHORA</span>` : (t.shifted ? `<span style="font-size:10px;color:#94A3B8;white-space:nowrap;">↳ ${t.origTime}</span>` : '')}
                       <span style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.title}</span>
                     </div>
                     <div class="small">${t.sub}</div>
@@ -3889,6 +4733,40 @@ function renderHoy() {
           </div>
         </details>
       ` : ''}
+    </div>
+
+    <!-- PLAN VS REALIDAD · DETECTORES NAMI -->
+    <div class="card" style="margin-bottom:12px;border-color:rgba(56,189,248,.28);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="font-size:13.5px;font-weight:800;color:#E2E8F0;">📡 Plan vs Realidad · Detectores NAMI</div>
+        <span class="num small" style="color:${pvr.pacePct>=80?'#4ADE80':(pvr.pacePct>=50?'#FBBF24':'#F87171')};font-weight:800;">Ritmo ${pvr.pacePct}%</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px;">
+        <div style="background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:7px 9px;">
+          <div class="small" style="color:#94A3B8;">Bloques a las ${liveClockStr}</div>
+          <div class="num" style="font-size:13px;font-weight:800;color:${pvr.doneCount>=pvr.expectedByNow?'#4ADE80':'#FBBF24'};">${pvr.doneCount} real <span style="color:#64748B;font-weight:600;">/ ${pvr.expectedByNow} plan</span></div>
+        </div>
+        <div style="background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:7px 9px;">
+          <div class="small" style="color:#94A3B8;">Proteína a esta hora</div>
+          <div class="num" style="font-size:13px;font-weight:800;color:${pvr.diffP>=-15?'#4ADE80':(pvr.diffP>=-35?'#FBBF24':'#F87171')};">${pvr.realP}g <span style="color:#64748B;font-weight:600;">/ ${pvr.expectedP}g (${pvr.diffP>=0?'+':''}${pvr.diffP}g)</span></div>
+        </div>
+        <div style="background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:7px 9px;">
+          <div class="small" style="color:#94A3B8;">Agua al ritmo</div>
+          <div class="num" style="font-size:13px;font-weight:800;color:${pvr.diffWaterL>=0?'#4ADE80':(pvr.diffWaterL>=-0.5?'#FBBF24':'#F87171')};">${pvr.waterL.toFixed(1)}L <span style="color:#64748B;font-weight:600;">/ ${pvr.expectedWaterL.toFixed(1)}L</span></div>
+        </div>
+        <div style="background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:7px 9px;">
+          <div class="small" style="color:#94A3B8;">Sueño vs meta</div>
+          <div class="num" style="font-size:13px;font-weight:800;color:${pvr.sleepH===null?'#94A3B8':(pvr.sleepH>=7?'#4ADE80':(pvr.sleepH>=6?'#FBBF24':'#F87171'))};">${pvr.sleepH!==null?`${pvr.sleepH}h`:'Sin cargar'} <span style="color:#64748B;font-weight:600;">/ ${pvr.sleepGoal}h</span></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        ${pvr.detectors.map(d => {
+          const borderCol = d.level === 'warn' ? '#F59E0B' : (d.level === 'ok' ? '#22C55E' : '#38BDF8');
+          return `<div style="padding:7px 10px;border-radius:9px;background:#080E1B;border-left:3px solid ${borderCol};font-size:12px;line-height:1.38;">
+            <strong style="color:${borderCol};">${d.tag}:</strong> <span style="color:#CBD5E1;">${d.msg}</span>
+          </div>`;
+        }).join('')}
+      </div>
     </div>
 
     <!-- EXTRAS FUERA DE RUTINA (separado y chico) -->
@@ -3972,10 +4850,51 @@ function renderEntreno() {
             ${state.activeRotations && state.activeRotations[ex.id] ? `<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="tag warn">Rotado → ${state.activeRotations[ex.id]}</span><button type="button" class="btn xs" id="restoreRotBtn">Restaurar</button></div>` : ''}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn sm ${window._atlasWakeLock ? 'primary' : ''}" id="toggleWakeLockBtn" title="Mantiene la pantalla prendida mientras entrenás">${window._atlasWakeLock ? '🔒 Pantalla ON' : '🔓 WakeLock'}</button>
+            <button type="button" class="btn sm ${window._bleLive && window._bleLive.connected ? 'primary' : ''}" id="connectBleBtn" title="Sensor de pulso BLE 0x180D / HRV"><span id="bleLiveBadge">${window._bleLive && window._bleLive.hrBpm ? `❤️ ${window._bleLive.hrBpm} bpm` : '❤️ BLE HR'}</span></button>
             <button type="button" class="btn sm ${state.gymCompactMode ? 'primary' : ''}" id="toggleGymCompact">${state.gymCompactMode ? 'Solo Gym ✓' : 'Solo Gym'}</button>
             <button type="button" class="btn sm ${state.speed === 0.5 ? 'active' : ''}" id="toggleSpeed" title="Velocidad del video">${state.speed}×</button>
           </div>
         </div>
+
+        <!-- Motor Progresión Doble (ACWR + e1RM PR + FSM + Sustituto Biomecánico) -->
+        ${(() => {
+          const acwrObj = computeACWR();
+          const isUpper = state.activeDay === 'upper_a' || state.activeDay === 'upper_b';
+          const soreness10 = Math.min(10, Math.round((Number(state.readiness.soreness || 2) / 5) * 10));
+          const dp = calculateNextSessionTargets({ lastSets: rows, repMin: ex.repMin, repMax: ex.repMax, targetRpe: 8.0, acwrScore: acwrObj.acwr, muscleSoreness10: soreness10, isUpperBody: isUpper });
+          const prRec = state.personalRecords && state.personalRecords[ex.id];
+          const fsm = state.workoutFsm || { status: 'IDLE', sessionRpe: 8.0 };
+          const curWeight = Math.max(0, ...rows.map(r => Number(r.w) || 0));
+          const selJoint = state._subPainJoint || '';
+          const subs = selJoint ? findBiomechanicalSubstitutes(ex.id, [selJoint], curWeight) : [];
+          return `
+            <div style="margin:8px 0;padding:9px 11px;border-radius:10px;background:#080E1B;border:1px solid rgba(20,184,166,.28);display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="small" style="color:#5EEAD4;font-weight:800;">⚡ Motor IA · ACWR ${acwrObj.acwr.toFixed(2)} (${acwrObj.status})</span>
+                <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+                  ${prRec && prRec.best1rm ? `<span class="tag done" style="font-size:10.5px;">🏆 PR e1RM ${prRec.best1rm} kg</span>` : ''}
+                  <span class="tag accent" style="font-size:10.5px;">FSM: ${fsm.status}</span>
+                  ${fsm.status !== 'DONE' ? `<button type="button" class="btn xs primary" id="finishFsmBtn" style="font-size:10.5px;">🏁 Cerrar sesión</button>` : ''}
+                </div>
+              </div>
+              <div class="small" style="color:#CBD5E1;line-height:1.35;"><strong>Doble Progresión:</strong> ${dp.rationale}</div>
+              <details class="drawer" ${selJoint ? 'open' : ''} style="border-top:1px solid rgba(51,65,85,.5);padding-top:5px;">
+                <summary class="small" style="color:#93C5FD;font-weight:700;">🔄 Sustituto biomecánico inteligente (con conversión de peso)</summary>
+                <div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                    ${['hombro','rodilla','lumbar','codo','muneca'].map(j => `<button type="button" class="btn xs ${selJoint===j?'primary':''}" data-painjoint="${j}" style="font-size:11px;">Sin dolor: ${j}</button>`).join('')}
+                  </div>
+                  ${subs.length ? subs.map(s => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:#0F172A;border:1px solid var(--border);font-size:11.8px;">
+                      <div><strong>${s.name}</strong> <span style="color:#5EEAD4;">(${Math.round(s.match_score*100)}% match${s.converted_weight_kg ? ' · ' + s.converted_weight_kg + ' kg' : ''})</span></div>
+                      <button type="button" class="btn xs primary" data-applysub="${escHtml(s.name)}">Usar</button>
+                    </div>
+                  `).join('') : (selJoint ? `<div class="small" style="color:#94A3B8;">Sin alternativas con match ≥50% para esa articulación.</div>` : `<div class="small" style="color:#94A3B8;">Elegí qué articulación querés cuidar y calculo el reemplazo + kilos exactos.</div>`)}
+                </div>
+              </details>
+            </div>`;
+        })()}
 
         <!-- Compact Rest Bar (hidden in Solo Gym) -->
         ${ex.restSec > 0 && !state.gymCompactMode ? `
@@ -5036,6 +5955,29 @@ function renderProgreso() {
       </svg>
     </div>
 
+    <div class="card" style="margin-bottom:12px;border-color:rgba(20,184,166,.3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <h2 style="margin:0;">Mapa Anatómico de Fatiga Muscular (τ 48h/72h)</h2>
+        <span class="tag accent">ACWR ${computeACWR().acwr.toFixed(2)}</span>
+      </div>
+      ${(() => {
+        const recMap = computeMuscleRecoveryState();
+        const topList = Object.values(recMap).sort((a, b) => b.fatigue - a.fatigue).slice(0, 6);
+        return `
+          ${renderMuscleHeatmapSVG(recMap)}
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;">
+            ${topList.map(m => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:8px;background:#080E1B;border-left:3px solid ${fatigueColor(m.fatigue)};font-size:11.5px;">
+                <span>${m.label}</span>
+                <span class="num" style="color:${fatigueColor(m.fatigue)};font-weight:700;">${m.fatigue}% · ${m.weeklySets}s</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="small" style="margin-top:6px;color:#94A3B8;">Verde &lt;25% listo · Turquesa 25–50% fresco · Ámbar 50–75% moderado · Rojo &gt;75% fatigado · Outbox HLC: ${(state.syncOutbox||[]).length} eventos</div>
+        `;
+      })()}
+    </div>
+
     <div class="card" style="margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
         <h2 style="margin:0;">Cintura (precisión fecha + hora)</h2>
@@ -5062,6 +6004,7 @@ function renderProgreso() {
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" class="btn sm primary" id="exportCsvBtn">📊 Exportar Excel / CSV</button>
             <button type="button" class="btn sm" id="exportBtn">Exportar .JSON</button>
+            <button type="button" class="btn sm" id="exportSyncBatchBtn">🔄 Sync Batch HLC</button>
             <button type="button" class="btn sm" id="exportIcsBtn">📅 Agenda (.ics)</button>
             <label class="btn sm" style="cursor:pointer;">
               Importar .JSON
@@ -5283,8 +6226,8 @@ function bindEvents() {
           }
           return;
         }
-        state.mediaInbox[iso].unshift({ id, time: hm, type: 'audio', mode: mode==='ask'?'Consulta':'Audio', summary: 'Nota de audio guardada', text: 'Conectá Gemini API en Progreso para transcripción y carga automática.' });
-        saveState(); toast('Audio guardado'); render();
+        state.mediaInbox[iso].unshift({ id, time: hm, type: 'audio', mode: 'Audio', summary: 'Nota de audio guardada (usá 🎙️ Dictar voz para carga automática sin IA)', text: 'Para que tu voz se reparta sola en Comidas/Sueño/Agua/Entreno sin servidor IA, tocá 🎙️ Dictar voz.' });
+        saveState(); toast('Audio guardado · Usá 🎙️ para carga automática'); render();
       };
       mr.start();
       arb.textContent = '⏹️ Detener audio';
@@ -5740,6 +6683,76 @@ function bindEvents() {
   });
   const stb = document.getElementById('startTodayBtn');
   if (stb) stb.addEventListener('click', () => setNewPlanStart(getRealTodayISO()));
+  const snapTodayBtn = document.getElementById('snapTodayBtn');
+  if (snapTodayBtn) snapTodayBtn.addEventListener('click', () => {
+    state._manualDatePicked = false;
+    syncRealDateAndRollover(true, true);
+    toast('Sincronizado con hoy (' + fmtDateFull(getRealTodayISO()) + ')');
+  });
+  const toggleAlertsBtn = document.getElementById('toggleAlertsBtn');
+  if (toggleAlertsBtn) toggleAlertsBtn.addEventListener('click', async () => {
+    if (state.alertsEnabled) {
+      state.alertsEnabled = false;
+      saveState(); render();
+      toast('Alertas desactivadas');
+      return;
+    }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      try { await Notification.requestPermission(); } catch (e) {}
+    }
+    state.alertsEnabled = true;
+    saveState(); playAlertChime(); render();
+    const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+    if (perm === 'granted') toast('🔔 Alertas activadas con notificaciones del sistema');
+    else toast('🔔 Alertas in-app activas (para iPhone bloqueado usá "📅 Alertas iPhone")');
+  });
+  const exportIcsBtn = document.getElementById('exportIcsAlertsBtn');
+  if (exportIcsBtn) exportIcsBtn.addEventListener('click', () => {
+    const pending = window._lastPendingLiveTasks || [];
+    const targetIso = window._lastLiveIso || getRealTodayISO();
+    if (!pending.length) return toast('No quedan tareas pendientes hoy');
+    const ics = buildTodayAlertsICS(targetIso, pending);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `atlas-alertas-${targetIso}.ics`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`📅 ${pending.length} alertas listas: tocalas para sumar al Calendario del iPhone`);
+  });
+  const hoySmartIn = document.getElementById('hoySmartIn');
+  const hoySmartSend = document.getElementById('hoySmartSendBtn');
+  const runHoySmart = () => {
+    const val = (hoySmartIn && hoySmartIn.value || '').trim();
+    if (!val) { toast('Escribí o dictá algo primero'); return; }
+    state.lastConsultReply = parseAndProcessInput(val, 'log');
+    if (hoySmartIn) hoySmartIn.value = '';
+    saveState(); toast('✓ Distribuido en tus secciones'); render();
+  };
+  if (hoySmartSend) hoySmartSend.addEventListener('click', runHoySmart);
+  if (hoySmartIn) hoySmartIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runHoySmart(); } });
+  const hoyVoiceBtn = document.getElementById('hoyVoiceBtn');
+  if (hoyVoiceBtn) hoyVoiceBtn.addEventListener('click', () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Usá el micrófono del teclado del iPhone en la caja de texto y tocá Cargar'); if (hoySmartIn) hoySmartIn.focus(); return; }
+    try {
+      const rec = new SR();
+      rec.lang = 'es-AR';
+      rec.interimResults = false;
+      hoyVoiceBtn.textContent = '●';
+      rec.onresult = (ev) => {
+        const spoken = ev.results?.[0]?.[0]?.transcript || '';
+        hoyVoiceBtn.textContent = '🎙️';
+        if (!spoken) return;
+        state.lastConsultReply = parseAndProcessInput(spoken, 'log');
+        saveState(); toast('🎙️ Voz distribuida en tus secciones'); render();
+      };
+      rec.onerror = () => { hoyVoiceBtn.textContent = '🎙️'; toast('No se escuchó audio; podés usar el micrófono del teclado'); };
+      rec.onend = () => { hoyVoiceBtn.textContent = '🎙️'; };
+      rec.start();
+    } catch (e) { hoyVoiceBtn.textContent = '🎙️'; toast('Usá el micrófono del teclado del iPhone'); }
+  });
   const spst = document.getElementById('setPlanStartTodayBtn');
   if (spst) spst.addEventListener('click', () => setNewPlanStart(getRealTodayISO()));
   const psi = document.getElementById('planStartIn');
@@ -5921,6 +6934,34 @@ function bindEvents() {
   });
   const ts = document.getElementById('toggleSpeed');
   if (ts) ts.addEventListener('click', () => { state.speed = state.speed === 1 ? 0.5 : 1; saveState(); render(); });
+  const wlBtn = document.getElementById('toggleWakeLockBtn');
+  if (wlBtn) wlBtn.addEventListener('click', toggleScreenWakeLock);
+  const bleBtn = document.getElementById('connectBleBtn');
+  if (bleBtn) bleBtn.addEventListener('click', connectBleHeartRate);
+  const finFsm = document.getElementById('finishFsmBtn');
+  if (finFsm) finFsm.addEventListener('click', () => { transitionWorkoutFsm('DONE'); render(); });
+  document.querySelectorAll('[data-painjoint]').forEach(b => b.addEventListener('click', () => {
+    state._subPainJoint = state._subPainJoint === b.dataset.painjoint ? '' : b.dataset.painjoint;
+    render();
+  }));
+  document.querySelectorAll('[data-applysub]').forEach(b => b.addEventListener('click', () => {
+    if (!state.activeRotations) state.activeRotations = {};
+    state.activeRotations[state.activeExId] = b.dataset.applysub;
+    state._subPainJoint = '';
+    enqueueOutbox('exercise_substitution', 'UPSERT', { exercise_id: state.activeExId, substitute: b.dataset.applysub });
+    saveState(); toast('🔄 Sustitución biomecánica aplicada'); render();
+  }));
+  const expSyncBtn = document.getElementById('exportSyncBatchBtn');
+  if (expSyncBtn) expSyncBtn.addEventListener('click', () => {
+    const payload = buildSyncBatchPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `atlas-sync-batch-${getRealTodayISO()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`🔄 Sync Batch exportado (${payload.mutations.length} mutaciones HLC)`);
+  });
 
   const ex = DEFAULT_EXERCISES.find(e => e.id === state.activeExId);
   if (ex) {
@@ -5942,7 +6983,15 @@ function bindEvents() {
     document.querySelectorAll('[data-done]').forEach(btn => btn.addEventListener('click', () => {
       const i = +btn.dataset.done;
       rows[i].done = !rows[i].done;
-      if (rows[i].done) { rows[i].time = nowHHMM(); rows[i].date = state.selectedDate || getRealTodayISO(); }
+      if (rows[i].done) {
+          rows[i].time = nowHHMM(); rows[i].date = state.selectedDate || getRealTodayISO();
+          const prRes = evaluateAndRecordPR(ex.id, rows[i].w, rows[i].r, rows[i].date);
+          rows[i].e1rm = prRes.e1rm; rows[i].isPR = prRes.isPR;
+          recordMuscleFatigueForSet(ex.id, 10 - Number(rows[i].rir ?? 2));
+          enqueueOutbox('workout_set', 'UPSERT', { exercise_id: ex.id, set_number: i + 1, weight_kg: Number(rows[i].w) || 0, reps: Number(rows[i].r) || 0, estimated_1rm_kg: prRes.e1rm, is_pr: prRes.isPR });
+          transitionWorkoutFsm('RESTING');
+          if (prRes.isPR) toast(`🏆 ¡NUEVO PR en ${ex.nameEs.split(' ')[0]}! e1RM ${prRes.e1rm} kg`);
+        }
       if (rows[i].done && ex.restSec > 0) startTimer(ex.restSec, `Descanso de ${ex.nameEs}`);
       saveState(); render();
     }));
@@ -6358,6 +7407,40 @@ document.querySelectorAll('.nav-btn, .bnav-btn').forEach(btn => {
 syncTimerUI();
 syncFromUrlParams();
 render();
+
+// Reloj en vivo: sincroniza cambio de día (00:00 / al volver a la app) y reordena la To-Do List cada minuto
+(function initLiveClockTicker() {
+  let lastMinuteKey = getRealTodayISO() + '_' + nowHHMM();
+  function tickLiveClock(forceToday) {
+    const dateChanged = syncRealDateAndRollover(!!forceToday, false);
+    const curKey = getRealTodayISO() + '_' + nowHHMM();
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+    if (dateChanged || curKey !== lastMinuteKey) {
+      lastMinuteKey = curKey;
+      updateHeader();
+      if (state.tab === 'hoy' && !isTyping && !state._showCheckinForm) {
+        render();
+      } else if (dateChanged && !isTyping) {
+        render();
+      }
+    }
+    checkAndFireTaskAlerts();
+  }
+  setInterval(() => tickLiveClock(false), 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') tickLiveClock(true);
+  });
+  window.addEventListener('focus', () => tickLiveClock(true));
+  window.addEventListener('pageshow', () => tickLiveClock(true));
+})();
+
+// Registro de Service Worker PWA (velocidad instantánea y soporte offline real)
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
