@@ -729,17 +729,17 @@ html, body {
 .todo-btns {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 .todo-icon-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   border: 1px solid rgba(148,163,184,0.28);
   background: #131D31;
   color: #E2E8F0;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -751,6 +751,11 @@ html, body {
   background: rgba(20, 184, 166, 0.18);
   border-color: rgba(20, 184, 166, 0.55);
   color: #5EEAD4;
+}
+.todo-icon-btn.skip {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.42);
+  color: #FCA5A5;
 }
 .todo-item.is-now .todo-icon-btn.check {
   background: rgba(251, 191, 36, 0.22);
@@ -881,7 +886,7 @@ html, body {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '10.6';
+const APP_BUILD_VERSION = '10.7';
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -2655,6 +2660,7 @@ try {
     state.externalSessions = Array.isArray(parsed.externalSessions) ? parsed.externalSessions : [];
     state.workoutFsm = parsed.workoutFsm || { status: 'IDLE', startedAt: null, pausedSec: 0, sessionRpe: 8.0 };
     state.fastingDays = parsed.fastingDays || {};
+    state.skippedChoreo = parsed.skippedChoreo || {};
     state.schemaVersion = SCHEMA_VERSION;
   }
   state._manualDatePicked = false;
@@ -4526,7 +4532,7 @@ function applyLiveScheduleAndOrder(tasks, opts) {
 
   const enriched = tasks.map((t, idx) => {
     const baseMin = typeof t.baseMin === 'number' ? t.baseMin : hhmmToMin(t.time, 450);
-    if (t.done || !isToday) {
+    if (t.done || t.skipped || !isToday) {
       return Object.assign({}, t, { origIdx: idx, baseMin, liveMin: baseMin, liveTime: minToHHMM(baseMin), shifted: false, isNow: false });
     }
     // Tareas de arranque (Me levanté / Check-in): si ya pasó su hora, quedan AHORA sin empujar artificialmente toda la cascada
@@ -4587,29 +4593,33 @@ function applyLiveScheduleAndOrder(tasks, opts) {
 }
 
 function computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin, isViewingToday }) {
-  const totalTasks = liveTasks.length || 1;
-  const doneCount = liveTasks.filter(t => t.done).length;
+  const activeTasks = liveTasks.filter(t => !t.skipped);
+  const totalTasks = activeTasks.length || 1;
+  const doneCount = activeTasks.filter(t => t.done).length;
   const expectedByNow = isViewingToday
-    ? liveTasks.filter(t => t.baseMin <= nowMin).length
+    ? activeTasks.filter(t => t.baseMin <= nowMin).length
     : totalTasks;
-  const shiftedCount = liveTasks.filter(t => !t.done && t.shifted).length;
+  const shiftedCount = activeTasks.filter(t => !t.done && t.shifted).length;
   const pacePct = expectedByNow > 0 ? Math.min(100, Math.round((doneCount / expectedByNow) * 100)) : 100;
 
-  // Proteína esperada a esta hora según bloques de comida/ENA ya vencidos
+  // Proteína esperada a esta hora según bloques activos (si se omitió una comida, redistribuye al resto)
   const isFasting = !!(state.fastingDays && state.fastingDays[iso]);
-  const protWeights = isFasting
+  const baseWeights = isFasting
     ? { m_alm: 0.35, sup_ena: 0.18, m_mer: 0.17, m_cen: 0.30 }
     : { m_des: 0.22, m_alm: 0.28, sup_ena: 0.17, m_mer: 0.13, m_cen: 0.20 };
+  const activeWeightSum = activeTasks.reduce((acc, t) => acc + (baseWeights[t.id] || 0), 0) || 1;
   let expectedProtFrac = 0;
-  liveTasks.forEach(t => {
-    if (protWeights[t.id] && (!isViewingToday || t.baseMin <= nowMin)) expectedProtFrac += protWeights[t.id];
+  activeTasks.forEach(t => {
+    if (baseWeights[t.id] && (!isViewingToday || t.baseMin <= nowMin)) {
+      expectedProtFrac += (baseWeights[t.id] / activeWeightSum);
+    }
   });
   const expectedP = Math.round(nt.p * Math.min(1, expectedProtFrac));
   const realP = Math.round(adj.intake.p || 0);
   const diffP = realP - expectedP;
 
-  // Hidratación esperada a esta hora (0.5 L por dosis vencida)
-  const expectedWaterDoses = liveTasks.filter(t => t.kind === 'water' && (!isViewingToday || t.baseMin <= nowMin)).length;
+  // Hidratación esperada a esta hora (0.5 L por dosis activa vencida)
+  const expectedWaterDoses = activeTasks.filter(t => t.kind === 'water' && (!isViewingToday || t.baseMin <= nowMin)).length;
   const expectedWaterL = +(expectedWaterDoses * 0.5).toFixed(1);
   const diffWaterL = +(waterL - expectedWaterL).toFixed(1);
 
@@ -4632,6 +4642,11 @@ function computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin
   }
   if (sleepH !== null && sleepH < 6.5) {
     detectors.push({ level: 'warn', tag: `Sueño ${sleepH}h`, msg: `Bajá carga hoy. Tomá Holo.` });
+  }
+  const skippedAlm = liveTasks.some(t => t.id === 'm_alm' && t.skipped);
+  const workoutPending = liveTasks.some(t => t.id === 'workout' && !t.done && !t.skipped);
+  if (isViewingToday && skippedAlm && workoutPending) {
+    detectors.unshift({ level: 'info', tag: 'Entreno sin almuerzo', msg: 'Banana o pan + agua con sal 20 min antes. ENA al salir.' });
   }
   if (!detectors.length) {
     detectors.push({ level: 'ok', tag: 'Al día ✓', msg: `Ritmo, proteína y agua en meta.` });
@@ -4817,6 +4832,8 @@ function renderHoy() {
     cenaMin: (cenaDoneObj && cenaDoneObj.time) ? hhmmToMin(cenaDoneObj.time, -1) : -1,
     holoMin: holoDone ? hhmmToMin(getEventTime(iso, 'm6') || liveClockStr, -1) : -1
   };
+  const skippedToday = (state.skippedChoreo && state.skippedChoreo[iso]) || {};
+  choreoTasks.forEach(t => { t.skipped = !t.done && !!skippedToday[t.id]; });
   const liveTasks = applyLiveScheduleAndOrder(choreoTasks, {
     isToday: isViewingToday,
     nowMin,
@@ -4824,10 +4841,12 @@ function renderHoy() {
     completedAnchors
   });
   const pendingTasks = liveTasks
-    .filter(t => !t.done)
+    .filter(t => !t.done && !t.skipped)
     .sort((a, b) => (a.liveMin - b.liveMin) || (a.origIdx - b.origIdx));
   const doneTasksList = liveTasks.filter(t => t.done);
-  const dayPct = Math.round((doneTasksList.length / liveTasks.length) * 100);
+  const skippedTasksList = liveTasks.filter(t => !t.done && t.skipped);
+  const activeCount = Math.max(1, liveTasks.length - skippedTasksList.length);
+  const dayPct = Math.round((doneTasksList.length / activeCount) * 100);
   window._lastPendingLiveTasks = pendingTasks;
   window._lastLiveIso = iso;
   const pvr = computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin, isViewingToday });
@@ -4908,6 +4927,7 @@ function renderHoy() {
                 <div class="todo-btns">
                   <button type="button" class="todo-icon-btn check" ${checkAttr} title="Confirmar ahora / cargar datos">✓</button>
                   <button type="button" class="todo-icon-btn" data-edittodo="${t.id}" title="Confirmar con horario real">✏️</button>
+                  <button type="button" class="todo-icon-btn skip" data-skiptodo="${t.id}" title="No lo hice hoy (omitir y reajustar)">✕</button>
                 </div>
               </div>
               ${isEditingThis ? `
@@ -4974,12 +4994,25 @@ function renderHoy() {
 
       ${doneTasksList.length ? `
         <details class="drawer" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-          <summary class="small" style="font-weight:700;">✓ Hecho hoy (${doneTasksList.length}/${choreoTasks.length})</summary>
+          <summary class="small" style="font-weight:700;">✓ Hecho hoy (${doneTasksList.length}/${activeCount})</summary>
           <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
             ${doneTasksList.map(t => `
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#94A3B8;">
                 <span style="text-decoration:line-through;">${t.time} · ${t.title}</span>
                 <span style="color:#4ADE80;font-weight:800;">✓</span>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      ` : ''}
+      ${skippedTasksList.length ? `
+        <details class="drawer" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+          <summary class="small" style="font-weight:700;color:#FCA5A5;">✕ Omitido hoy (${skippedTasksList.length})</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+            ${skippedTasksList.map(t => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:#94A3B8;">
+                <span style="text-decoration:line-through;">${t.time} · ${t.title}</span>
+                <button type="button" class="btn xs" data-unskiptodo="${t.id}" style="min-height:32px;padding:4px 10px;font-size:12px;">↩ Restaurar</button>
               </div>
             `).join('')}
           </div>
@@ -5177,9 +5210,9 @@ function renderEntreno() {
               ${srcToPlay ? `
                 <video id="exGuideVideo" src="${srcToPlay}" data-relpath="${escHtml(relPath)}" data-try="0" controls playsinline webkit-playsinline loop muted preload="metadata"
                   style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;background:#000;"
-                  onerror="(function(v){var rp=v.dataset.relpath||'';var t=+(v.dataset.try||0);var alts=[rp.replace(/^Video\//,'video/'),rp.replace(/Piernas /,'Pierna '),rp.replace(/^Video\//,'video/').replace(/Piernas /,'Pierna ')].filter(function(x,i,a){return x&&x!==rp&&a.indexOf(x)===i;});if(t<alts.length){v.dataset.try=String(t+1);v.src='./'+encodeURI(alts[t]);v.load();}else{v.style.display='none';var h=document.getElementById('vidMissHint');if(h)h.style.display='block';}})(this)"></video>
+                  onerror="(function(v){var rp=v.dataset.relpath||'';var t=+(v.dataset.try||0);var alts=[rp.replace(/\.mp4$/i,'.MP4'),rp.replace(/^Video\//,'video/'),rp.replace(/Piernas /,'Pierna '),rp.replace(/^Video\//,'video/').replace(/Piernas /,'Pierna ')].filter(function(x,i,a){return x&&x!==rp&&a.indexOf(x)===i;});if(t<alts.length){v.dataset.try=String(t+1);v.src='./'+encodeURI(alts[t]);v.load();}else{v.style.display='none';var h=document.getElementById('vidMissHint');if(h)h.style.display='block';}})(this)"></video>
                 <div id="vidMissHint" class="banner warn" style="display:none;margin:0 0 6px;font-size:12px;">
-                  Todavía no está subido <strong><code>${relPath}</code></strong> en tu repositorio de GitHub. Subí tu carpeta <code>Video/</code> o pegá un link abajo.
+                  No se encontró <strong><code>${relPath}</code></strong> en GitHub Pages. <a href="${srcToPlay}" target="_blank" rel="noopener noreferrer" style="color:#5EEAD4;text-decoration:underline;font-weight:700;">Probar archivo en GitHub ↗</a>
                 </div>
               ` : `<a href="${safeHttpUrl(savedUrl) || '#'}" target="_blank" rel="noopener noreferrer" class="btn sm primary full" style="margin-bottom:6px;text-decoration:none;">Abrir video guardado ↗</a>`}
               ${(() => {
@@ -6314,6 +6347,27 @@ function bindEvents() {
     const tid = btn.dataset.edittodo;
     state._editTodoId = (state._editTodoId === tid) ? '' : tid;
     state._showCheckinForm = false;
+    render();
+  }));
+  document.querySelectorAll('[data-skiptodo]').forEach(btn => btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const tid = btn.dataset.skiptodo;
+    const iso = state.selectedDate || getRealTodayISO();
+    if (!state.skippedChoreo) state.skippedChoreo = {};
+    if (!state.skippedChoreo[iso]) state.skippedChoreo[iso] = {};
+    state.skippedChoreo[iso][tid] = true;
+    if (state._editTodoId === tid) state._editTodoId = '';
+    saveState();
+    toast('✕ Omitido hoy · Agenda y metas reajustadas');
+    render();
+  }));
+  document.querySelectorAll('[data-unskiptodo]').forEach(btn => btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const tid = btn.dataset.unskiptodo;
+    const iso = state.selectedDate || getRealTodayISO();
+    if (state.skippedChoreo && state.skippedChoreo[iso]) delete state.skippedChoreo[iso][tid];
+    saveState();
+    toast('↩ Restaurado en tu agenda');
     render();
   }));
   const cancelEditTodoBtn = document.getElementById('cancelEditTodoBtn');
