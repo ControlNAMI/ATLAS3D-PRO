@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atlas-bio3d-v10.5';
+const CACHE_NAME = 'atlas-bio3d-v10.6';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -23,7 +23,15 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML / navegación: Network-First para recibir siempre la última versión, con fallback instantáneo offline
+  // CRÍTICO iOS SAFARI: nunca interceptar videos (.mp4/.mov/.webm) ni Range requests (206 Partial Content)
+  if (
+    req.headers.get('range') ||
+    /\.(mp4|mov|webm|m4v|mp3|wav)$/i.test(url.pathname) ||
+    /\/videos?\//i.test(url.pathname)
+  ) {
+    return;
+  }
+
   const isDoc = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
   if (isDoc) {
     event.respondWith(
@@ -40,17 +48,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Videos y assets estáticos: Stale-While-Revalidate / Cache-First para velocidad instantánea en el gym
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.ok && res.status === 200 && !req.headers.get('range')) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      });
-    })
+    caches.match(req).then((cached) => cached || fetch(req))
   );
 });
