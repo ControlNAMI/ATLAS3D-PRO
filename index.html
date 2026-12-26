@@ -438,7 +438,7 @@ details.drawer[open] summary::after { content: '▴'; }
   .day-cell .dkind { font-size: 8.8px; }
 }
 
-/* === ATLAS v10.5 MINIMALIST SURGICAL THEME === */
+/* === ATLAS v10.6 MINIMALIST SURGICAL THEME === */
 :root {
   --bg: #060911;
   --surface: #0D1320;
@@ -629,7 +629,7 @@ input[type="time"], input[type="date"] {
 }
 
 
-/* === ATLAS v10.5 IPHONE MOBILE-FIRST + ASD-STE100 VISUAL OVERHAUL === */
+/* === ATLAS v10.6 IPHONE MOBILE-FIRST + ASD-STE100 VISUAL OVERHAUL === */
 html, body {
   font-size: 16px !important;
   line-height: 1.42 !important;
@@ -881,7 +881,7 @@ html, body {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '10.5';
+const APP_BUILD_VERSION = '10.6';
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -3988,7 +3988,7 @@ function selectDateAndSync(iso, jumpToWorkout = false) {
 
 // =========================================================================
 // =========================================================================
-// 6B. ENTERPRISE SPORTS-SCIENCE & OFFLINE-FIRST EDGE ENGINE (v10.5)
+// 6B. ENTERPRISE SPORTS-SCIENCE & OFFLINE-FIRST EDGE ENGINE (v10.6)
 // =========================================================================
 function genUUIDv4() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -5175,9 +5175,9 @@ function renderEntreno() {
             const srcToPlay = savedUrl ? (isDirectMp4 ? savedUrl : '') : localMp4;
             return `<div style="margin-top:4px;">
               ${srcToPlay ? `
-                <video id="exGuideVideo" src="${srcToPlay}" controls playsinline loop muted preload="metadata"
+                <video id="exGuideVideo" src="${srcToPlay}" data-relpath="${escHtml(relPath)}" data-try="0" controls playsinline webkit-playsinline loop muted preload="metadata"
                   style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;background:#000;"
-                  onerror="this.style.display='none';document.getElementById('vidMissHint').style.display='block';"></video>
+                  onerror="(function(v){var rp=v.dataset.relpath||'';var t=+(v.dataset.try||0);var alts=[rp.replace(/^Video\//,'video/'),rp.replace(/Piernas /,'Pierna '),rp.replace(/^Video\//,'video/').replace(/Piernas /,'Pierna ')].filter(function(x,i,a){return x&&x!==rp&&a.indexOf(x)===i;});if(t<alts.length){v.dataset.try=String(t+1);v.src='./'+encodeURI(alts[t]);v.load();}else{v.style.display='none';var h=document.getElementById('vidMissHint');if(h)h.style.display='block';}})(this)"></video>
                 <div id="vidMissHint" class="banner warn" style="display:none;margin:0 0 6px;font-size:12px;">
                   Todavía no está subido <strong><code>${relPath}</code></strong> en tu repositorio de GitHub. Subí tu carpeta <code>Video/</code> o pegá un link abajo.
                 </div>
