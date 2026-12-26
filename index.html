@@ -438,7 +438,7 @@ details.drawer[open] summary::after { content: '▴'; }
   .day-cell .dkind { font-size: 8.8px; }
 }
 
-/* === ATLAS v10.2 MINIMALIST SURGICAL THEME === */
+/* === ATLAS v10.5 MINIMALIST SURGICAL THEME === */
 :root {
   --bg: #060911;
   --surface: #0D1320;
@@ -629,7 +629,7 @@ input[type="time"], input[type="date"] {
 }
 
 
-/* === ATLAS v10.2 IPHONE MOBILE-FIRST + ASD-STE100 VISUAL OVERHAUL === */
+/* === ATLAS v10.5 IPHONE MOBILE-FIRST + ASD-STE100 VISUAL OVERHAUL === */
 html, body {
   font-size: 16px !important;
   line-height: 1.42 !important;
@@ -726,6 +726,38 @@ html, body {
   border-color: rgba(251, 191, 36, 0.55) !important;
   background: rgba(251, 191, 36, 0.06) !important;
 }
+.todo-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.todo-icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  border: 1px solid rgba(148,163,184,0.28);
+  background: #131D31;
+  color: #E2E8F0;
+  font-size: 17px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.todo-icon-btn.check {
+  background: rgba(20, 184, 166, 0.18);
+  border-color: rgba(20, 184, 166, 0.55);
+  color: #5EEAD4;
+}
+.todo-item.is-now .todo-icon-btn.check {
+  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #FBBF24;
+}
+.todo-icon-btn:active { transform: scale(0.94); }
 .todo-action-pill {
   background: rgba(20, 184, 166, 0.16);
   color: #5EEAD4;
@@ -849,7 +881,7 @@ html, body {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '10.2';
+const APP_BUILD_VERSION = '10.5';
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -2190,6 +2222,127 @@ function parseAndProcessInput(rawText, mode) {
   return `Guardado como nota (${hmFallback} hs). Para que se reparta solo en cada sección, nombrá el dato (ej: "El martes me levanté 9hs, desayuné café con leche y 2 tostadas, hice torso A, tomé 2L agua y ENA").`;
 }
 
+
+function compressImageToDataUrl(file, cb) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 320;
+      const scale = Math.min(1, maxW / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.65));
+    };
+    img.onerror = () => cb('');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+window._sessionMediaUrls = window._sessionMediaUrls || {};
+
+function hasAiEnabled() {
+  if (!state.aiConfig) return false;
+  if (state.aiConfig.provider === 'omniroute') return !!(state.aiConfig.proxyUrl || '').trim();
+  return !!((state.aiConfig.apiKey || '').trim() || (state.aiConfig.proxyUrl || '').trim());
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const res = String(r.result || '');
+      const idx = res.indexOf(',');
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+}
+
+function compressImageForAi(file, maxW = 768) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const dataUrl = c.toDataURL('image/jpeg', 0.78);
+        resolve(dataUrl.split(',')[1] || '');
+      };
+      img.onerror = () => resolve('');
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function applyAiUpdates(updates, iso) {
+  if (!updates || typeof updates !== 'object') return [];
+  const applied = [];
+  const now = new Date();
+  const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if (typeof updates.weight === 'number' && updates.weight >= 40 && updates.weight <= 180) {
+    state.readiness.weight = +updates.weight.toFixed(1);
+    state.readiness.saved = true;
+    state.weightsHistory.push({ day: fmtDateShort(iso), kg: state.readiness.weight });
+    applied.push(`Peso ${state.readiness.weight} kg`);
+  }
+  if (typeof updates.waistCm === 'number' && updates.waistCm >= 50 && updates.waistCm <= 160) {
+    if (!state.waistHistory) state.waistHistory = [];
+    state.waistHistory.push({ day: fmtDateShort(iso), cm: +updates.waistCm.toFixed(1) });
+    applied.push(`Cintura ${updates.waistCm} cm`);
+  }
+  if (typeof updates.sleep === 'number' && updates.sleep >= 1 && updates.sleep <= 16) {
+    state.readiness.sleep = +updates.sleep.toFixed(1);
+    state.readiness.saved = true;
+    applied.push(`Sueño noche ${state.readiness.sleep} h`);
+  }
+  if (typeof updates.napMin === 'number' && updates.napMin >= 0 && updates.napMin <= 240) {
+    state.readiness.napMin = Math.round(updates.napMin);
+    state.readiness.saved = true;
+    applied.push(`Siesta ${state.readiness.napMin} min`);
+  }
+  if (typeof updates.waterAdd === 'number' && updates.waterAdd > 0 && updates.waterAdd <= 4) {
+    state.waterLiters = Math.min(5, +(state.waterLiters + updates.waterAdd).toFixed(1));
+    applied.push(`+${updates.waterAdd} L agua`);
+  }
+  if (typeof updates.soreness === 'number' && updates.soreness >= 1 && updates.soreness <= 5) {
+    state.readiness.soreness = Math.round(updates.soreness);
+    state.readiness.saved = true;
+    applied.push(`Cansancio ${state.readiness.soreness}/5`);
+  }
+  if (typeof updates.energy === 'number' && updates.energy >= 1 && updates.energy <= 5) {
+    state.readiness.energy = Math.round(updates.energy);
+    state.readiness.saved = true;
+    applied.push(`Energía ${state.readiness.energy}/5`);
+  }
+  if (Array.isArray(updates.foods) && updates.foods.length) {
+    if (!state.foodLog) state.foodLog = {};
+    if (!state.foodLog[iso]) state.foodLog[iso] = [];
+    updates.foods.forEach(f => {
+      if (f && f.name && (+f.kcal > 0)) {
+        state.foodLog[iso].push({
+          id: 'ai_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          time: hm,
+          name: String(f.name).slice(0, 65),
+          kcal: Math.round(+f.kcal),
+          p: Math.round(+f.p || 0)
+        });
+        applied.push(`${f.name} (${Math.round(+f.kcal)} kcal · ${Math.round(+f.p || 0)}g P)`);
+      }
+    });
+  }
+  return applied;
+}
+
 async function callGeminiMultimodal({ text, base64Data, mimeType, mode }) {
   const iso = state.selectedDate || PLAN_START_ISO;
   const adj = computeAdaptiveAdjustment();
@@ -2501,6 +2654,7 @@ try {
     state.muscleFatigueLog = Array.isArray(parsed.muscleFatigueLog) ? parsed.muscleFatigueLog : [];
     state.externalSessions = Array.isArray(parsed.externalSessions) ? parsed.externalSessions : [];
     state.workoutFsm = parsed.workoutFsm || { status: 'IDLE', startedAt: null, pausedSec: 0, sessionRpe: 8.0 };
+    state.fastingDays = parsed.fastingDays || {};
     state.schemaVersion = SCHEMA_VERSION;
   }
   state._manualDatePicked = false;
@@ -3834,7 +3988,7 @@ function selectDateAndSync(iso, jumpToWorkout = false) {
 
 // =========================================================================
 // =========================================================================
-// 6B. ENTERPRISE SPORTS-SCIENCE & OFFLINE-FIRST EDGE ENGINE (v10.2)
+// 6B. ENTERPRISE SPORTS-SCIENCE & OFFLINE-FIRST EDGE ENGINE (v10.5)
 // =========================================================================
 function genUUIDv4() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -4442,7 +4596,10 @@ function computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin
   const pacePct = expectedByNow > 0 ? Math.min(100, Math.round((doneCount / expectedByNow) * 100)) : 100;
 
   // Proteína esperada a esta hora según bloques de comida/ENA ya vencidos
-  const protWeights = { m_des: 0.22, m_alm: 0.28, sup_ena: 0.17, m_mer: 0.13, m_cen: 0.20 };
+  const isFasting = !!(state.fastingDays && state.fastingDays[iso]);
+  const protWeights = isFasting
+    ? { m_alm: 0.35, sup_ena: 0.18, m_mer: 0.17, m_cen: 0.30 }
+    : { m_des: 0.22, m_alm: 0.28, sup_ena: 0.17, m_mer: 0.13, m_cen: 0.20 };
   let expectedProtFrac = 0;
   liveTasks.forEach(t => {
     if (protWeights[t.id] && (!isViewingToday || t.baseMin <= nowMin)) expectedProtFrac += protWeights[t.id];
@@ -4620,14 +4777,20 @@ function renderHoy() {
 
   const sch = computeChoreoSchedule(slToday.wakeTime || '07:30');
 
+  const isFastingToday = !!(state.fastingDays && state.fastingDays[iso]);
+  const prevFood = (state.foodLog && state.foodLog[prevIso]) || [];
+  const prevCena = prevFood.filter(e => (e.slot || '').toLowerCase() === 'cena').pop();
+  const fastBreakTime = prevCena && prevCena.time ? addMinutesHHMM(prevCena.time, 16 * 60) : '14:00';
+  const fastBreakMin = Math.max(sch.almuerzoMin, hhmmToMin(fastBreakTime, 840));
+
   // Coreografía diaria — ASD-STE100 (títulos cortos, acción directa)
   const choreoTasks = [
     { id: 'wake_up', time: sch.wake, baseMin: sch.wakeMin, title: '☀️ Me levanté', sub: wakeDone ? `${slToday.wakeTime} hs${slToday.hours ? ' · ' + slToday.hours + 'h' : ''}` : 'Registrar hora', done: wakeDone, actionLabel: 'Arriba', kind: 'wake' },
     { id: 'checkin', time: sch.checkin, baseMin: sch.checkinMin, title: 'Check-in', sub: checkinRec ? `${checkinRec.weight} kg · ${checkinRec.sleep} h` : 'Peso y sueño', done: !!checkinRec, actionLabel: 'Cargar', kind: 'checkin' },
     { id: 'w1', time: sch.w1, baseMin: sch.w1Min, title: '💧 Agua 1', sub: 'Meta 0,5 L', done: waterL >= 0.5, actionLabel: '+0,5 L', kind: 'water', targetL: 0.5 },
-    { id: 'm_des', time: sch.desayuno, baseMin: sch.desayunoMin, title: 'Desayuno', sub: slotInfo('Desayuno') ? `${slotInfo('Desayuno').kcal} kcal · ${slotInfo('Desayuno').p}g P` : 'Pendiente', done: !!slotInfo('Desayuno'), actionLabel: 'Cargar', kind: 'meal', slot: 'Desayuno' },
+    ...(isFastingToday ? [] : [{ id: 'm_des', time: sch.desayuno, baseMin: sch.desayunoMin, title: 'Desayuno', sub: slotInfo('Desayuno') ? `${slotInfo('Desayuno').kcal} kcal · ${slotInfo('Desayuno').p}g P` : 'Pendiente', done: !!slotInfo('Desayuno'), actionLabel: 'Cargar', kind: 'meal', slot: 'Desayuno' }]),
     { id: 'w2', time: sch.w2, baseMin: sch.w2Min, title: '💧 Agua 2', sub: 'Meta 1,0 L', done: waterL >= 1.0, actionLabel: '+0,5 L', kind: 'water', targetL: 1.0 },
-    { id: 'm_alm', time: sch.almuerzo, baseMin: sch.almuerzoMin, title: 'Almuerzo', sub: slotInfo('Almuerzo') ? `${slotInfo('Almuerzo').kcal} kcal · ${slotInfo('Almuerzo').p}g P` : 'Pendiente', done: !!slotInfo('Almuerzo'), actionLabel: 'Cargar', kind: 'meal', slot: 'Almuerzo' },
+    { id: 'm_alm', time: isFastingToday ? minToHHMM(fastBreakMin) : sch.almuerzo, baseMin: isFastingToday ? fastBreakMin : sch.almuerzoMin, title: isFastingToday ? '🍽️ Romper ayuno (16/8)' : 'Almuerzo', sub: slotInfo('Almuerzo') ? `${slotInfo('Almuerzo').kcal} kcal · ${slotInfo('Almuerzo').p}g P` : (isFastingToday ? 'Comida fuerte en proteína' : 'Pendiente'), done: !!slotInfo('Almuerzo'), actionLabel: 'Cargar', kind: 'meal', slot: 'Almuerzo' },
     { id: 'w3', time: sch.w3, baseMin: sch.w3Min, title: '💧 Agua 3', sub: 'Meta 1,5 L', done: waterL >= 1.5, actionLabel: '+0,5 L', kind: 'water', targetL: 1.5 },
     { id: 'workout', time: sch.workout, baseMin: sch.workoutMin, title: activeSched.id !== 'rest' ? `🏋️ D${seq.nextOrderNum} · ${activeSched.label}` : 'Descanso', sub: activeSched.id !== 'rest' ? `${workoutPct}% · ${meta.rir}` : 'Recuperar', done: workoutDone, actionLabel: 'Abrir', kind: 'workout', seqDay: activeSched.id },
     { id: 'w4', time: sch.w4, baseMin: sch.w4Min, title: '💧 Agua 4', sub: 'Meta 2,0 L', done: waterL >= 2.0, actionLabel: '+0,5 L', kind: 'water', targetL: 2.0 },
@@ -4675,7 +4838,7 @@ function renderHoy() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
         <div>
           <h2 style="margin:0;">${pendingTasks.length ? `Hoy · ${pendingTasks.length} pendientes` : '🏆 Día completo'}</h2>
-          <div class="small">${seq.count}/5 entrenos${!isViewingToday ? ' · Otra fecha' : ''}</div>
+          <div class="small">${seq.count}/5 entrenos${isFastingToday ? ` · ⏳ Ayuno hasta ${minToHHMM(fastBreakMin)}` : ''}${!isViewingToday ? ' · Otra fecha' : ''}</div>
         </div>
         <span class="num" style="font-size:22px;font-weight:900;color:${dayPct===100?'#4ADE80':'#5EEAD4'};">${dayPct}%</span>
       </div>
@@ -4698,6 +4861,7 @@ function renderHoy() {
       </div>
       <div class="action-grid-2">
         <button class="btn xs ${state.alertsEnabled ? 'primary' : ''}" id="toggleAlertsBtn" type="button">${state.alertsEnabled ? '🔔 Alertas ON' : '🔕 Alertas'}</button>
+        <button class="btn xs ${isFastingToday ? 'primary' : ''}" id="toggleFastingBtn" type="button">${isFastingToday ? '⏳ Ayuno 16/8 ON' : '⏳ Ayuno 16/8'}</button>
         ${pendingTasks.length ? `<button class="btn xs" id="exportIcsAlertsBtn" type="button">📅 Alarmas iPhone</button>` : `<button class="btn xs" id="snapTodayBtn" type="button">Hoy ✓</button>`}
         ${!isViewingToday ? `<button class="btn xs primary" id="snapTodayBtn" type="button">↩ Volver a hoy</button>` : ''}
         ${!state.planStartLocked ? `<button class="btn xs" id="startTodayBtn" type="button">Fijar Sem 1</button>` : ''}
@@ -4722,15 +4886,17 @@ function renderHoy() {
       ${pendingTasks.length ? `
         <div class="todo-list">
           ${pendingTasks.map(t => {
-            const attr = t.kind === 'checkin' ? `id="todoCheckinRow"`
+            const checkAttr = t.kind === 'checkin' ? `id="todoCheckinRow"`
               : t.kind === 'workout' ? `id="goWorkoutBtn" data-seqday="${t.seqDay}"`
               : t.kind === 'meal' ? `data-todomeal="${t.slot}"`
               : t.kind === 'water' ? `data-todowater="${t.targetL}"`
               : t.kind === 'wake' ? `data-todosleep="wake"`
               : t.kind === 'bed' ? `data-todosleep="bed"`
               : `data-supcheck="${t.supKey}"`;
+            const isEditingThis = state._editTodoId === t.id;
+            const defaultEditTime = t.origTime || t.liveTime || nowHHMM();
             return `
-              <div class="todo-item ${t.isNow ? 'is-now' : ''}" ${attr}>
+              <div class="todo-item ${t.isNow ? 'is-now' : ''}">
                 <div style="min-width:0;">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span class="num" style="font-size:15px;font-weight:900;color:${t.isNow ? '#FBBF24' : '#5EEAD4'};">${t.liveTime}</span>
@@ -4739,9 +4905,52 @@ function renderHoy() {
                   </div>
                   <div class="small" style="margin-top:2px;">${t.sub}</div>
                 </div>
-                <span class="todo-action-pill">${t.actionLabel}</span>
+                <div class="todo-btns">
+                  <button type="button" class="todo-icon-btn check" ${checkAttr} title="Confirmar ahora / cargar datos">✓</button>
+                  <button type="button" class="todo-icon-btn" data-edittodo="${t.id}" title="Confirmar con horario real">✏️</button>
+                </div>
               </div>
-              ${t.kind === 'checkin' && state._showCheckinForm ? `
+              ${isEditingThis ? `
+                <div style="padding:12px;border-radius:12px;background:#080E1B;border:1px solid rgba(56,189,248,.45);display:flex;flex-direction:column;gap:10px;">
+                  <div style="font-size:14px;font-weight:800;color:#93C5FD;">✏️ ${t.title} · Hora real</div>
+                  <div class="action-grid-2">
+                    <div>
+                      <label class="flbl" for="todoEditTime">¿A qué hora fue?</label>
+                      <input type="time" id="todoEditTime" value="${defaultEditTime}">
+                    </div>
+                    ${t.kind === 'checkin' ? `
+                      <div>
+                        <label class="flbl" for="todoEditWeight">Peso (kg)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="todoEditWeight" value="${state.readiness.weight}">
+                      </div>
+                    ` : (t.kind === 'meal' ? `
+                      <div>
+                        <label class="flbl" for="todoEditFood">Comida</label>
+                        <input type="text" id="todoEditFood" placeholder="Ej: pollo y pasta">
+                      </div>
+                    ` : `
+                      <div style="display:flex;align-items:flex-end;">
+                        <button type="button" class="btn sm primary full" data-confirmtodo="${t.id}" data-todokind="${t.kind}" data-todometa="${t.slot || t.targetL || t.supKey || t.seqDay || ''}">✓ Guardar</button>
+                      </div>
+                    `)}
+                  </div>
+                  ${t.kind === 'checkin' ? `
+                    <div>
+                      <label class="flbl" for="todoEditSleep">Sueño (h)</label>
+                      <input type="number" step="0.5" inputmode="decimal" id="todoEditSleep" value="${state.readiness.sleep}">
+                    </div>
+                  ` : ''}
+                  ${(t.kind === 'checkin' || t.kind === 'meal') ? `
+                    <div class="action-grid-2">
+                      <button type="button" class="btn sm primary" data-confirmtodo="${t.id}" data-todokind="${t.kind}" data-todometa="${t.slot || t.targetL || t.supKey || t.seqDay || ''}">✓ Guardar</button>
+                      <button type="button" class="btn sm" id="cancelEditTodoBtn">Cancelar</button>
+                    </div>
+                  ` : `
+                    <button type="button" class="btn xs" id="cancelEditTodoBtn" style="align-self:flex-end;">Cancelar</button>
+                  `}
+                </div>
+              ` : ''}
+              ${t.kind === 'checkin' && state._showCheckinForm && !isEditingThis ? `
                 <div style="padding:12px;border-radius:12px;background:#080E1B;border:1px solid rgba(20,184,166,.4);display:flex;flex-direction:column;gap:10px;">
                   <div class="action-grid-2">
                     <div><label class="flbl" for="rWeight">Peso (kg)</label><input type="number" step="0.1" inputmode="decimal" id="rWeight" value="${state.readiness.weight}"></div>
@@ -6100,6 +6309,87 @@ function bindEvents() {
   });
   const cancelCk = document.getElementById('cancelCheckinBtn');
   if (cancelCk) cancelCk.addEventListener('click', () => { state._showCheckinForm = false; render(); });
+  document.querySelectorAll('[data-edittodo]').forEach(btn => btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const tid = btn.dataset.edittodo;
+    state._editTodoId = (state._editTodoId === tid) ? '' : tid;
+    state._showCheckinForm = false;
+    render();
+  }));
+  const cancelEditTodoBtn = document.getElementById('cancelEditTodoBtn');
+  if (cancelEditTodoBtn) cancelEditTodoBtn.addEventListener('click', () => { state._editTodoId = ''; render(); });
+  document.querySelectorAll('[data-confirmtodo]').forEach(btn => btn.addEventListener('click', () => {
+    const kind = btn.dataset.todokind;
+    const meta = btn.dataset.todometa;
+    const tid = btn.dataset.confirmtodo;
+    const iso = state.selectedDate || getRealTodayISO();
+    const hm = (document.getElementById('todoEditTime') && document.getElementById('todoEditTime').value) || nowHHMM();
+    if (kind === 'wake' || kind === 'bed') {
+      if (!state.sleepLog) state.sleepLog = {};
+      if (!state.sleepLog[iso]) state.sleepLog[iso] = {};
+      if (kind === 'wake') {
+        state.sleepLog[iso].wakeTime = hm;
+        const prevIso = addDays(iso, -1);
+        const fromBed = (state.sleepLog[prevIso] && state.sleepLog[prevIso].bedTime) || state.sleepLog[iso].prevBedTime || '';
+        if (fromBed) {
+          const hrs = calcSleepHours(fromBed, hm);
+          if (hrs) { state.sleepLog[iso].hours = hrs; state.sleepLog[iso].fromBed = fromBed; state.readiness.sleep = hrs; }
+        }
+        toast(`☀️ Despertar ${hm} hs · Horarios recalculados`);
+      } else {
+        state.sleepLog[iso].bedTime = hm;
+        toast(`🌙 Dormir ${hm} hs guardado`);
+      }
+    } else if (kind === 'water') {
+      const target = parseFloat(meta) || 0.5;
+      state.waterLiters = Math.min(5, Math.max(+(Number(state.waterLiters || 0) + 0.5).toFixed(1), target));
+      setEventTime(iso, tid, hm);
+      toast(`💧 Agua ${state.waterLiters.toFixed(1)} L (${hm} hs)`);
+    } else if (kind === 'sup') {
+      const mKey = meta === 'ena' ? 'm2' : 'm6';
+      state.mealsDone[mKey] = true;
+      setEventTime(iso, mKey, hm);
+      const dk = `${iso}:${mKey}`;
+      if (!state.supDeducted[dk]) {
+        if (meta === 'ena') state.supplements.wheyScoops = Math.max(0, (state.supplements.wheyScoops ?? 30) - 1);
+        if (meta === 'holo') state.supplements.magServings = Math.max(0, (state.supplements.magServings ?? 30) - 1);
+        state.supDeducted[dk] = true;
+      }
+      toast(`✓ ${meta === 'ena' ? 'ENA Whey' : 'Holo Magnesio'} (${hm} hs)`);
+    } else if (kind === 'checkin') {
+      const w = parseFloat((document.getElementById('todoEditWeight') || {}).value) || state.readiness.weight || 70;
+      const sl = parseFloat((document.getElementById('todoEditSleep') || {}).value) || state.readiness.sleep || 7.5;
+      state.readiness.weight = w; state.readiness.sleep = sl; state.readiness.saved = true;
+      if (!state.readinessSavedByDate) state.readinessSavedByDate = {};
+      state.readinessSavedByDate[iso] = { weight: w, sleep: sl, time: hm };
+      state.weightsHistory.push({ day: fmtDateShort(iso), iso, time: hm, kg: w });
+      toast(`✓ Check-in ${hm} hs (${w} kg · ${sl} h)`);
+    } else if (kind === 'meal') {
+      const foodTxt = ((document.getElementById('todoEditFood') || {}).value || '').trim();
+      if (!foodTxt) {
+        state.activeFoodSlot = meta;
+        state._editTodoId = '';
+        state.tab = 'nutricion';
+        saveState(); render();
+        return;
+      }
+      const est = estimateFoodOffline(foodTxt);
+      if (!state.foodLog) state.foodLog = {};
+      if (!state.foodLog[iso]) state.foodLog[iso] = [];
+      const entry = { id: 'f_' + Date.now(), time: hm, slot: meta, name: foodTxt.slice(0, 75), kcal: est.kcal, p: est.p, source: est.source || '' };
+      state.foodLog[iso].push(entry);
+      recordRecentFood(meta, entry);
+      deductPantryFromFood(foodTxt);
+      toast(`✓ ${meta} ${hm} hs (${est.kcal} kcal · ${est.p}g P)`);
+    } else if (kind === 'workout') {
+      if (!state.manualCompletedDays) state.manualCompletedDays = {};
+      state.manualCompletedDays[`${state.currentWeek}:${meta}`] = { iso, time: hm, manual: true };
+      setEventTime(iso, 'workout', hm);
+      toast(`🏋️ Entreno guardado (${hm} hs)`);
+    }
+    state._editTodoId = '';
+    saveState(); render();
+  }));
 
 
   document.querySelectorAll('[data-todosleep]').forEach(el => el.addEventListener('click', () => {
@@ -6728,6 +7018,15 @@ function bindEvents() {
     syncRealDateAndRollover(true, true);
     toast('Sincronizado con hoy (' + fmtDateFull(getRealTodayISO()) + ')');
   });
+  const toggleFastingBtn = document.getElementById('toggleFastingBtn');
+  if (toggleFastingBtn) toggleFastingBtn.addEventListener('click', () => {
+    const iso = state.selectedDate || getRealTodayISO();
+    if (!state.fastingDays) state.fastingDays = {};
+    state.fastingDays[iso] = !state.fastingDays[iso];
+    saveState();
+    toast(state.fastingDays[iso] ? '⏳ Modo Ayuno 16/8 ON hoy (sin desayuno)' : 'Ayuno desactivado hoy');
+    render();
+  });
   const toggleAlertsBtn = document.getElementById('toggleAlertsBtn');
   if (toggleAlertsBtn) toggleAlertsBtn.addEventListener('click', async () => {
     if (state.alertsEnabled) {
@@ -6806,7 +7105,8 @@ function bindEvents() {
       state.tab = 'entreno';
       saveState(); render();
     } else {
-      selectDateAndSync(state.selectedDate, true);
+      state.tab = 'entreno';
+      saveState(); render();
     }
   });
   const advBtn = document.getElementById('advanceSundayWeekBtn');
@@ -7458,7 +7758,7 @@ render();
     if (dateChanged || curKey !== lastMinuteKey) {
       lastMinuteKey = curKey;
       updateHeader();
-      if (state.tab === 'hoy' && !isTyping && !state._showCheckinForm) {
+      if (state.tab === 'hoy' && !isTyping && !state._showCheckinForm && !state._editTodoId) {
         render();
       } else if (dateChanged && !isTyping) {
         render();
