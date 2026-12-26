@@ -886,7 +886,7 @@ html, body {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '10.7';
+const APP_BUILD_VERSION = '10.8';
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -1149,17 +1149,17 @@ const DEFAULT_EXERCISES = [
     muscles: [{ label: 'Sistema aeróbico / Oxidación grasa', role: 'primary' }, { label: 'Glúteo / Gemelos', role: 'secondary' }],
     cues: { spine: 'Erguido firme, nunca inclinado hacia atrás.', scapula: 'Hombros sueltos, pecho abierto.', arms: 'Manos sueltas braceando (cero barandas).', pelvis: 'Paso enérgico 4,8–5,5 km/h a 6–8% de inclinación.' },
     swap: [] },
-  { id: 'hip_stretch', day: 'active_recovery', order: 2, nameEs: 'Estiramiento psoas / flexores', nameEn: 'Posterior-Tilt Hip Flexor Stretch', pattern: 'core', sets: 3, repMin: 45, repMax: 45, targetRir: 'Suave', restSec: 30, tempo: 'Isométrico',
+  { id: 'hip_stretch', day: 'active_recovery', order: 3, nameEs: 'Estiramiento psoas / flexores', nameEn: 'Posterior-Tilt Hip Flexor Stretch', pattern: 'mobility', sets: 3, repMin: 45, repMax: 45, targetRir: 'Suave', restSec: 30, tempo: 'Isométrico',
     equipment: { machine: 'Colchoneta', attachment: 'Peso corporal' },
     muscles: [{ label: 'Psoas ilíaco / Recto femoral', role: 'primary' }, { label: 'Glúteo mayor', role: 'secondary' }],
     cues: { spine: 'Vertical, cero arqueo lumbar.', scapula: 'Relajada.', arms: 'En cadera.', pelvis: 'Meté cola y apretá glúteo trasero.' },
     swap: [] },
-  { id: 'wallslide', day: 'active_recovery', order: 3, nameEs: 'Wall slides (movilidad torácica)', nameEn: 'Wall Slide Scapular Prep', pattern: 'core', sets: 3, repMin: 12, repMax: 12, targetRir: 'Suave', restSec: 45, tempo: '3-1-2',
+  { id: 'wallslide', day: 'active_recovery', order: 4, nameEs: 'Wall slides (movilidad torácica)', nameEn: 'Wall Slide Scapular Prep', pattern: 'mobility', sets: 3, repMin: 12, repMax: 12, targetRir: 'Suave', restSec: 45, tempo: '3-1-2',
     equipment: { machine: 'Pared lisa', attachment: 'Sin carga' },
     muscles: [{ label: 'Trapecio inferior / Serrato anterior', role: 'primary' }],
     cues: { spine: 'Cabeza, escápulas y lumbar pegadas a pared.', scapula: 'Costillas bajas.', arms: 'Deslizá codos/muñecas arriba.', pelvis: 'Pies 15 cm adelante.' },
     swap: [] },
-  { id: 'plank_rkc', day: 'active_recovery', order: 4, nameEs: 'Plancha RKC (máxima tensión)', nameEn: 'RKC High-Tension Plank', pattern: 'core', sets: 3, repMin: 30, repMax: 30, targetRir: '—', restSec: 60, tempo: 'Isométrico',
+  { id: 'plank_rkc', day: 'active_recovery', order: 2, nameEs: 'Plancha RKC (máxima tensión)', nameEn: 'RKC High-Tension Plank', pattern: 'core', sets: 3, repMin: 30, repMax: 30, targetRir: '—', restSec: 60, tempo: 'Isométrico',
     equipment: { machine: 'Colchoneta', attachment: 'Peso corporal' },
     muscles: [{ label: 'Core anterior / Glúteos', role: 'primary' }],
     cues: { spine: 'Línea recta perfecta.', scapula: 'Empujar suave lejos del suelo.', arms: 'Tirar codos hacia pies sin moverlos.', pelvis: 'Retroversión pélvica y glúteos al 100%.' },
@@ -1225,6 +1225,18 @@ const DEFAULT_EXERCISES = [
     swap: ['deadbug'] },
 
   // MOTOR AERÓBICO Y RECUPERACIÓN RÁPIDA (ZONA 2 · HIIT VO2 MÁX · RESPIRACIÓN 4-7)
+  { id: 'z2_lower_a', day: 'lower_a', order: 7, nameEs: 'Caminata Zona 2 descarga post-pierna (10 min · 3–5%)', nameEn: 'Post-Leg Incline Zone 2 Flush Walk', pattern: 'cardio', sets: 1, repMin: 10, repMax: 10, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
+    equipment: { machine: 'Cinta inclinada suave: 3–5% · 4,5–5,0 km/h', attachment: 'Sin barandas · paso suelto para drenar piernas' },
+    specs: { incline: '3% a 5% (suave post-Hack/RDL)', speed: '4,5 a 5,0 km/h', duration: '10 min post-pierna', test: 'Respiración nasal fluida; ayuda a bajar lactato y rigidez sin fatigar cuádriceps.', cooldown: '2 min plano (0%) a 3,5 km/h antes de elongar.' },
+    muscles: [{ label: 'Sistema cardiovascular / Descarga piernas', role: 'primary' }, { label: 'Glúteos / Gemelos', role: 'secondary' }],
+    cues: { spine: 'Erguido sin apoyarte en barandas.', scapula: 'Hombros relajados.', arms: 'Braceo natural.', pelvis: '10 min suaves a 3–5% para soltar piernas antes de elongar.' },
+    swap: ['walk_z2'] },
+  { id: 'z2_lower_b', day: 'lower_b', order: 6, nameEs: 'Caminata Zona 2 en cinta (12 min · 5–6%)', nameEn: 'Post-Posterior Chain Zone 2 Walk', pattern: 'cardio', sets: 1, repMin: 12, repMax: 12, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
+    equipment: { machine: 'Cinta inclinada: 5–6% · 4,8–5,2 km/h', attachment: 'Brazos sueltos (sin barandas) · 2 min plano al cerrar' },
+    specs: { incline: '5% a 6%', speed: '4,8 a 5,2 km/h', duration: '12 min post-glúteo/femoral', test: 'Respiración nasal continua; potencia quema aeróbica y flujo sanguíneo sin impacto articular.', cooldown: '2 min plano (0%) a 3,5 km/h.' },
+    muscles: [{ label: 'Sistema cardiovascular / Mitocondrias', role: 'primary' }, { label: 'Glúteos / Isquios', role: 'secondary' }],
+    cues: { spine: 'Erguido sin agarrarte de barandas.', scapula: 'Hombros sueltos.', arms: 'Braceo fluido.', pelvis: '12 min a 5–6% y 4,8–5,2 km/h.' },
+    swap: ['walk_z2'] },
   { id: 'z2_finish', day: 'upper_a', order: 8, nameEs: 'Finisher Zona 2 en cinta (15 min · 6–8%)', nameEn: 'Incline Treadmill Zone 2 Finisher', pattern: 'cardio', sets: 1, repMin: 15, repMax: 15, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
     equipment: { machine: 'Cinta inclinada: 6–8% · 4,8–5,5 km/h', attachment: 'Brazos sueltos (sin barandas) · 2 min plano 3,5 km/h al cerrar' },
     specs: { incline: '6% a 8% (no plana)', speed: '4,8 a 5,5 km/h', duration: '15 min post-pesas', test: 'Respiración nasal/frase corta sin cortarte; si te ahogás bajá 0,5 km/h.', cooldown: '2 min plano (0%) a 3,5 km/h + 4 respiraciones 4s/7s.' },
@@ -1250,7 +1262,7 @@ const DEFAULT_EXERCISES = [
     muscles: [{ label: 'Dorsales / Pectoral / Deltoides', role: 'primary' }],
     cues: { spine: 'Columna neutra relajada.', scapula: 'Hombros bajos lejos de las orejas.', arms: 'Estiramiento progresivo sin rebotar.', pelvis: 'Exhalá largo para soltar la tensión.' },
     swap: ['wallslide'] },
-  { id: 'stretch_lower_a', day: 'lower_a', order: 7, nameEs: 'Elongación Pierna A (Cuádriceps · Isquios · Psoas · 5 min)', nameEn: 'Lower Body A Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
+  { id: 'stretch_lower_a', day: 'lower_a', order: 8, nameEs: 'Elongación Pierna A (Cuádriceps · Isquios · Psoas · 5 min)', nameEn: 'Lower Body A Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
     equipment: { machine: 'Colchoneta + pared/banco', attachment: 'Sin rebotes · respiración lenta' },
     specs: { incline: 'Sin carga (peso corporal)', speed: '35–45 segundos fijos por lado', duration: '5 min totales al cerrar', test: 'Estiramiento profundo pero respirable; aflojá al exhalar.', cooldown: '1) Psoas en estocada 40s c/lado · 2) Cuádriceps de pie/colchoneta 40s · 3) Isquios sentado 40s · 4) Gemelos en escalón/pared 30s.' },
     muscles: [{ label: 'Psoas / Cuádriceps / Isquios / Gemelos', role: 'primary' }],
@@ -1262,7 +1274,7 @@ const DEFAULT_EXERCISES = [
     muscles: [{ label: 'Pectoral / Tríceps / Espalda alta', role: 'primary' }],
     cues: { spine: 'Columna neutra.', scapula: 'Escápulas relajadas.', arms: 'Codo suave al estirar tríceps.', pelvis: 'Respiración lenta 4s/7s al cerrar.' },
     swap: ['wallslide'] },
-  { id: 'stretch_lower_b', day: 'lower_b', order: 6, nameEs: 'Elongación Pierna B (Glúteos · Isquios · Lumbar · 5 min)', nameEn: 'Lower Body B Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
+  { id: 'stretch_lower_b', day: 'lower_b', order: 7, nameEs: 'Elongación Pierna B (Glúteos · Isquios · Lumbar · 5 min)', nameEn: 'Lower Body B Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
     equipment: { machine: 'Colchoneta', attachment: 'Sin rebotes · respiración lenta' },
     specs: { incline: 'Sin carga (peso corporal)', speed: '40 segundos fijos por lado', duration: '5 min totales al cerrar', test: 'Aflojá glúteo y zona lumbar sin tirar de rodillas.', cooldown: '1) Glúteo figura-4 boca arriba 45s c/lado · 2) Isquios acostado 40s c/lado · 3) Aductores mariposa 40s · 4) Rodillas al pecho (lumbar) 40s.' },
     muscles: [{ label: 'Glúteos / Isquios / Aductores / Lumbar', role: 'primary' }],
@@ -1310,6 +1322,8 @@ const FAULT_MAP = {
   legcurl: { bad: 'Levantar la pelvis del apoyo para completar la flexión.', risk: ['Zona lumbar', 'Inserción isquio'], good: 'Cadera clavada al apoyo y excéntrico lento de 3 segundos.' },
   hip_abd: { bad: 'Cerrar las piernas de golpe perdiendo tensión.', risk: ['Articulación sacroilíaca', 'Aductores'], good: 'Apertura controlada con pausa 1 s afuera sin rebotar.' },
   pallof: { bad: 'Dejar que el cable gire hombros o cadera.', risk: ['Lumbar (rotación con carga)'], good: 'Resistencia anti-rotación total con glúteos firmes y brazos al frente.' },
+  z2_lower_a: { bad: 'Subir demasiada pendiente o caminar rígido agarrado de las barandas.', risk: ['Sobrecarga gemelos/lumbar'], good: 'Paso suelto y suave (3–5%), postura erguida y respiración nasal 10 minutos.' },
+  z2_lower_b: { bad: 'Correr o jadear fuerte cuando el objetivo es Zona 2 aeróbica.', risk: ['Fatiga SNC innecesaria'], good: 'Ritmo constante a 5–6% sin barandas, respiración nasal fluida 12 minutos.' },
   z2_finish: { bad: 'Agarrarte de las barandas o subir demasiado el ritmo hasta jadearte.', risk: ['Cuello / Trapecios', 'Fatiga innecesaria'], good: 'Postura erguida, respiración nasal fluida y ritmo constante de 15 minutos.' },
   breath_rec: { bad: 'Respirar rápido con el pecho levantando los hombros.', risk: ['Tensión cervical', 'Mala recuperación'], good: 'Inhalar 4 segundos lento hacia el abdomen y exhalar 7 segundos largos.' },
   hiit_bike: { bad: 'Encorvar la espalda baja, rebotar en el asiento y abrir las rodillas hacia afuera.', risk: ['Zona lumbar', 'Rodillas'], good: 'Espalda neutra, hombros sueltos, pedaleo fluido 30 s fuerte y 60 s suave bajando pulsaciones.' },
@@ -1362,7 +1376,7 @@ const VIDEO_PATHS = {
   pallof: 'Video/5. Piernas 2/33. pallof.mp4',
   stretch_lower_b: 'Video/5. Piernas 2/34. stretch_lower_b.mp4'
 };
-const VIDEO_SHARE = { lat_b: 'lat_cable', z2_finish: 'walk_z2' }; // Elevaciones laterales comparten 1 solo video
+const VIDEO_SHARE = { lat_b: 'lat_cable', z2_finish: 'walk_z2', z2_lower_a: 'walk_z2', z2_lower_b: 'walk_z2' }; // Elevaciones laterales comparten 1 solo video
 const VIDEO_READY = { hiit_bike: true, stretch_upper_b: true, stretch_lower_b: true, cable_crunch: true, stretch_upper_a: true, stretch_lower_a: true, breath_rec: true, hanging_leg: true, pulldown: true, incline_db: true, row_chest: true, lat_cable: true, facepull: true, curl_db: true, hack: true, rdl: true, bulg: true, legext: true, calf: true, deadbug: true, walk_z2: true, hip_stretch: true, wallslide: true, plank_rkc: true, pullup_wide: true, flat_press: true, one_arm_row: true, pec_deck: true, tri_push: true, hip_thrust: true, legpress: true, legcurl: true, hip_abd: true, pallof: true };
 
 function getVideoKey(exId) { return VIDEO_SHARE[exId] || exId; }
@@ -5084,9 +5098,26 @@ function renderEntreno() {
     { id: 'upper_b', label: `${dowFor(3)} (D4) · Torso B` },
     { id: 'lower_b', label: `${dowFor(4)} (D5) · Pierna B` }
   ];
-  const dayEx = DEFAULT_EXERCISES.filter(e => e.day === state.activeDay);
+  const getExBlock = (item) => {
+    if (item.pattern === 'core') return { key: 'core', icon: '🔥', label: 'Zona Media', short: 'Core', color: '#F59E0B' };
+    if (item.pattern === 'cardio') return { key: 'cardio', icon: '🫀', label: 'Aeróbico', short: 'Cardio', color: '#38BDF8' };
+    if (item.pattern === 'mobility') return { key: 'elong', icon: '🧘', label: 'Elongación', short: 'Elong', color: '#A78BFA' };
+    return { key: 'fuerza', icon: '🏋️', label: 'Fuerza', short: 'Fuerza', color: '#5EEAD4' };
+  };
+  const dayEx = DEFAULT_EXERCISES.filter(e => e.day === state.activeDay).sort((a, b) => (a.order || 0) - (b.order || 0));
   const ex = dayEx.find(e => e.id === state.activeExId) || dayEx[0];
   state.activeExId = ex.id;
+  const exBlock = getExBlock(ex);
+  const blockDefs = [
+    { key: 'fuerza', icon: '🏋️', label: 'Fuerza' },
+    { key: 'core', icon: '🔥', label: 'Zona Media' },
+    { key: 'cardio', icon: '🫀', label: 'Aeróbico' },
+    { key: 'elong', icon: '🧘', label: 'Elongación' }
+  ].map(b => {
+    const items = dayEx.filter(it => getExBlock(it).key === b.key);
+    const doneEx = items.filter(it => getSetRows(it).every(r => r.done)).length;
+    return Object.assign({}, b, { items, doneEx, firstId: items[0] ? items[0].id : '' });
+  }).filter(b => b.items.length > 0);
   const rows = getSetRows(ex);
   const anyPain = rows.some(r => r.pain);
   const allTopHit = rows.every(r => r.done && Number(r.r) >= ex.repMax && !r.pain && Number(r.w) > 0);
@@ -5100,12 +5131,25 @@ function renderEntreno() {
 
     ${meta.type === 'deload' ? `<div class="banner warn"><strong>Semana ${state.currentWeek} (${meta.block}):</strong> hacé solo la mitad de series, bajá 10–15% la carga y dejá RIR 3–4 para recuperar.</div>` : ''}
 
+    <!-- Bloques del día: Fuerza · Zona Media · Aeróbico · Elongación -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:10px;">
+      ${blockDefs.map(b => {
+        const isAct = exBlock.key === b.key;
+        const isDone = b.doneEx === b.items.length;
+        return `<button type="button" class="btn xs ${isAct ? 'primary' : ''}" data-ex="${b.firstId}" style="min-height:40px;justify-content:space-between;padding:6px 10px;${isDone && !isAct ? 'border-color:rgba(74,222,128,.55);color:#4ADE80;' : ''}">
+          <span>${b.icon} ${b.label}</span>
+          <span class="num" style="font-size:12px;opacity:.9;">${b.doneEx}/${b.items.length}${isDone ? '✓' : ''}</span>
+        </button>`;
+      }).join('')}
+    </div>
+
     <!-- Mobile horizontal exercise picker -->
     <div class="h-strip mobile-ex-strip">
       ${dayEx.map(item => {
         const r = getSetRows(item);
         const doneC = r.filter(x => x.done).length;
-        return `<button type="button" class="day-pill ${item.id === ex.id ? 'active' : ''}" data-ex="${item.id}">${item.order}. ${item.nameEs.split(' ')[0]} ${item.nameEs.split(' ')[1] || ''} (${doneC}/${item.sets})</button>`;
+        const blk = getExBlock(item);
+        return `<button type="button" class="day-pill ${item.id === ex.id ? 'active' : ''}" data-ex="${item.id}">${blk.icon} ${item.order}. ${item.nameEs.split(' ')[0]} ${item.nameEs.split(' ')[1] || ''} (${doneC}/${item.sets})</button>`;
       }).join('')}
     </div>
 
@@ -5118,7 +5162,7 @@ function renderEntreno() {
           const hasP = r.some(x => x.pain);
           return `<button type="button" class="ex-btn ${item.id === ex.id ? 'active' : ''}" data-ex="${item.id}">
             <div>
-              <div class="nm">${item.order}. ${item.nameEs}</div>
+              <div class="nm">${getExBlock(item).icon} ${item.order}. ${item.nameEs}</div>
               <div class="mt num">${item.sets}×${item.repMin === item.repMax ? item.repMin : item.repMin + '–' + item.repMax} · RIR ${item.targetRir} · ${item.restSec ? item.restSec + 's' : 'libre'}</div>
             </div>
             <span class="tag ${hasP ? 'pain' : doneC === item.sets ? 'done' : ''}">${hasP ? 'Dolor' : doneC + '/' + item.sets}</span>
@@ -5129,6 +5173,7 @@ function renderEntreno() {
       <div class="card">
         <div class="media-head">
           <div>
+            <div style="margin-bottom:4px;"><span class="tag" style="border-color:${exBlock.color};color:${exBlock.color};font-size:11.5px;">${exBlock.icon} ${exBlock.label}</span></div>
             <h2 style="margin:0;">${ex.order}. ${ex.nameEs}</h2>
             <div class="muted num">${ex.sets}×${ex.repMin === ex.repMax ? ex.repMin : ex.repMin + '–' + ex.repMax} · RIR ${ex.targetRir} · Tempo ${ex.tempo}</div>
             ${state.activeRotations && state.activeRotations[ex.id] ? `<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="tag warn">Rotado → ${state.activeRotations[ex.id]}</span><button type="button" class="btn xs" id="restoreRotBtn">Restaurar</button></div>` : ''}
