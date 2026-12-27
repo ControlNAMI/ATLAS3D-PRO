@@ -886,7 +886,16 @@ html, body {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '10.8';
+const APP_BUILD_VERSION = '11.0';
+function normDecStr(v) {
+  return String(v == null ? '' : v).trim().replace(',', '.').replace(/[^0-9.-]/g, '');
+}
+function parseDec(v, fb = 0) {
+  const s = normDecStr(v);
+  if (!s || s === '.' || s === '-') return fb;
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : fb;
+}
 (function initAutoUpdater() {
   try {
     if (!/^https?:$/i.test(location.protocol)) return;
@@ -1379,6 +1388,91 @@ const VIDEO_PATHS = {
 const VIDEO_SHARE = { lat_b: 'lat_cable', z2_finish: 'walk_z2', z2_lower_a: 'walk_z2', z2_lower_b: 'walk_z2' }; // Elevaciones laterales comparten 1 solo video
 const VIDEO_READY = { hiit_bike: true, stretch_upper_b: true, stretch_lower_b: true, cable_crunch: true, stretch_upper_a: true, stretch_lower_a: true, breath_rec: true, hanging_leg: true, pulldown: true, incline_db: true, row_chest: true, lat_cable: true, facepull: true, curl_db: true, hack: true, rdl: true, bulg: true, legext: true, calf: true, deadbug: true, walk_z2: true, hip_stretch: true, wallslide: true, plank_rkc: true, pullup_wide: true, flat_press: true, one_arm_row: true, pec_deck: true, tri_push: true, hip_thrust: true, legpress: true, legcurl: true, hip_abd: true, pallof: true };
 
+
+const EX_ALTERNATIVES = {
+  pulldown:        { name: 'Jalón agarre prono ancho o Dominadas asistidas', cue: 'Pecho firme, bajá codos a los bolsillos en 3 s sin balancear lumbar.', video: 'Video/Reemplazos/pulldown_alt.mp4' },
+  incline_db:      { name: 'Press inclinado en máquina o Smith (30°)', cue: 'Escápulas atrás, codos a 45° del torso y bajada controlada 3 s.', video: 'Video/Reemplazos/incline_db_alt.mp4' },
+  row_chest:       { name: 'Remo en polea baja sentado (agarre neutro)', cue: 'Torso fijo, tirá al ombligo y frená 1 s juntando escápulas.', video: 'Video/Reemplazos/row_chest_alt.mp4' },
+  lat_cable:       { name: 'Elevaciones laterales con mancuernas', cue: 'Leve inclinación frontal, subí codos hasta altura de hombro sin encoger trapecio.', video: 'Video/Reemplazos/lat_cable_alt.mp4' },
+  facepull:        { name: 'Pájaros en peck deck inverso o mancuernas', cue: 'Hombros bajos, abrí brazos llevando codos atrás sin arquear lumbar.', video: 'Video/Reemplazos/facepull_alt.mp4' },
+  curl_db:         { name: 'Curl de bíceps en polea baja con barra/soga', cue: 'Codos pegados a las costillas, subí sin impulsar la espalda y bajá en 3 s.', video: 'Video/Reemplazos/curl_db_alt.mp4' },
+  cable_crunch:    { name: 'Crunch abdominal en colchoneta con disco', cue: 'Enroscá costillas hacia la pelvis exhalando fuerte, sin tirar del cuello.', video: 'Video/Reemplazos/cable_crunch_alt.mp4' },
+  z2_finish:       { name: 'Bicicleta fija Zona 2 (15 min · ritmo constante)', cue: 'Respiración nasal fluida, cadencia 75–85 rpm sin jadear.', video: 'Video/Reemplazos/z2_finish_alt.mp4' },
+  stretch_upper_a: { name: 'Elongación Torso A en marco de puerta y barra', cue: '35–40 s por lado exhalando largo, sin rebotes.', video: 'Video/Reemplazos/stretch_upper_a_alt.mp4' },
+  hack:            { name: 'Sentadilla en máquina Smith (pies adelantados)', cue: 'Pies medio paso adelante de la barra, talones firmes, bajada 3 s al paralelo.', video: 'Video/Reemplazos/hack_alt.mp4' },
+  rdl:             { name: 'Peso muerto rumano con mancuernas', cue: 'Cadera bien atrás, mancuernas pegadas a los muslos, espalda neutra plana.', video: 'Video/Reemplazos/rdl_alt.mp4' },
+  bulg:            { name: 'Estocada estática (Split Squat) con mancuernas', cue: 'Dos pies en el piso, cadera cuadrada y bajá recto sin colapsar rodilla.', video: 'Video/Reemplazos/bulg_alt.mp4' },
+  legext:          { name: 'Sentadilla Goblet con talones elevados en disco', cue: 'Mancuerna al pecho, torso vertical, rodillas adelante bajando en 3 s.', video: 'Video/Reemplazos/legext_alt.mp4' },
+  calf:            { name: 'Gemelos a 1 pierna en escalón con mancuerna', cue: 'Rodilla casi estirada, bajá profundo, pausa 2 s abajo sin rebotar y subí firme.', video: 'Video/Reemplazos/calf_alt.mp4' },
+  deadbug:         { name: 'Plancha frontal con retroversión pélvica (Hollow)', cue: 'Lumbar plana, glúteos y abdomen duros exhalando lento.', video: 'Video/Reemplazos/deadbug_alt.mp4' },
+  z2_lower_a:      { name: 'Bici fija suave descarga (10 min · baja resistencia)', cue: 'Pedaleo liviano 75 rpm para drenar piernas sin fatigar cuádriceps.', video: 'Video/Reemplazos/z2_lower_a_alt.mp4' },
+  stretch_lower_a: { name: 'Elongación Pierna A sentado y de pie en colchoneta', cue: 'Cuádriceps, isquios y psoas 40 s c/lado con espalda neutra.', video: 'Video/Reemplazos/stretch_lower_a_alt.mp4' },
+  walk_z2:         { name: 'Elíptico o Bici fija Zona 2 (30–35 min)', cue: 'Ritmo conversacional, respiración nasal continua.', video: 'Video/Reemplazos/walk_z2_alt.mp4' },
+  plank_rkc:       { name: 'Plancha frontal sobre antebrazos con apriete de glúteo', cue: 'Codos tiran hacia pies, glúteos trabados 30 s sin quebrar cintura.', video: 'Video/Reemplazos/plank_rkc_alt.mp4' },
+  hip_stretch:     { name: 'Estiramiento psoas de pie en zancada larga', cue: 'Apretá glúteo de la pierna trasera y llevá cadera suave adelante 45 s.', video: 'Video/Reemplazos/hip_stretch_alt.mp4' },
+  wallslide:       { name: 'Ángeles de suelo boca arriba (Floor Slides)', cue: 'Lumbar y dorsos de mano tocando el piso mientras deslizás brazos arriba.', video: 'Video/Reemplazos/wallslide_alt.mp4' },
+  breath_rec:      { name: 'Respiración 4-7 sentado con piernas apoyadas', cue: 'Inhalá 4 s por nariz inflando panza, exhalá 7 s lento por boca.', video: 'Video/Reemplazos/breath_rec_alt.mp4' },
+  pullup_wide:     { name: 'Jalón al pecho en polea agarre amplio', cue: 'Pecho arriba, bajá la barra a la clavícula sin tirar el cuerpo atrás.', video: 'Video/Reemplazos/pullup_wide_alt.mp4' },
+  flat_press:      { name: 'Press plano con mancuernas en banco', cue: 'Pies firmes, codos a 45°, bajada controlada 3 s hasta alinear con pecho.', video: 'Video/Reemplazos/flat_press_alt.mp4' },
+  one_arm_row:     { name: 'Remo unilateral en polea baja', cue: 'Cadera fija sin rotar torso, llevá el codo pegado hacia la cadera.', video: 'Video/Reemplazos/one_arm_row_alt.mp4' },
+  pec_deck:        { name: 'Aperturas con mancuernas en banco plano', cue: 'Codos semiflexionados fijos, abrí sintiendo el pecho sin bajar de más.', video: 'Video/Reemplazos/pec_deck_alt.mp4' },
+  tri_push:        { name: 'Extensión de tríceps sobre cabeza con mancuerna', cue: 'Codos cerrados apuntando arriba, bajá lento detrás de la nuca y extendé.', video: 'Video/Reemplazos/tri_push_alt.mp4' },
+  lat_b:           { name: 'Elevaciones laterales en polea baja', cue: 'Tensión continua desde abajo, subí hasta paralelo al piso en control.', video: 'Video/Reemplazos/lat_cable_alt.mp4' },
+  hanging_leg:     { name: 'Elevación de piernas acostado en banco o colchoneta', cue: 'Lumbar siempre pegada al apoyo, subí pelvis al final sin balanceo.', video: 'Video/Reemplazos/hanging_leg_alt.mp4' },
+  hiit_bike:       { name: 'HIIT en Cinta o Remo (8×30s fuerte / 60s suave)', cue: '30 s exigido con buena técnica + 60 s caminata/remo suave.', video: 'Video/Reemplazos/hiit_bike_alt.mp4' },
+  stretch_upper_b: { name: 'Elongación Pecho y Tríceps asistida con pared', cue: '35–40 s por lado respirando profundo sin forzar hombro.', video: 'Video/Reemplazos/stretch_upper_b_alt.mp4' },
+  hip_thrust:      { name: 'Puente de glúteo en colchoneta con mancuerna o barra', cue: 'Pies firmes, subí apretando glúteos 1 s arriba sin arquear lumbar.', video: 'Video/Reemplazos/hip_thrust_alt.mp4' },
+  legpress:        { name: 'Sentadilla Goblet pesada con mancuerna', cue: 'Espalda neutra, bajá entre las rodillas controlado en 3 s.', video: 'Video/Reemplazos/legpress_alt.mp4' },
+  legcurl:         { name: 'Curl femoral con mancuerna acostado o deslizamiento en suelo', cue: 'Cadera pegada al banco/piso, flexión controlada con bajada de 3 s.', video: 'Video/Reemplazos/legcurl_alt.mp4' },
+  hip_abd:         { name: 'Caminata lateral con banda elástica (Monster Walk)', cue: 'Semiflexión de rodilla, pasos firmes manteniendo tensión en glúteo medio.', video: 'Video/Reemplazos/hip_abd_alt.mp4' },
+  pallof:          { name: 'Toque de hombros en plancha (Shoulder Taps)', cue: 'Pies algo separados, tocá hombro opuesto sin rotar la cadera.', video: 'Video/Reemplazos/pallof_alt.mp4' },
+  z2_lower_b:      { name: 'Elíptico o Bici fija Zona 2 (12 min)', cue: 'Ritmo suave constante y respiración nasal fluida.', video: 'Video/Reemplazos/z2_lower_b_alt.mp4' },
+  stretch_lower_b: { name: 'Elongación Figura 4 (glúteos) e isquios en colchoneta', cue: '40 s por lado soltando tensión lumbar con exhalación larga.', video: 'Video/Reemplazos/stretch_lower_b_alt.mp4' }
+};
+
+const MODULAR_FOOD = {
+  proteinas: [
+    { id: 'pollo', label: 'Pechuga de pollo', ojo: '1 palma y media (~170 g)', kcal: 280, p: 52, cook: 'Antiadherente con 1 cdta aceite + 1 ajo + especias (pimentón/orégano/limón). Si se seca, chorrito de agua.' },
+    { id: 'patamuslo', label: '1/4 Pollo pata-muslo sin piel', ojo: '1 pata-muslo entera', kcal: 365, p: 44, cook: 'Al horno con ajo, limón y provenzal (35–40 min) o sartén tapada con un chorrito de agua.' },
+    { id: 'carne', label: 'Carne magra (nalga/cuadril/lomo)', ojo: '1 palma y media (~170 g)', kcal: 270, p: 38, cook: 'Plancha o sartén bien caliente con 1 cdta aceite: 3 min por lado + sal y pimienta al final.' },
+    { id: 'merluza', label: 'Filet de merluza', ojo: '1 palma y media (~200 g)', kcal: 190, p: 36, cook: 'Sartén antiadherente o horno con limón, ajo y perejil (4–5 min por lado, sin empanar).' },
+    { id: 'atun_huevos', label: '1 lata atún al natural + 2 huevos', ojo: '1 lata + 2 huevos', kcal: 255, p: 38, cook: 'Escurrí el atún, mezclá con huevos duros o revueltos en antiadherente con pizca de sal y pimienta.' },
+    { id: 'huevos_jamon', label: '2 huevos + jamón cocido natural', ojo: '2 huevos + 2–3 fetas', kcal: 200, p: 22, cook: 'Huevos revueltos o a la plancha en antiadherente (sin extra aceite o 1/2 cdta) + jamón común.' },
+    { id: 'huevos2', label: '2 huevos (enteros)', ojo: '2 unidades', kcal: 140, p: 12, cook: 'Duros (10 min hervidos) o revueltos a fuego medio en antiadherente.' },
+    { id: 'none', label: 'Sin proteína (solo acompañamiento)', ojo: '—', kcal: 0, p: 0, cook: '' }
+  ],
+  carbos: [
+    { id: 'arroz', label: 'Arroz común / parboil', ojo: '1 puño cerrado cocido (½ taza seco)', kcal: 245, p: 5, cook: 'Hervido con sal y 1 diente de ajo; si querés sabor sumá cúrcuma o perejil sin manteca.' },
+    { id: 'fideos', label: 'Fideos secos', ojo: '1 puño cerrado cocido (½ taza seco)', kcal: 245, p: 8, cook: 'Al dente; mezclalos directo con el jugo del pollo/carne y ajo para evitar salsas pesadas.' },
+    { id: 'papa', label: 'Papa', ojo: '1 papa mediana (tamaño de 1 puño)', kcal: 175, p: 4, cook: 'En cubos al horno/airfryer con pimentón y 1 cdta aceite, o hervida/puré con chorrito de leche común.' },
+    { id: 'batata', label: 'Batata', ojo: '1 batata mediana (tamaño de 1 puño)', kcal: 185, p: 3, cook: 'En bastones al horno con romero y sal (25 min) o hervida.' },
+    { id: 'pan', label: 'Pan común o integral', ojo: '2 rodajas', kcal: 165, p: 6, cook: 'Tostado en sartén o tostadora.' },
+    { id: 'none', label: 'Sin carbohidrato (noche liviana)', ojo: '—', kcal: 0, p: 0, cook: '' }
+  ],
+  verduras: [
+    { id: 'ensalada', label: 'Ensalada mixta (lechuga/tomate/zanahoria)', ojo: '2 manos abiertas (½ plato)', kcal: 50, p: 2, cook: 'Cruda con limón o vinagre + sal (el aceite medilo aparte en la casilla de Grasa).' },
+    { id: 'zapallito', label: 'Zapallito / zucchini salteado', ojo: '2 manos abiertas (½ plato)', kcal: 55, p: 3, cook: 'En cubos en la misma sartén del pollo con cebolla, ajo y un chorrito de agua.' },
+    { id: 'brocoli', label: 'Brócoli salteado / vapor', ojo: '2 manos abiertas (½ plato)', kcal: 60, p: 4, cook: '5 min hervido/vapor y vuelta rápida en sartén con ajo y limón.' },
+    { id: 'jardinera', label: 'Lata ensalada jardinera (enjuagada)', ojo: '1 lata escurrida', kcal: 115, p: 4, cook: 'Enjuagala bajo la canilla para bajar la sal de la lata; fría o salteada 2 min.' },
+    { id: 'morron_ceb', label: 'Morrón + cebolla grillados', ojo: '2 manos abiertas', kcal: 70, p: 2, cook: 'En tiras en sartén tapada a fuego medio con orégano y pizca de sal.' },
+    { id: 'none', label: 'Sin verdura', ojo: '—', kcal: 0, p: 0, cook: '' }
+  ],
+  grasas: [
+    { id: 'aceite1', label: 'Aceite común (oliva o girasol)', ojo: '1 cucharadita de té (5 ml)', kcal: 45, p: 0, cook: 'Usá cuchara de té (nunca directo de la botella).' },
+    { id: 'palta_half', label: 'Palta (½ unidad)', ojo: '½ palta mediana', kcal: 120, p: 2, cook: 'Pisada con limón y sal o en rodajas sobre la ensalada/tostada.' },
+    { id: 'palta_qtr', label: 'Palta (¼ unidad)', ojo: '¼ palta', kcal: 60, p: 1, cook: 'Ideal pisada sobre pan tostado (reemplaza queso untable light).' },
+    { id: 'queso_comun', label: 'Queso común (tybo / cremoso / Port Salut)', ojo: '1 dedo pulgar o 1 feta (~30 g)', kcal: 95, p: 7, cook: 'Derretilo sobre el pollo/huevos al apagar el fuego o en sándwich.' },
+    { id: 'none', label: 'Sin grasa extra', ojo: '—', kcal: 0, p: 0, cook: '' }
+  ],
+  frutas: [
+    { id: 'none', label: 'Sin fruta', ojo: '—', kcal: 0, p: 0 },
+    { id: 'banana', label: 'Banana', ojo: '1 unidad mediana', kcal: 105, p: 1 },
+    { id: 'manzana', label: 'Manzana', ojo: '1 unidad mediana', kcal: 85, p: 0 },
+    { id: 'naranja', label: 'Naranja / Mandarina', ojo: '1 unidad mediana', kcal: 75, p: 1 },
+    { id: 'pera', label: 'Pera', ojo: '1 unidad mediana', kcal: 90, p: 1 }
+  ]
+};
+
 function getVideoKey(exId) { return VIDEO_SHARE[exId] || exId; }
 
 function buildPrompt(ex) {
@@ -1704,9 +1798,9 @@ function computeAdaptiveAdjustment() {
 
 const DEFAULT_RECENT_BY_SLOT = {
   'Desayuno': [
-    { name: 'Café c/ leche + 2 tostadas + q. crema + merm. BC', kcal: 270, p: 11 },
+    { name: 'Café c/ leche + 2 tostadas + 1/4 palta + 1 huevo', kcal: 295, p: 13 },
     { name: 'Café c/ leche + 2 huevos revueltos', kcal: 235, p: 17 },
-    { name: 'Mate + 2 tostadas con queso crema', kcal: 230, p: 10 },
+    { name: 'Mate + 2 tostadas con 1 feta queso común + 1 huevo', kcal: 300, p: 16 },
     { name: 'Café c/ leche + 1 fruta', kcal: 180, p: 6 }
   ],
   'Almuerzo': [
@@ -1717,7 +1811,7 @@ const DEFAULT_RECENT_BY_SLOT = {
   ],
   'Merienda': [
     { name: '1 fruta (banana/manzana)', kcal: 85, p: 1 },
-    { name: 'Café c/ leche + 1 tostada c/ queso crema', kcal: 195, p: 11 },
+    { name: 'Café c/ leche + 1 tostada c/ jamón y queso común', kcal: 255, p: 16 },
     { name: '2 huevos duros', kcal: 140, p: 12 },
     { name: 'Sándwich integral de jamón y queso', kcal: 310, p: 16 }
   ],
@@ -2369,7 +2463,10 @@ async function callGeminiMultimodal({ text, base64Data, mimeType, mode }) {
   const sysPrompt = [
     'Sos el motor multimodal 360 de Atlas Bio3D Pro (nutricion deportiva, fisiologia y entrenamiento).',
     `Contexto hoy (${iso}): objetivo ${adj.nt.kcal} kcal, ${adj.nt.p}g P. Consumido real: ${adj.intake.kcal} kcal, ${adj.intake.p}g P. Sueno total: ${adj.totalSleep}h (noche ${state.readiness.sleep}h + siesta ${state.readiness.napMin||0}m). Health Score: ${hs.total}/100. Foco: ${hs.bottleneck.label}.`,
-    'Exclusiones estrictas del usuario: SIN yogur, SIN tostadas de arroz, SIN miel. Suplementos: ENA Whey 09:45 hs, Holo Magnesio Total 5 22:45 hs.',
+    'Perfil: 1,71 m, ~77-78 kg, cintura >=90 cm. Objetivo: bajar panza, marcar zona media y endurecer musculo sin volumen grande.',
+    `Hora actual: ${nowHHMM()} hs. Comidas omitidas hoy: ${Object.keys((state.skippedChoreo && state.skippedChoreo[iso]) || {}).join(', ') || 'ninguna'}.`,
+    'Exclusiones estrictas: SIN yogur, SIN tostadas de arroz, SIN miel, SIN productos light (solo comida real comun con porcion medida). Suplementos: ENA Whey (25g P) y Holo Magnesio Total 5.',
+    'Usa siempre medidas a ojo sin balanza (1 palma y media = ~170g carne/pollo, 1 puno cerrado = arroz/fideos/papa, 1 dedo pulgar o 1 feta = 30g queso comun, 1 cdta de te = 5ml aceite) y da tips concretos de coccion (ej. sarten antiadherente con 1 cdta aceite + ajo + especias + chorrito agua/limon).',
     `Modo seleccionado por el usuario: ${mode === 'ask' ? 'CONSULTA (responder sin inventar ni cargar datos salvo que el usuario lo pida)' : 'INGRESAR DATO (extraer metricas reales o estimar kcal/proteina de la foto/audio/texto para cargarlas en la app)'}.`,
     'Si recibe FOTO de comida, estima porciones realistas en kcal y proteina (g). Si recibe VIDEO de ejercicio, evalua postura, alineacion y riesgo articular en 3 puntos concretos. Si recibe AUDIO, transcribi brevemente y procesa.',
     'Responde UNICAMENTE un JSON valido con este esquema exacto:',
@@ -2675,6 +2772,8 @@ try {
     state.workoutFsm = parsed.workoutFsm || { status: 'IDLE', startedAt: null, pausedSec: 0, sessionRpe: 8.0 };
     state.fastingDays = parsed.fastingDays || {};
     state.skippedChoreo = parsed.skippedChoreo || {};
+    state.useAltEx = parsed.useAltEx || {};
+    state.modFood = parsed.modFood || { prot: 'pollo', carb: 'arroz', veg: 'ensalada', fat: 'aceite1', fruit: 'none' };
     state.schemaVersion = SCHEMA_VERSION;
   }
   state._manualDatePicked = false;
@@ -4906,10 +5005,15 @@ function renderHoy() {
 
     <!-- 2. CARGA RÁPIDA POR VOZ O TEXTO -->
     <div class="card" style="margin-bottom:12px;padding:12px;">
-      <div style="display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;">
-        <button type="button" class="btn xs" id="hoyVoiceBtn" style="padding:0;min-height:44px;">🎙️</button>
-        <input type="text" id="hoySmartIn" placeholder="Ej: Pollo 17hs, 2L agua, Torso A">
-        <button type="button" class="btn xs primary" id="hoySmartSendBtn" style="min-height:44px;padding:0 14px;">Cargar</button>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;">
+          <button type="button" class="btn xs" id="hoyVoiceBtn" style="padding:0;min-height:44px;">🎙️</button>
+          <input type="text" id="hoySmartIn" placeholder="Cargá datos o preguntale a NAMI (cocina, porciones, entreno)...">
+        </div>
+        <div class="action-grid-2">
+          <button type="button" class="btn xs primary" id="hoySmartSendBtn" style="min-height:42px;">✓ Cargar dato</button>
+          <button type="button" class="btn xs" id="hoyAskNamiBtn" style="min-height:42px;border-color:rgba(245,183,0,.55);color:#F5B700;">💬 Preguntar a NAMI ${hasAiEnabled() ? '⚡' : ''}</button>
+        </div>
       </div>
       ${state.lastConsultReply ? `<div class="small" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#080E1B;border-left:3px solid #14B8A6;color:#E2E8F0;">${escHtml(state.lastConsultReply)}</div>` : ''}
     </div>
@@ -4955,7 +5059,7 @@ function renderHoy() {
                     ${t.kind === 'checkin' ? `
                       <div>
                         <label class="flbl" for="todoEditWeight">Peso (kg)</label>
-                        <input type="number" step="0.1" inputmode="decimal" id="todoEditWeight" value="${state.readiness.weight}">
+                        <input type="text" inputmode="decimal" autocomplete="off" id="todoEditWeight" value="${state.readiness.weight}">
                       </div>
                     ` : (t.kind === 'meal' ? `
                       <div>
@@ -4971,7 +5075,7 @@ function renderHoy() {
                   ${t.kind === 'checkin' ? `
                     <div>
                       <label class="flbl" for="todoEditSleep">Sueño (h)</label>
-                      <input type="number" step="0.5" inputmode="decimal" id="todoEditSleep" value="${state.readiness.sleep}">
+                      <input type="text" inputmode="decimal" autocomplete="off" id="todoEditSleep" value="${state.readiness.sleep}">
                     </div>
                   ` : ''}
                   ${(t.kind === 'checkin' || t.kind === 'meal') ? `
@@ -4987,8 +5091,8 @@ function renderHoy() {
               ${t.kind === 'checkin' && state._showCheckinForm && !isEditingThis ? `
                 <div style="padding:12px;border-radius:12px;background:#080E1B;border:1px solid rgba(20,184,166,.4);display:flex;flex-direction:column;gap:10px;">
                   <div class="action-grid-2">
-                    <div><label class="flbl" for="rWeight">Peso (kg)</label><input type="number" step="0.1" inputmode="decimal" id="rWeight" value="${state.readiness.weight}"></div>
-                    <div><label class="flbl" for="rSleep">Sueño (h)</label><input type="number" step="0.5" inputmode="decimal" id="rSleep" value="${state.readiness.sleep}"></div>
+                    <div><label class="flbl" for="rWeight">Peso (kg)</label><input type="text" inputmode="decimal" autocomplete="off" id="rWeight" value="${state.readiness.weight}"></div>
+                    <div><label class="flbl" for="rSleep">Sueño (h)</label><input type="text" inputmode="decimal" autocomplete="off" id="rSleep" value="${state.readiness.sleep}"></div>
                   </div>
                   <div class="action-grid-2">
                     <button class="btn sm primary" id="saveReadiness" type="button">Guardar</button>
@@ -5244,14 +5348,24 @@ function renderEntreno() {
 
           ${(() => {
             const vk = getVideoKey(ex.id);
-            const ready = !!VIDEO_READY[vk];
-            const sharedNote = '';
-            const savedUrl = (state.videoUrls && state.videoUrls[vk]) || '';
-            const relPath = VIDEO_PATHS[vk] || `videos/${vk}.mp4`;
+            const altObj = EX_ALTERNATIVES[ex.id] || null;
+            const usingAlt = !!(altObj && state.useAltEx && state.useAltEx[ex.id]);
+            const savedUrl = (!usingAlt && state.videoUrls && state.videoUrls[vk]) || '';
+            const relPath = usingAlt ? altObj.video : (VIDEO_PATHS[vk] || `videos/${vk}.mp4`);
             const localMp4 = `./${encodeURI(relPath)}`;
             const isDirectMp4 = /^https?:\/\/.*\.(mp4|mov|webm)(\?.*)?$/i.test(savedUrl);
             const srcToPlay = savedUrl ? (isDirectMp4 ? savedUrl : '') : localMp4;
             return `<div style="margin-top:4px;">
+              ${altObj ? `
+                <div style="margin-bottom:8px;padding:10px;border-radius:10px;background:${usingAlt ? 'rgba(56,189,248,.12)' : '#080E1B'};border:1px solid ${usingAlt ? 'rgba(56,189,248,.55)' : 'var(--border)'};display:flex;flex-direction:column;gap:6px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span class="small" style="font-weight:800;color:${usingAlt ? '#38BDF8' : '#E2E8F0'};">${usingAlt ? '🔄 Reemplazo activo' : '🔄 ¿Sin máquina?'}</span>
+                    <button type="button" class="btn xs ${usingAlt ? 'primary' : ''}" id="toggleAltExBtn" data-altex="${ex.id}" style="min-height:34px;padding:4px 10px;font-size:12px;">${usingAlt ? '↩ Volver al original' : 'Ver reemplazo'}</button>
+                  </div>
+                  <div style="font-size:13.5px;font-weight:700;color:#F8FAFC;">${escHtml(altObj.name)}</div>
+                  <div class="small" style="color:#CBD5E1;">${escHtml(altObj.cue)}</div>
+                </div>
+              ` : ''}
               ${srcToPlay ? `
                 <video id="exGuideVideo" src="${srcToPlay}" data-relpath="${escHtml(relPath)}" data-try="0" controls playsinline webkit-playsinline loop muted preload="metadata"
                   style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;background:#000;"
@@ -5421,9 +5535,9 @@ function renderEntreno() {
               ${rows.map((r, idx) => `
                 <div class="set-row">
                   <div class="set-lbl num">${idx+1}</div>
-                  <input type="number" step="0.5" inputmode="decimal" placeholder="${isCardio ? '7' : 'kg'}" data-f="w" data-i="${idx}" value="${r.w}">
-                  <input type="number" inputmode="numeric" placeholder="${isCardio ? ex.repMin : ex.repMin+'-'+ex.repMax}" data-f="r" data-i="${idx}" value="${r.r}">
-                  <input type="number" step="0.1" min="0" max="${isCardio ? '25' : '5'}" inputmode="decimal" placeholder="${isCardio ? '5.2' : ex.targetRir}" data-f="rir" data-i="${idx}" value="${r.rir}">
+                  <input type="text" inputmode="decimal" autocomplete="off" placeholder="${isCardio ? '7.5' : 'kg'}" data-f="w" data-i="${idx}" value="${r.w}">
+                  <input type="text" inputmode="decimal" autocomplete="off" placeholder="${isCardio ? ex.repMin : ex.repMin+'-'+ex.repMax}" data-f="r" data-i="${idx}" value="${r.r}">
+                  <input type="text" inputmode="decimal" autocomplete="off" placeholder="${isCardio ? '5.2' : ex.targetRir}" data-f="rir" data-i="${idx}" value="${r.rir}">
                   <button type="button" class="pain-btn ${r.pain?'flagged':''}" data-pain="${idx}" title="Marcar molestia">!</button>
                   <button type="button" class="set-check ${r.done?'done':''}" data-done="${idx}">${r.done?'✓':'○'}</button>
                 </div>
@@ -5663,7 +5777,7 @@ function renderNutricion() {
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
         <div>
           <h2 style="margin:0;">${nt.label}</h2>
-          <div class="small">Sin yogur · Sin tostadas de arroz · Sin miel</div>
+          <div class="small">Comida real · Sin yogur · Sin tostadas de arroz · Sin miel · Sin light</div>
         </div>
         <div class="num" style="font-size:13.5px;font-weight:800;color:#5EEAD4;">
           Meta: ${nt.kcal} kcal · ${nt.p}g P
@@ -5733,6 +5847,68 @@ function renderNutricion() {
           ${recentForSlot.map((q, i) => `<button type="button" class="btn xs" data-qfood="${i}" style="font-size:12px;${q.isUser?'border-color:rgba(20,184,166,.5);':''}">${q.isUser?'★ ':''}${escHtml(q.name)} <span class="muted">(${q.kcal})</span></button>`).join('')}
         </div>
       </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(245,183,0,.4);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <h2 style="margin:0;">🥗 Armá tu plato por ingrediente</h2>
+        <span class="tag accent">Cero light</span>
+      </div>
+      ${(() => {
+        const mf = state.modFood || { prot: 'pollo', carb: 'arroz', veg: 'ensalada', fat: 'aceite1', fruit: 'none' };
+        const pObj = MODULAR_FOOD.proteinas.find(x => x.id === mf.prot) || MODULAR_FOOD.proteinas[0];
+        const cObj = MODULAR_FOOD.carbos.find(x => x.id === mf.carb) || MODULAR_FOOD.carbos[0];
+        const vObj = MODULAR_FOOD.verduras.find(x => x.id === mf.veg) || MODULAR_FOOD.verduras[0];
+        const fObj = MODULAR_FOOD.grasas.find(x => x.id === mf.fat) || MODULAR_FOOD.grasas[0];
+        const frObj = MODULAR_FOOD.frutas.find(x => x.id === mf.fruit) || MODULAR_FOOD.frutas[0];
+        const sumKcal = pObj.kcal + cObj.kcal + vObj.kcal + fObj.kcal + frObj.kcal;
+        const sumP = pObj.p + cObj.p + vObj.p + fObj.p + frObj.p;
+        const ojos = [
+          pObj.id !== 'none' ? `• ${pObj.label}: ${pObj.ojo}` : '',
+          cObj.id !== 'none' ? `• ${cObj.label}: ${cObj.ojo}` : '',
+          vObj.id !== 'none' ? `• ${vObj.label}: ${vObj.ojo}` : '',
+          fObj.id !== 'none' ? `• ${fObj.label}: ${fObj.ojo}` : '',
+          frObj.id !== 'none' ? `• ${frObj.label}: ${frObj.ojo}` : ''
+        ].filter(Boolean);
+        const cooks = [pObj.cook, cObj.cook, vObj.cook, fObj.cook].filter(Boolean);
+        return `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div>
+              <label class="flbl" for="mfProt">🥩 Proteína</label>
+              <select id="mfProt" data-mf="prot">${MODULAR_FOOD.proteinas.map(x => `<option value="${x.id}" ${mf.prot===x.id?'selected':''}>${x.label} (${x.p}g P)</option>`).join('')}</select>
+            </div>
+            <div class="action-grid-2">
+              <div>
+                <label class="flbl" for="mfCarb">🍚 Carbohidrato</label>
+                <select id="mfCarb" data-mf="carb">${MODULAR_FOOD.carbos.map(x => `<option value="${x.id}" ${mf.carb===x.id?'selected':''}>${x.label}</option>`).join('')}</select>
+              </div>
+              <div>
+                <label class="flbl" for="mfVeg">🥬 Verdura</label>
+                <select id="mfVeg" data-mf="veg">${MODULAR_FOOD.verduras.map(x => `<option value="${x.id}" ${mf.veg===x.id?'selected':''}>${x.label}</option>`).join('')}</select>
+              </div>
+            </div>
+            <div class="action-grid-2">
+              <div>
+                <label class="flbl" for="mfFat">🫒 Grasa real</label>
+                <select id="mfFat" data-mf="fat">${MODULAR_FOOD.grasas.map(x => `<option value="${x.id}" ${mf.fat===x.id?'selected':''}>${x.label}</option>`).join('')}</select>
+              </div>
+              <div>
+                <label class="flbl" for="mfFruit">🍎 Fruta</label>
+                <select id="mfFruit" data-mf="fruit">${MODULAR_FOOD.frutas.map(x => `<option value="${x.id}" ${mf.fruit===x.id?'selected':''}>${x.label}</option>`).join('')}</select>
+              </div>
+            </div>
+            <div style="padding:10px;border-radius:10px;background:#080E1B;border:1px solid rgba(20,184,166,.35);display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="small" style="font-weight:800;color:#F8FAFC;">Tu combinación</span>
+                <span class="num" style="font-size:15px;font-weight:900;color:#5EEAD4;">${sumKcal} kcal · ${sumP} g P</span>
+              </div>
+              <div class="small" style="color:#E2E8F0;line-height:1.45;"><strong>📏 A ojo:</strong><br>${ojos.join('<br>')}</div>
+              ${cooks.length ? `<div class="small" style="color:#CBD5E1;line-height:1.45;border-top:1px solid var(--border);padding-top:6px;"><strong>🍳 Cómo cocinarlo:</strong><br>${cooks.slice(0, 3).map(c => '• ' + escHtml(c)).join('<br>')}</div>` : ''}
+            </div>
+            <button type="button" class="btn primary full" id="addModFoodBtn" style="min-height:44px;">✓ Cargar este plato en ${escHtml(activeSlot)}</button>
+          </div>
+        `;
+      })()}
     </div>
 
     <div class="card">
@@ -6184,7 +6360,7 @@ function renderMiRuta() {
                     <input type="number" id="reKcal" value="${it.editData.kcal}" placeholder="kcal" style="min-height:36px;font-size:13px;">
                     <input type="number" id="reProt" value="${it.editData.p}" placeholder="Prot g" style="min-height:36px;font-size:13px;">
                   ` : (it.kind === 'weight' || it.kind === 'waist') ? `
-                    <input type="number" step="0.1" id="reVal" value="${it.editData.val}" style="min-height:36px;font-size:13px;">
+                    <input type="text" inputmode="decimal" autocomplete="off" id="reVal" value="${it.editData.val}" style="min-height:36px;font-size:13px;">
                   ` : ''}
                   <input type="time" id="reTime" value="${it.editData.time && it.editData.time !== '—' ? it.editData.time : nowHHMM()}" style="min-height:36px;font-size:13px;">
                 </div>
@@ -6316,7 +6492,7 @@ function renderProgreso() {
         </div>
       ` : `
         <div style="display:flex;gap:8px;">
-          <input type="number" step="0.1" inputmode="decimal" id="waistInput" placeholder="Ej: 86.5 cm" style="flex:1;min-height:42px;">
+          <input type="text" inputmode="decimal" autocomplete="off" id="waistInput" placeholder="Ej: 86.5 cm" style="flex:1;min-height:42px;">
           <input type="time" id="waistTimeIn" value="${nowHHMM()}" style="width:94px;min-height:42px;font-size:13px;">
           <button type="button" class="btn sm primary" id="saveWaistBtn">Guardar</button>
         </div>
@@ -6456,8 +6632,8 @@ function bindEvents() {
       }
       toast(`✓ ${meta === 'ena' ? 'ENA Whey' : 'Holo Magnesio'} (${hm} hs)`);
     } else if (kind === 'checkin') {
-      const w = parseFloat((document.getElementById('todoEditWeight') || {}).value) || state.readiness.weight || 70;
-      const sl = parseFloat((document.getElementById('todoEditSleep') || {}).value) || state.readiness.sleep || 7.5;
+      const w = parseDec((document.getElementById('todoEditWeight') || {}).value, 0) || state.readiness.weight || 70;
+      const sl = parseDec((document.getElementById('todoEditSleep') || {}).value, 0) || state.readiness.sleep || 7.5;
       state.readiness.weight = w; state.readiness.sleep = sl; state.readiness.saved = true;
       if (!state.readinessSavedByDate) state.readinessSavedByDate = {};
       state.readinessSavedByDate[iso] = { weight: w, sleep: sl, time: hm };
@@ -6545,8 +6721,8 @@ function bindEvents() {
   if (sr) sr.addEventListener('click', () => {
     const iso = state.selectedDate || getRealTodayISO();
     const hm = nowHHMM();
-    const w = parseFloat(document.getElementById('rWeight').value) || 70;
-    const sl = parseFloat(document.getElementById('rSleep').value) || 7;
+    const w = parseDec(document.getElementById('rWeight').value, 0) || 70;
+    const sl = parseDec(document.getElementById('rSleep').value, 0) || 7;
     const so = state.readiness.soreness || 2;
     const en = state.readiness.energy || 4;
     state.readiness = { weight: w, sleep: sl, napMin: state.readiness.napMin || 0, soreness: so, energy: en, saved: true };
@@ -6841,6 +7017,35 @@ function bindEvents() {
         : `<span style="color:#94A3B8;">Estimación base ~${est.kcal} kcal · ${est.p} g P (podés ajustar o indicar marca).</span>`;
     });
   }
+  document.querySelectorAll('select[data-mf]').forEach(sel => sel.addEventListener('change', () => {
+    if (!state.modFood) state.modFood = { prot: 'pollo', carb: 'arroz', veg: 'ensalada', fat: 'aceite1', fruit: 'none' };
+    state.modFood[sel.dataset.mf] = sel.value;
+    saveState(); render();
+  }));
+  const amfb = document.getElementById('addModFoodBtn');
+  if (amfb) amfb.addEventListener('click', () => {
+    const mf = state.modFood || { prot: 'pollo', carb: 'arroz', veg: 'ensalada', fat: 'aceite1', fruit: 'none' };
+    const parts = [
+      MODULAR_FOOD.proteinas.find(x => x.id === mf.prot),
+      MODULAR_FOOD.carbos.find(x => x.id === mf.carb),
+      MODULAR_FOOD.verduras.find(x => x.id === mf.veg),
+      MODULAR_FOOD.grasas.find(x => x.id === mf.fat),
+      MODULAR_FOOD.frutas.find(x => x.id === mf.fruit)
+    ].filter(x => x && x.id !== 'none');
+    if (!parts.length) { toast('Elegí al menos 1 ingrediente'); return; }
+    const iso = state.selectedDate || getRealTodayISO();
+    const slot = (document.getElementById('foodSlotIn') && document.getElementById('foodSlotIn').value) || state.activeFoodSlot || inferMealSlotByHour(nowHHMM());
+    const hm = (document.getElementById('foodTimeIn') && document.getElementById('foodTimeIn').value) || nowHHMM();
+    const totalKcal = parts.reduce((a, b) => a + b.kcal, 0);
+    const totalP = parts.reduce((a, b) => a + b.p, 0);
+    const title = parts.map(x => x.label).join(' + ');
+    if (!state.foodLog) state.foodLog = {};
+    if (!state.foodLog[iso]) state.foodLog[iso] = [];
+    state.foodLog[iso].push({ id: 'mf_' + Date.now(), time: hm, slot, name: title, kcal: totalKcal, p: totalP, source: 'Constructor modular (comida real)' });
+    saveState();
+    toast(`✓ Cargado en ${slot} (${totalKcal} kcal · ${totalP}g P)`);
+    render();
+  });
   const afb = document.getElementById('addFoodBtn');
   const submitManualFood = () => {
     const nameEl = document.getElementById('foodNameIn');
@@ -7160,14 +7365,35 @@ function bindEvents() {
   });
   const hoySmartIn = document.getElementById('hoySmartIn');
   const hoySmartSend = document.getElementById('hoySmartSendBtn');
-  const runHoySmart = () => {
+  const isQuestionText = (txt) => {
+    const low = txt.toLowerCase();
+    return low.startsWith('?') || low.startsWith('¿') || /\?$/.test(low) || /\b(puedo|como|cómo|que hago|qué hago|cuanto|cuánto|conviene|cocinar|reemplazo|meriendo|ceno|almuerzo|aceite|ajo|especias)\b/.test(low);
+  };
+  const runHoySmart = async (forceMode) => {
     const val = (hoySmartIn && hoySmartIn.value || '').trim();
     if (!val) { toast('Escribí o dictá algo primero'); return; }
-    state.lastConsultReply = parseAndProcessInput(val, 'log');
+    const askMode = forceMode === 'ask' || (forceMode !== 'log' && isQuestionText(val));
     if (hoySmartIn) hoySmartIn.value = '';
-    saveState(); toast('✓ Distribuido en tus secciones'); render();
+    if (askMode && hasAiEnabled()) {
+      state.lastConsultReply = '⏳ NAMI analizando tu día...';
+      render();
+      try {
+        const res = await callGeminiMultimodal({ text: val, mode: 'ask' });
+        state.lastConsultReply = res.reply || 'Sin respuesta de NAMI.';
+        saveState(); render();
+        return;
+      } catch (err) {
+        state.lastConsultReply = parseAndProcessInput(val, 'ask') + ` (Fallback local: ${err.message})`;
+        saveState(); render();
+        return;
+      }
+    }
+    state.lastConsultReply = parseAndProcessInput(val, askMode ? 'ask' : 'log');
+    saveState(); toast(askMode ? '💬 Respuesta de NAMI' : '✓ Distribuido en tus secciones'); render();
   };
-  if (hoySmartSend) hoySmartSend.addEventListener('click', runHoySmart);
+  const hoyAskBtn = document.getElementById('hoyAskNamiBtn');
+  if (hoySmartSend) hoySmartSend.addEventListener('click', () => runHoySmart('log'));
+  if (hoyAskBtn) hoyAskBtn.addEventListener('click', () => runHoySmart('ask'));
   if (hoySmartIn) hoySmartIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runHoySmart(); } });
   const hoyVoiceBtn = document.getElementById('hoyVoiceBtn');
   if (hoyVoiceBtn) hoyVoiceBtn.addEventListener('click', () => {
@@ -7242,6 +7468,15 @@ function bindEvents() {
   }));
   const tp = document.getElementById('togglePlay');
   if (tp) tp.addEventListener('click', () => { state.playing = !state.playing; saveState(); render(); });
+  const altBtn = document.getElementById('toggleAltExBtn');
+  if (altBtn) altBtn.addEventListener('click', () => {
+    const eid = altBtn.dataset.altex;
+    if (!state.useAltEx) state.useAltEx = {};
+    state.useAltEx[eid] = !state.useAltEx[eid];
+    saveState();
+    toast(state.useAltEx[eid] ? '🔄 Reemplazo activado (video offline)' : '↩ Vuelto al ejercicio original');
+    render();
+  });
   const exVid = document.getElementById('exGuideVideo');
   const syncEx = DEFAULT_EXERCISES.find(e => e.id === state.activeExId);
   if (exVid && syncEx) {
@@ -7415,9 +7650,16 @@ function bindEvents() {
     if (startExRest) startExRest.addEventListener('click', () => startTimer(ex.restSec, `${ex.nameEs}: ${ex.restSec} s`));
 
     const rows = getSetRows(ex);
-    document.querySelectorAll('input[data-f]').forEach(inp => inp.addEventListener('change', () => {
-      rows[+inp.dataset.i][inp.dataset.f] = inp.value; saveState();
-    }));
+    document.querySelectorAll('input[data-f]').forEach(inp => {
+      const syncField = (normalizeUi) => {
+        const clean = normDecStr(inp.value);
+        rows[+inp.dataset.i][inp.dataset.f] = clean;
+        if (normalizeUi && inp.value !== clean) inp.value = clean;
+        saveState();
+      };
+      inp.addEventListener('input', () => syncField(false));
+      inp.addEventListener('change', () => syncField(true));
+    });
     document.querySelectorAll('[data-done]').forEach(btn => btn.addEventListener('click', () => {
       const i = +btn.dataset.done;
       rows[i].done = !rows[i].done;
@@ -7638,7 +7880,7 @@ function bindEvents() {
   }));
   const swBtn = document.getElementById('saveWaistBtn');
   if (swBtn) swBtn.addEventListener('click', () => {
-    const v = parseFloat(document.getElementById('waistInput').value);
+    const v = parseDec(document.getElementById('waistInput').value, 0);
     if (!v || v < 50 || v > 160) { toast('Ingresá una medida válida en cm'); return; }
     const iso = state.selectedDate || getRealTodayISO();
     const tEl = document.getElementById('waistTimeIn');
@@ -7691,13 +7933,13 @@ function bindEvents() {
     } else if (parts[0] === 'weight') {
       const idx = +parts[1];
       if (state.weightsHistory[idx]) {
-        state.weightsHistory[idx].kg = parseFloat(document.getElementById('reVal').value) || state.weightsHistory[idx].kg;
+        state.weightsHistory[idx].kg = parseDec(document.getElementById('reVal').value, 0) || state.weightsHistory[idx].kg;
         state.weightsHistory[idx].time = tVal;
       }
     } else if (parts[0] === 'waist') {
       const idx = +parts[1];
       if (state.waistHistory[idx]) {
-        state.waistHistory[idx].cm = parseFloat(document.getElementById('reVal').value) || state.waistHistory[idx].cm;
+        state.waistHistory[idx].cm = parseDec(document.getElementById('reVal').value, 0) || state.waistHistory[idx].cm;
         state.waistHistory[idx].time = tVal;
       }
     } else if (parts[0] === 'sup') {
