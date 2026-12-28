@@ -555,6 +555,39 @@ input[type="time"], input[type="date"] {
 .float-timer.state-yellow .ft-orb .sw-crown { fill: #FACC15; }
 .float-timer.state-yellow .ft-orb .seg-on { fill: #FDE047; }
 .float-timer.state-yellow .ft-orb .seg-off { fill: rgba(250, 204, 21, 0.14); }
+.float-timer.state-overtime .ft-orb { border-color: #F43F5E; box-shadow: 0 0 0 3px rgba(244,63,94,0.28), 0 10px 28px rgba(0,0,0,0.65); }
+.float-timer.state-overtime .ft-orb .sw-ring { stroke: #F43F5E; }
+.float-timer.state-overtime .ft-orb .sw-crown { fill: #F43F5E; }
+.float-timer.state-overtime .ft-orb .seg-on { fill: #FB7185; }
+.float-timer.state-overtime .ft-orb .seg-off { fill: rgba(244, 63, 94, 0.14); }
+.nami-ai-pill { display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:999px; border:1px solid rgba(20,184,166,0.55); background:linear-gradient(135deg, rgba(20,184,166,0.2), rgba(56,189,248,0.16)); color:#5EEAD4; font-weight:800; font-size:12px; cursor:pointer; min-height:34px; white-space:nowrap; }
+.nami-ai-pill:hover { border-color:#5EEAD4; background:rgba(20,184,166,0.3); }
+.nami-quick-panel { position:fixed; top:62px; right:12px; left:12px; max-width:520px; margin:0 auto; z-index:960; background:rgba(10,16,30,0.97); border:1px solid rgba(20,184,166,0.5); border-radius:16px; padding:12px; box-shadow:0 18px 44px rgba(0,0,0,0.68); display:none; flex-direction:column; gap:8px; backdrop-filter:blur(12px); }
+.nami-quick-panel.open { display:flex; }
+.coach-rest-bar { margin-top:10px; padding:10px 12px; border-radius:12px; border:1px solid rgba(56,189,248,0.38); background:rgba(8,14,27,0.92); display:flex; flex-direction:column; gap:6px; }
+.coach-rest-bar.short { border-color:rgba(245,158,11,0.55); background:rgba(245,158,11,0.08); }
+.coach-rest-bar.overtime { border-color:rgba(244,63,94,0.5); background:rgba(244,63,94,0.08); }
+.coach-rest-bar.optimal { border-color:rgba(34,197,94,0.45); background:rgba(34,197,94,0.08); }
+.uni-pair { display:inline-flex; gap:4px; align-items:center; justify-content:center; }
+.uni-btn { min-width:28px; min-height:34px; padding:0 6px; border-radius:8px; border:1px solid var(--border); background:#0A1222; color:#94A3B8; font-weight:800; font-size:12px; cursor:pointer; }
+.uni-btn.done { background:rgba(20,184,166,0.22); border-color:#14B8A6; color:#5EEAD4; }
+.brain-card { margin-bottom:12px; padding:12px; border-radius:14px; border:1px solid rgba(167,139,250,0.42); background:linear-gradient(145deg, rgba(15,23,42,0.96), rgba(30,27,75,0.42)); display:flex; flex-direction:column; gap:8px; }
+.brain-item { padding:8px 10px; border-radius:10px; background:rgba(8,14,27,0.88); border:1px solid var(--border); display:flex; flex-direction:column; gap:5px; }
+.brain-item.push { border-color:rgba(34,197,94,0.45); }
+.brain-item.ease { border-color:rgba(245,158,11,0.5); }
+.brain-item.balance { border-color:rgba(56,189,248,0.5); }
+.workout-prog-bar { margin-bottom:12px; padding:12px; border-radius:14px; background:linear-gradient(145deg, rgba(10,16,30,0.96), rgba(15,23,42,0.92)); border:1px solid rgba(20,184,166,0.45); display:flex; flex-direction:column; gap:8px; }
+.wpb-track { height:10px; border-radius:999px; background:#060A13; border:1px solid rgba(148,163,184,0.2); overflow:hidden; display:flex; }
+.wpb-seg { height:100%; transition:width 0.35s ease; }
+.rot4-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px; }
+@media (max-width:420px) { .rot4-grid { grid-template-columns:1fr 1fr; gap:6px; } }
+.rot4-card { position:relative; padding:9px; border-radius:12px; background:#080E1B; border:1px solid var(--border); display:flex; flex-direction:column; gap:6px; transition:border-color 0.2s, transform 0.15s; }
+.rot4-card.active-rot { border-color:#14B8A6; background:rgba(20,184,166,0.1); }
+.rot4-card.locked-rot { border-color:rgba(244,63,94,0.5); background:rgba(244,63,94,0.06); opacity:0.86; }
+.rot4-svg { width:100%; height:64px; border-radius:8px; background:#060A13; border:1px solid rgba(148,163,184,0.12); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+
+
+
 
 /* To-Do List Landing Styles */
 .todo-list { display: flex; flex-direction: column; gap: 7px; }
@@ -789,6 +822,151 @@ html, body {
   .media-head { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
   .day-pill { font-size: 13.5px !important; min-height: 42px !important; padding: 8px 14px !important; }
 }
+
+/* ===== v12.0 NAMI CONVERSATIONAL DIARY & SPATIAL 3D HUD ===== */
+.nami-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 180px);
+  min-height: 460px;
+  gap: 10px;
+}
+.nami-feed {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #080E1B;
+  border: 1px solid var(--border);
+  -webkit-overflow-scrolling: touch;
+}
+.nami-msg {
+  max-width: 90%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.nami-msg.user {
+  align-self: flex-end;
+  background: rgba(20, 184, 166, 0.18);
+  border: 1px solid rgba(20, 184, 166, 0.45);
+  color: #F8FAFC;
+  border-bottom-right-radius: 4px;
+}
+.nami-msg.bot {
+  align-self: flex-start;
+  background: #10192B;
+  border: 1px solid rgba(245, 183, 0, 0.35);
+  color: #E2E8F0;
+  border-bottom-left-radius: 4px;
+}
+.nami-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.nami-chip {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #86EFAC;
+}
+.nami-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  border-radius: 14px;
+  padding: 10px;
+}
+.nami-composer textarea {
+  width: 100%;
+  min-height: 62px;
+  max-height: 140px;
+  resize: vertical;
+  background: #080E1B;
+  color: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 15.5px;
+  font-family: inherit;
+  line-height: 1.4;
+}
+.hud-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 960px) {
+  .hud-layout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+    align-items: start;
+  }
+}
+.hud-stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #111D35 0%, #060A13 78%);
+  border: 1px solid rgba(20, 184, 166, 0.38);
+  min-height: 360px;
+  touch-action: none;
+}
+.hud-canvas {
+  display: block;
+  width: 100%;
+  height: 370px;
+  cursor: grab;
+}
+.hud-canvas:active { cursor: grabbing; }
+.hud-tooltip {
+  position: absolute;
+  pointer-events: none;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(8, 14, 27, 0.92);
+  border: 1px solid rgba(94, 234, 212, 0.55);
+  color: #F8FAFC;
+  font-size: 12px;
+  font-weight: 700;
+  display: none;
+  z-index: 4;
+}
+.hud-overlay-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 3;
+}
+.hud-overlay-top > * { pointer-events: auto; }
+.hud-inspector {
+  background: var(--card);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 </style>
 </head>
 <body>
@@ -811,14 +989,37 @@ html, body {
       <h1>Atlas Bio3D Pro</h1>
       <div class="brand-sub" id="brandSubDate">Inicio: Lun 21/12/2026 · 26 semanas · Gym 24 hs</div>
     </div>
-    <div class="phase-badge" id="headerPhaseBadge">Sem 1 · Bloque 1 · Acumulación</div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+      <button type="button" class="nami-ai-pill" id="globalNamiAiBtn" title="Coach NAMI IA contextual en esta pantalla">✨ NAMI IA</button>
+      <div class="phase-badge" id="headerPhaseBadge">Sem 1 · Bloque 1 · Acumulación</div>
+    </div>
   </header>
+  <section id="namiQuickPanel" class="nami-quick-panel" aria-label="Coach NAMI IA contextual">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <strong style="color:#5EEAD4;font-size:13.5px;">✨ Coach NAMI IA · En vivo</strong>
+        <span class="tag" id="namiQuickCtxBadge" style="font-size:10.5px;">Contexto</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn xs" id="namiQuickOpenFullBtn" style="min-height:28px;">Chat completo →</button>
+        <button type="button" class="btn xs" id="namiQuickCloseBtn" style="min-height:28px;padding:2px 8px;">✕</button>
+      </div>
+    </div>
+    <div id="namiQuickChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+    <div style="display:flex;gap:6px;">
+      <input type="text" id="namiQuickInput" placeholder="Pedile a NAMI un ajuste en esta pantalla..." style="flex:1;min-height:38px;border-radius:10px;border:1px solid var(--border);background:#080E1B;color:#F8FAFC;padding:6px 10px;font-size:13px;">
+      <button type="button" class="btn sm primary" id="namiQuickSendBtn" style="min-height:38px;">Enviar</button>
+    </div>
+    <div id="namiQuickReply" class="small" style="display:none;padding:8px 10px;border-radius:10px;background:#080E1B;border:1px solid var(--border);color:#E2E8F0;line-height:1.45;max-height:190px;overflow-y:auto;"></div>
+  </section>
 
   <nav class="nav-tabs" id="mainNav" aria-label="Navegación principal">
         <button class="nav-btn active" data-tab="hoy" type="button">Hoy</button>
+        <button class="nav-btn" data-tab="nami" type="button">💬 NAMI</button>
         <button class="nav-btn" data-tab="entreno" type="button">Entreno</button>
         <button class="nav-btn" data-tab="nutricion" type="button">Comidas</button>
         <button class="nav-btn" data-tab="alacena" type="button">Alacena</button>
+        <button class="nav-btn" data-tab="hud3d" type="button">HUD 3D</button>
         <button class="nav-btn" data-tab="ruta" type="button">Mi Ruta</button>
         <button class="nav-btn" data-tab="progreso" type="button">Progreso</button>
       </nav>
@@ -841,6 +1042,7 @@ html, body {
       <button class="btn xs" id="tReset" type="button" title="Reiniciar">↺</button>
     </div>
     <button class="btn xs primary" id="tToggle" type="button" style="width:100%;min-height:32px;">Iniciar</button>
+    <button class="btn xs" id="tTestMma" type="button" style="width:100%;min-height:30px;" title="Probar sonido de clapper 10s y campana MMA">🥊 Probar sonido MMA (10" + Campana)</button>
   </div>
   <button type="button" class="ft-orb" id="ftPillBtn" title="1 toque: iniciar/pausar · Doble toque: desplegar · Mantener: mover" aria-label="Cronómetro de descanso">
     <svg width="66" height="74" viewBox="0 0 66 74" aria-hidden="true">
@@ -864,17 +1066,17 @@ html, body {
   <button class="bnav-btn active" data-tab="hoy" type="button">
     <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg><span>Hoy</span>
   </button>
+  <button class="bnav-btn" data-tab="nami" type="button">
+    <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6z"/></svg><span>NAMI</span>
+  </button>
   <button class="bnav-btn" data-tab="entreno" type="button">
     <svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg><span>Entreno</span>
   </button>
   <button class="bnav-btn" data-tab="nutricion" type="button">
     <svg viewBox="0 0 24 24"><path d="M12 3c-4 0-7 3-7 7 0 5 7 11 7 11s7-6 7-11c0-4-3-7-7-7z"/></svg><span>Comidas</span>
   </button>
-  <button class="bnav-btn" data-tab="alacena" type="button">
-    <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg><span>Alacena</span>
-  </button>
-  <button class="bnav-btn" data-tab="ruta" type="button">
-    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg><span>Mi Ruta</span>
+  <button class="bnav-btn" data-tab="hud3d" type="button">
+    <svg viewBox="0 0 24 24"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><polyline points="3 7 12 12 21 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg><span>HUD 3D</span>
   </button>
   <button class="bnav-btn" data-tab="progreso" type="button">
     <svg viewBox="0 0 24 24"><path d="M4 19h16M7 15l3-4 4 2 4-6"/></svg><span>Progreso</span>
@@ -886,7 +1088,7 @@ html, body {
 // 1. REAL CALENDAR ENGINE (ANCHORED MONDAY 2026-12-21, 26 WEEKS)
 // =========================================================================
 const STORE_KEY = 'atlas_bio3d_pro_v3';
-const APP_BUILD_VERSION = '11.0';
+const APP_BUILD_VERSION = '12.4';
 function normDecStr(v) {
   return String(v == null ? '' : v).trim().replace(',', '.').replace(/[^0-9.-]/g, '');
 }
@@ -1158,12 +1360,12 @@ const DEFAULT_EXERCISES = [
     muscles: [{ label: 'Sistema aeróbico / Oxidación grasa', role: 'primary' }, { label: 'Glúteo / Gemelos', role: 'secondary' }],
     cues: { spine: 'Erguido firme, nunca inclinado hacia atrás.', scapula: 'Hombros sueltos, pecho abierto.', arms: 'Manos sueltas braceando (cero barandas).', pelvis: 'Paso enérgico 4,8–5,5 km/h a 6–8% de inclinación.' },
     swap: [] },
-  { id: 'hip_stretch', day: 'active_recovery', order: 3, nameEs: 'Estiramiento psoas / flexores', nameEn: 'Posterior-Tilt Hip Flexor Stretch', pattern: 'mobility', sets: 3, repMin: 45, repMax: 45, targetRir: 'Suave', restSec: 30, tempo: 'Isométrico',
+  { id: 'hip_stretch', day: 'active_recovery', order: 4, nameEs: 'Estiramiento psoas / flexores', nameEn: 'Posterior-Tilt Hip Flexor Stretch', pattern: 'mobility', sets: 3, repMin: 45, repMax: 45, targetRir: 'Suave', restSec: 30, tempo: 'Isométrico',
     equipment: { machine: 'Colchoneta', attachment: 'Peso corporal' },
     muscles: [{ label: 'Psoas ilíaco / Recto femoral', role: 'primary' }, { label: 'Glúteo mayor', role: 'secondary' }],
     cues: { spine: 'Vertical, cero arqueo lumbar.', scapula: 'Relajada.', arms: 'En cadera.', pelvis: 'Meté cola y apretá glúteo trasero.' },
     swap: [] },
-  { id: 'wallslide', day: 'active_recovery', order: 4, nameEs: 'Wall slides (movilidad torácica)', nameEn: 'Wall Slide Scapular Prep', pattern: 'mobility', sets: 3, repMin: 12, repMax: 12, targetRir: 'Suave', restSec: 45, tempo: '3-1-2',
+  { id: 'wallslide', day: 'active_recovery', order: 5, nameEs: 'Wall slides (movilidad torácica)', nameEn: 'Wall Slide Scapular Prep', pattern: 'mobility', sets: 3, repMin: 12, repMax: 12, targetRir: 'Suave', restSec: 45, tempo: '3-1-2',
     equipment: { machine: 'Pared lisa', attachment: 'Sin carga' },
     muscles: [{ label: 'Trapecio inferior / Serrato anterior', role: 'primary' }],
     cues: { spine: 'Cabeza, escápulas y lumbar pegadas a pared.', scapula: 'Costillas bajas.', arms: 'Deslizá codos/muñecas arriba.', pelvis: 'Pies 15 cm adelante.' },
@@ -1234,30 +1436,30 @@ const DEFAULT_EXERCISES = [
     swap: ['deadbug'] },
 
   // MOTOR AERÓBICO Y RECUPERACIÓN RÁPIDA (ZONA 2 · HIIT VO2 MÁX · RESPIRACIÓN 4-7)
-  { id: 'z2_lower_a', day: 'lower_a', order: 7, nameEs: 'Caminata Zona 2 descarga post-pierna (10 min · 3–5%)', nameEn: 'Post-Leg Incline Zone 2 Flush Walk', pattern: 'cardio', sets: 1, repMin: 10, repMax: 10, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
+  { id: 'z2_lower_a', day: 'lower_a', order: 9, nameEs: 'Caminata Zona 2 descarga post-pierna (10 min · 3–5%)', nameEn: 'Post-Leg Incline Zone 2 Flush Walk', pattern: 'cardio', sets: 1, repMin: 10, repMax: 10, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
     equipment: { machine: 'Cinta inclinada suave: 3–5% · 4,5–5,0 km/h', attachment: 'Sin barandas · paso suelto para drenar piernas' },
     specs: { incline: '3% a 5% (suave post-Hack/RDL)', speed: '4,5 a 5,0 km/h', duration: '10 min post-pierna', test: 'Respiración nasal fluida; ayuda a bajar lactato y rigidez sin fatigar cuádriceps.', cooldown: '2 min plano (0%) a 3,5 km/h antes de elongar.' },
     muscles: [{ label: 'Sistema cardiovascular / Descarga piernas', role: 'primary' }, { label: 'Glúteos / Gemelos', role: 'secondary' }],
     cues: { spine: 'Erguido sin apoyarte en barandas.', scapula: 'Hombros relajados.', arms: 'Braceo natural.', pelvis: '10 min suaves a 3–5% para soltar piernas antes de elongar.' },
     swap: ['walk_z2'] },
-  { id: 'z2_lower_b', day: 'lower_b', order: 6, nameEs: 'Caminata Zona 2 en cinta (12 min · 5–6%)', nameEn: 'Post-Posterior Chain Zone 2 Walk', pattern: 'cardio', sets: 1, repMin: 12, repMax: 12, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
+  { id: 'z2_lower_b', day: 'lower_b', order: 8, nameEs: 'Caminata Zona 2 en cinta (12 min · 5–6%)', nameEn: 'Post-Posterior Chain Zone 2 Walk', pattern: 'cardio', sets: 1, repMin: 12, repMax: 12, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
     equipment: { machine: 'Cinta inclinada: 5–6% · 4,8–5,2 km/h', attachment: 'Brazos sueltos (sin barandas) · 2 min plano al cerrar' },
     specs: { incline: '5% a 6%', speed: '4,8 a 5,2 km/h', duration: '12 min post-glúteo/femoral', test: 'Respiración nasal continua; potencia quema aeróbica y flujo sanguíneo sin impacto articular.', cooldown: '2 min plano (0%) a 3,5 km/h.' },
     muscles: [{ label: 'Sistema cardiovascular / Mitocondrias', role: 'primary' }, { label: 'Glúteos / Isquios', role: 'secondary' }],
     cues: { spine: 'Erguido sin agarrarte de barandas.', scapula: 'Hombros sueltos.', arms: 'Braceo fluido.', pelvis: '12 min a 5–6% y 4,8–5,2 km/h.' },
     swap: ['walk_z2'] },
-  { id: 'z2_finish', day: 'upper_a', order: 8, nameEs: 'Finisher Zona 2 en cinta (15 min · 6–8%)', nameEn: 'Incline Treadmill Zone 2 Finisher', pattern: 'cardio', sets: 1, repMin: 15, repMax: 15, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
+  { id: 'z2_finish', day: 'upper_a', order: 10, nameEs: 'Finisher Zona 2 en cinta (15 min · 6–8%)', nameEn: 'Incline Treadmill Zone 2 Finisher', pattern: 'cardio', sets: 1, repMin: 15, repMax: 15, targetRir: 'Zona 2', restSec: 0, tempo: 'Continuo',
     equipment: { machine: 'Cinta inclinada: 6–8% · 4,8–5,5 km/h', attachment: 'Brazos sueltos (sin barandas) · 2 min plano 3,5 km/h al cerrar' },
     specs: { incline: '6% a 8% (no plana)', speed: '4,8 a 5,5 km/h', duration: '15 min post-pesas', test: 'Respiración nasal/frase corta sin cortarte; si te ahogás bajá 0,5 km/h.', cooldown: '2 min plano (0%) a 3,5 km/h + 4 respiraciones 4s/7s.' },
     muscles: [{ label: 'Sistema cardiovascular / Mitocondrias', role: 'primary' }, { label: 'Glúteos / Gemelos', role: 'secondary' }],
     cues: { spine: 'Erguido sin agarrarte de las barandas.', scapula: 'Hombros sueltos.', arms: 'Braceo natural acompañando el paso.', pelvis: '15 min a 6–8% y 4,8–5,5 km/h + 2 min plano a 3,5 km/h.' },
     swap: ['walk_z2'] },
-  { id: 'breath_rec', day: 'active_recovery', order: 5, nameEs: 'Respiración 4-7 (Bajar pulsaciones rápido)', nameEn: 'Parasympathetic 4-7 Recovery Breathing', pattern: 'mobility', sets: 3, repMin: 4, repMax: 4, targetRir: '—', restSec: 45, tempo: '4-0-7',
+  { id: 'breath_rec', day: 'active_recovery', order: 6, nameEs: 'Respiración 4-7 (Bajar pulsaciones rápido)', nameEn: 'Parasympathetic 4-7 Recovery Breathing', pattern: 'mobility', sets: 3, repMin: 4, repMax: 4, targetRir: '—', restSec: 45, tempo: '4-0-7',
     equipment: { machine: 'Colchoneta o sentado erguido', attachment: 'Respiración nasal + exhalación larga' },
     muscles: [{ label: 'Diafragma / Sistema parasimpático', role: 'primary' }],
     cues: { spine: 'Columna neutra relajada.', scapula: 'Hombros caídos, cero tensión cervical.', arms: 'Manos sobre costillas bajas.', pelvis: 'Inhalá 4 s por nariz inflando panza y soltá 7 s suave.' },
     swap: [] },
-  { id: 'hiit_bike', day: 'upper_b', order: 8, nameEs: 'HIIT Aire y VO2 máx (8×30s fuerte / 60s suave)', nameEn: 'Stationary Bike HIIT VO2 Max Intervals', pattern: 'cardio', sets: 8, repMin: 30, repMax: 30, targetRir: '1', restSec: 60, tempo: '30s ON / 60s OFF',
+  { id: 'hiit_bike', day: 'upper_b', order: 10, nameEs: 'HIIT Aire y VO2 máx (8×30s fuerte / 60s suave)', nameEn: 'Stationary Bike HIIT VO2 Max Intervals', pattern: 'cardio', sets: 8, repMin: 30, repMax: 30, targetRir: '1', restSec: 60, tempo: '30s ON / 60s OFF',
     equipment: { machine: 'Bici fija (resistencia media-alta) o cinta 8–10%', attachment: '8 vueltas: 30 s fuerte (85% esfuerzo) + 60 s suave' },
     specs: { incline: 'Bici resistencia media-alta (o cinta 8–10%)', speed: 'Cadencia rápida 30 s / suave 60 s', duration: '12 min totales (8 vueltas)', test: 'En los 30 s no podés hablar; en los 60 s recuperás el aire por nariz.', cooldown: '2–3 min pedaleo muy suave + respiración 4s/7s.' },
     muscles: [{ label: 'VO2 máx / Corazón y pulmones', role: 'primary' }, { label: 'Cuádriceps / Glúteos', role: 'secondary' }],
@@ -1265,25 +1467,25 @@ const DEFAULT_EXERCISES = [
     swap: ['walk_z2'] },
 
   // ELONGACIÓN POST-ENTRENO POR JORNADA (5 MIN · 30–45 s POR LADO)
-  { id: 'stretch_upper_a', day: 'upper_a', order: 9, nameEs: 'Elongación Torso A (Dorsales · Pecho · Hombros · 5 min)', nameEn: 'Upper Body A Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
+  { id: 'stretch_upper_a', day: 'upper_a', order: 11, nameEs: 'Elongación Torso A (Dorsales · Pecho · Hombros · 5 min)', nameEn: 'Upper Body A Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
     equipment: { machine: 'Pared o columna + colchoneta', attachment: 'Sin rebotes · respiración nasal lenta' },
     specs: { incline: 'Sin carga (peso corporal)', speed: '30–45 segundos fijos por lado', duration: '5 min totales al cerrar', test: 'Tensión agradable (6/10), nunca dolor agudo ni rebote.', cooldown: '1) Pecho en pared 40s c/lado · 2) Dorsal colgado/apoyado 40s · 3) Hombro cruzado 30s c/lado · 4) Cuello suave 20s.' },
     muscles: [{ label: 'Dorsales / Pectoral / Deltoides', role: 'primary' }],
     cues: { spine: 'Columna neutra relajada.', scapula: 'Hombros bajos lejos de las orejas.', arms: 'Estiramiento progresivo sin rebotar.', pelvis: 'Exhalá largo para soltar la tensión.' },
     swap: ['wallslide'] },
-  { id: 'stretch_lower_a', day: 'lower_a', order: 8, nameEs: 'Elongación Pierna A (Cuádriceps · Isquios · Psoas · 5 min)', nameEn: 'Lower Body A Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
+  { id: 'stretch_lower_a', day: 'lower_a', order: 10, nameEs: 'Elongación Pierna A (Cuádriceps · Isquios · Psoas · 5 min)', nameEn: 'Lower Body A Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
     equipment: { machine: 'Colchoneta + pared/banco', attachment: 'Sin rebotes · respiración lenta' },
     specs: { incline: 'Sin carga (peso corporal)', speed: '35–45 segundos fijos por lado', duration: '5 min totales al cerrar', test: 'Estiramiento profundo pero respirable; aflojá al exhalar.', cooldown: '1) Psoas en estocada 40s c/lado · 2) Cuádriceps de pie/colchoneta 40s · 3) Isquios sentado 40s · 4) Gemelos en escalón/pared 30s.' },
     muscles: [{ label: 'Psoas / Cuádriceps / Isquios / Gemelos', role: 'primary' }],
     cues: { spine: 'Espalda larga sin redondear lumbar.', scapula: 'Pecho relajado.', arms: 'Apoyo suave de equilibrio.', pelvis: 'Apretá glúteo suave al estirar psoas.' },
     swap: ['hip_stretch'] },
-  { id: 'stretch_upper_b', day: 'upper_b', order: 9, nameEs: 'Elongación Torso B (Pecho · Tríceps · Espalda alta · 5 min)', nameEn: 'Upper Body B Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
+  { id: 'stretch_upper_b', day: 'upper_b', order: 11, nameEs: 'Elongación Torso B (Pecho · Tríceps · Espalda alta · 5 min)', nameEn: 'Upper Body B Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
     equipment: { machine: 'Pared o columna + colchoneta', attachment: 'Sin rebotes · respiración nasal lenta' },
     specs: { incline: 'Sin carga (peso corporal)', speed: '30–45 segundos fijos por lado', duration: '5 min totales al cerrar', test: 'Sentí apertura de pecho y tríceps sin pellizco en el hombro.', cooldown: '1) Pectoral en marco 40s c/lado · 2) Tríceps sobre cabeza 35s c/lado · 3) Espalda alta (abrazo/gato-vaca) 40s · 4) Antebrazos 25s.' },
     muscles: [{ label: 'Pectoral / Tríceps / Espalda alta', role: 'primary' }],
     cues: { spine: 'Columna neutra.', scapula: 'Escápulas relajadas.', arms: 'Codo suave al estirar tríceps.', pelvis: 'Respiración lenta 4s/7s al cerrar.' },
     swap: ['wallslide'] },
-  { id: 'stretch_lower_b', day: 'lower_b', order: 7, nameEs: 'Elongación Pierna B (Glúteos · Isquios · Lumbar · 5 min)', nameEn: 'Lower Body B Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
+  { id: 'stretch_lower_b', day: 'lower_b', order: 9, nameEs: 'Elongación Pierna B (Glúteos · Isquios · Lumbar · 5 min)', nameEn: 'Lower Body B Post-Workout Stretch', pattern: 'mobility', sets: 1, repMin: 5, repMax: 5, targetRir: 'Suave', restSec: 0, tempo: '30–45 s c/lado',
     equipment: { machine: 'Colchoneta', attachment: 'Sin rebotes · respiración lenta' },
     specs: { incline: 'Sin carga (peso corporal)', speed: '40 segundos fijos por lado', duration: '5 min totales al cerrar', test: 'Aflojá glúteo y zona lumbar sin tirar de rodillas.', cooldown: '1) Glúteo figura-4 boca arriba 45s c/lado · 2) Isquios acostado 40s c/lado · 3) Aductores mariposa 40s · 4) Rodillas al pecho (lumbar) 40s.' },
     muscles: [{ label: 'Glúteos / Isquios / Aductores / Lumbar', role: 'primary' }],
@@ -1300,7 +1502,52 @@ const DEFAULT_EXERCISES = [
     equipment: { machine: 'Silla romana / paralelas (o barra fija)', attachment: 'Apoyo firme de antebrazos y espalda' },
     muscles: [{ label: 'Abdomen inferior / Recto abdominal', role: 'primary' }, { label: 'Oblicuos / Core profundo', role: 'secondary' }],
     cues: { spine: 'Despegá el coxis al subir (retroversión pélvica real).', scapula: 'Hombros empujando abajo, nunca hundido.', arms: 'Antebrazos firmes sin balancear el cuerpo.', pelvis: 'Subí controlando sin envión y bajá lento en 2 s.' },
-    swap: ['pallof'] }
+    swap: ['pallof'] },
+  { id: 'core_ua_low', day: 'upper_a', order: 8, nameEs: 'Elevación de rodillas en paralelas (Recto inferior)', nameEn: 'Captain Chair Knee Raise', pattern: 'core', sets: 2, repMin: 10, repMax: 14, targetRir: '1–2', tempo: '2-1-1-1', restSec: 45,
+    equipment: { machine: 'Torre de paralelas / fondo', attachment: 'Apoyo de antebrazos y espalda firme' },
+    muscles: ['Recto abdominal inferior', 'Flexores controlados'],
+    cues: ['Pegá la espalda baja al respaldo todo el tiempo.', 'Subí rodillas rotando la pelvis hacia el pecho al final.', 'Bajá lento en 2–3 segundos sin balanceo.'],
+    errors: ['Balancear las piernas con inercia.', 'Arquear la lumbar al bajar.'] },
+  { id: 'core_ua_obl', day: 'upper_a', order: 9, nameEs: 'Pallof press en polea (Oblicuos · 1 hemisferio Izq/Der)', nameEn: 'Cable Pallof Press Unilateral', pattern: 'core', sets: 2, repMin: 10, repMax: 12, targetRir: '2', tempo: '2-2-1-0', restSec: 45,
+    equipment: { machine: 'Polea media (altura pecho)', attachment: 'Estribo simple a 1 lado' },
+    muscles: ['Oblicuos internos y externos', 'Transverso abdominal'],
+    cues: ['Parate de costado a la polea con rodillas semibloqueadas.', 'Extendé los brazos al frente y sostené 2 segundos resistiendo la rotación.', 'Hacé 1 lado, 20" cambio y repetí el otro lado.'],
+    errors: ['Dejar que el torso gire hacia la polea.', 'Encoger los hombros hacia las orejas.'] },
+  { id: 'core_la_obl', day: 'lower_a', order: 7, nameEs: 'Pallof isométrico / Plancha lateral (Oblicuos · Izq/Der)', nameEn: 'Anti-Rotation & Side Core Unilateral', pattern: 'core', sets: 2, repMin: 10, repMax: 12, targetRir: '2', tempo: '2-2-1-0', restSec: 45,
+    equipment: { machine: 'Polea media o colchoneta', attachment: 'Estribo simple / peso corporal' },
+    muscles: ['Oblicuos', 'Cuadrado lumbar', 'Cintura lateral'],
+    cues: ['Mantené costillas abajo y glúteos apretados.', 'Frená la rotación con el abdomen, no con los brazos.', 'Mismo tiempo/reps de ambos lados.'],
+    errors: ['Quebrar la cadera hacia atrás.', 'Contener la respiración.'] },
+  { id: 'core_la_sup', day: 'lower_a', order: 8, nameEs: 'Crunch en polea alta controlado (Recto superior)', nameEn: 'High Cable Rope Crunch', pattern: 'core', sets: 2, repMin: 12, repMax: 15, targetRir: '1–2', tempo: '2-1-1-1', restSec: 45,
+    equipment: { machine: 'Polea alta', attachment: 'Soga doble detrás de la nuca/orejas' },
+    muscles: ['Recto abdominal superior y medio'],
+    cues: ['Cadera fija: doblá la columna llevando costillas hacia la pelvis.', 'Exhalá fuerte al contraer abajo y sostené 1 segundo.', 'Saltos reales de 5 en 5 kg en placas.'],
+    errors: ['Tirar con los brazos o sentarse hacia atrás en los talones.'] },
+  { id: 'core_ar_deadbug', day: 'active_recovery', order: 3, nameEs: 'Dead bug lento con exhalación (Transverso profundo)', nameEn: 'Slow Exhale Dead Bug', pattern: 'core', sets: 2, repMin: 8, repMax: 10, targetRir: '2–3', tempo: '3-1-2-0', restSec: 45,
+    equipment: { machine: 'Colchoneta', attachment: 'Peso corporal' },
+    muscles: ['Transverso abdominal', 'Estabilidad lumbo-pélvica'],
+    cues: ['Aplastá la espalda baja contra el piso sin que pase una mano.', 'Exhalá largo mientras extendés brazo y pierna contraria.'],
+    errors: ['Despegar la cintura del piso al bajar la pierna.'] },
+  { id: 'core_ub_sup', day: 'upper_b', order: 8, nameEs: 'Crunch en polea alta con soga (Recto superior)', nameEn: 'High Cable Rope Crunch', pattern: 'core', sets: 2, repMin: 12, repMax: 15, targetRir: '1–2', tempo: '2-1-1-1', restSec: 45,
+    equipment: { machine: 'Polea alta', attachment: 'Soga doble' },
+    muscles: ['Recto abdominal superior y medio'],
+    cues: ['Flexioná la columna vertebral (enrollate), no la cadera.', 'Exhalá todo el aire en el punto de máxima contracción.'],
+    errors: ['Bajar con la espalda recta usando solo flexores de cadera.'] },
+  { id: 'core_ub_obl', day: 'upper_b', order: 9, nameEs: 'Pallof press en polea (Oblicuos · 1 hemisferio Izq/Der)', nameEn: 'Cable Pallof Press Unilateral', pattern: 'core', sets: 2, repMin: 10, repMax: 12, targetRir: '2', tempo: '2-2-1-0', restSec: 45,
+    equipment: { machine: 'Polea media', attachment: 'Estribo simple' },
+    muscles: ['Oblicuos', 'Transverso abdominal'],
+    cues: ['Pecho firme al frente, cero giro de cintura.', 'Pausa de 2 s con brazos extendidos en cada rep.'],
+    errors: ['Mover el tronco acompañando la polea.'] },
+  { id: 'core_lb_low', day: 'lower_b', order: 6, nameEs: 'Elevación de rodillas en paralelas (Recto inferior)', nameEn: 'Captain Chair Knee Raise', pattern: 'core', sets: 2, repMin: 10, repMax: 14, targetRir: '1–2', tempo: '2-1-1-1', restSec: 45,
+    equipment: { machine: 'Torre de paralelas', attachment: 'Respaldo vertical' },
+    muscles: ['Recto abdominal inferior'],
+    cues: ['Rotá la pelvis hacia arriba al final de cada rep.', 'Bajá controlado sin hamacarte.'],
+    errors: ['Subir solo hasta 90° sin activar el abdomen bajo.'] },
+  { id: 'core_lb_deep', day: 'lower_b', order: 7, nameEs: 'Plancha RKC máxima tensión (Transverso · Faja abdominal)', nameEn: 'RKC Plank', pattern: 'core', sets: 2, repMin: 30, repMax: 40, targetRir: '1–2', tempo: 'Isométrico', restSec: 45,
+    equipment: { machine: 'Colchoneta', attachment: 'Peso corporal' },
+    muscles: ['Transverso abdominal', 'Recto abdominal', 'Glúteos'],
+    cues: ['Apretá glúteos y cuádriceps al 100%, llevá codos hacia los pies sin moverlos.', 'Mantené cintura compacta y respiración corta controlada.'],
+    errors: ['Dejar caer la cadera o levantar la cola demasiado.'] }
 ];
 
 const FAULT_MAP = {
@@ -1385,7 +1632,7 @@ const VIDEO_PATHS = {
   pallof: 'Video/5. Piernas 2/33. pallof.mp4',
   stretch_lower_b: 'Video/5. Piernas 2/34. stretch_lower_b.mp4'
 };
-const VIDEO_SHARE = { lat_b: 'lat_cable', z2_finish: 'walk_z2', z2_lower_a: 'walk_z2', z2_lower_b: 'walk_z2' }; // Elevaciones laterales comparten 1 solo video
+const VIDEO_SHARE = { lat_b: 'lat_cable', z2_finish: 'walk_z2', z2_lower_a: 'walk_z2', z2_lower_b: 'walk_z2', core_ua_low: 'hanging_leg', core_ua_obl: 'pallof', core_la_obl: 'pallof', core_la_sup: 'cable_crunch', core_ar_deadbug: 'deadbug', core_ub_sup: 'cable_crunch', core_ub_obl: 'pallof', core_lb_low: 'hanging_leg', core_lb_deep: 'plank_rkc' }; // Elevaciones laterales comparten 1 solo video
 const VIDEO_READY = { hiit_bike: true, stretch_upper_b: true, stretch_lower_b: true, cable_crunch: true, stretch_upper_a: true, stretch_lower_a: true, breath_rec: true, hanging_leg: true, pulldown: true, incline_db: true, row_chest: true, lat_cable: true, facepull: true, curl_db: true, hack: true, rdl: true, bulg: true, legext: true, calf: true, deadbug: true, walk_z2: true, hip_stretch: true, wallslide: true, plank_rkc: true, pullup_wide: true, flat_press: true, one_arm_row: true, pec_deck: true, tri_push: true, hip_thrust: true, legpress: true, legcurl: true, hip_abd: true, pallof: true };
 
 
@@ -1419,6 +1666,15 @@ const EX_ALTERNATIVES = {
   tri_push:        { name: 'Extensión de tríceps sobre cabeza con mancuerna', cue: 'Codos cerrados apuntando arriba, bajá lento detrás de la nuca y extendé.', video: 'Video/Reemplazos/tri_push_alt.mp4' },
   lat_b:           { name: 'Elevaciones laterales en polea baja', cue: 'Tensión continua desde abajo, subí hasta paralelo al piso en control.', video: 'Video/Reemplazos/lat_cable_alt.mp4' },
   hanging_leg:     { name: 'Elevación de piernas acostado en banco o colchoneta', cue: 'Lumbar siempre pegada al apoyo, subí pelvis al final sin balanceo.', video: 'Video/Reemplazos/hanging_leg_alt.mp4' },
+  core_ua_low:     { name: 'Elevación de piernas acostado en colchoneta', cue: 'Lumbar siempre pegada al piso, subí pelvis al final sin impulso.', video: 'Video/Reemplazos/hanging_leg_alt.mp4' },
+  core_ua_obl:     { name: 'Plancha lateral isométrica (Izq/Der)', cue: 'Cadera alta y alineada, 30–40 s por lado apretando cintura.', video: 'Video/Reemplazos/pallof_alt.mp4' },
+  core_la_obl:     { name: 'Plancha lateral en colchoneta (Izq/Der)', cue: 'Codo debajo del hombro, cuerpo en línea recta, 30–40 s c/lado.', video: 'Video/Reemplazos/pallof_alt.mp4' },
+  core_la_sup:     { name: 'Crunch declinado o en colchoneta con disco', cue: 'Enrollá costillas hacia la pelvis sin tirar del cuello.', video: 'Video/Reemplazos/cable_crunch_alt.mp4' },
+  core_ar_deadbug: { name: 'Bird-dog lento en cuadrupedia', cue: 'Espalda neutra, extendé brazo y pierna opuestos exhalando.', video: 'Video/Reemplazos/deadbug_alt.mp4' },
+  core_ub_sup:     { name: 'Crunch con disco en banco/colchoneta', cue: 'Flexión torácica controlada, 1 s de pausa arriba.', video: 'Video/Reemplazos/cable_crunch_alt.mp4' },
+  core_ub_obl:     { name: 'Leñador con mancuerna o plancha lateral (Izq/Der)', cue: 'Control total en oblicuos sin girar la lumbar.', video: 'Video/Reemplazos/pallof_alt.mp4' },
+  core_lb_low:     { name: 'Elevación de piernas acostado en banco', cue: 'Lumbar fija, retroversión pélvica arriba y bajada lenta.', video: 'Video/Reemplazos/hanging_leg_alt.mp4' },
+  core_lb_deep:    { name: 'Hollow body hold (rodillas flexionadas)', cue: 'Lumbar aplastada contra el piso, tensión abdominal 30 s.', video: 'Video/Reemplazos/plank_rkc_alt.mp4' },
   hiit_bike:       { name: 'HIIT en Cinta o Remo (8×30s fuerte / 60s suave)', cue: '30 s exigido con buena técnica + 60 s caminata/remo suave.', video: 'Video/Reemplazos/hiit_bike_alt.mp4' },
   stretch_upper_b: { name: 'Elongación Pecho y Tríceps asistida con pared', cue: '35–40 s por lado respirando profundo sin forzar hombro.', video: 'Video/Reemplazos/stretch_upper_b_alt.mp4' },
   hip_thrust:      { name: 'Puente de glúteo en colchoneta con mancuerna o barra', cue: 'Pies firmes, subí apretando glúteos 1 s arriba sin arquear lumbar.', video: 'Video/Reemplazos/hip_thrust_alt.mp4' },
@@ -2464,7 +2720,9 @@ async function callGeminiMultimodal({ text, base64Data, mimeType, mode }) {
     'Sos el motor multimodal 360 de Atlas Bio3D Pro (nutricion deportiva, fisiologia y entrenamiento).',
     `Contexto hoy (${iso}): objetivo ${adj.nt.kcal} kcal, ${adj.nt.p}g P. Consumido real: ${adj.intake.kcal} kcal, ${adj.intake.p}g P. Sueno total: ${adj.totalSleep}h (noche ${state.readiness.sleep}h + siesta ${state.readiness.napMin||0}m). Health Score: ${hs.total}/100. Foco: ${hs.bottleneck.label}.`,
     'Perfil: 1,71 m, ~77-78 kg, cintura >=90 cm. Objetivo: bajar panza, marcar zona media y endurecer musculo sin volumen grande.',
+    `Cerebro autónomo NAMI (aprendido de su rutina real): ${state.namiBrain ? state.namiBrain.globalSummary + ' Comidas preferidas: ' + (state.namiBrain.topFoods||[]).join(', ') + (state.namiBrain.frequentSkipLabel ? '. Suele omitir: ' + state.namiBrain.frequentSkipLabel : '') : 'calibrando'}.`,
     `Hora actual: ${nowHHMM()} hs. Comidas omitidas hoy: ${Object.keys((state.skippedChoreo && state.skippedChoreo[iso]) || {}).join(', ') || 'ninguna'}.`,
+    'Regla fisica de cargas reales: en maquinas de placas/poleas usa SIEMPRE saltos de 5 kg (nunca 2,5 kg); en mancuernas saltos de 2 kg; en barra superior 2,5 kg y barra piernas 5 kg.',
     'Exclusiones estrictas: SIN yogur, SIN tostadas de arroz, SIN miel, SIN productos light (solo comida real comun con porcion medida). Suplementos: ENA Whey (25g P) y Holo Magnesio Total 5.',
     'Usa siempre medidas a ojo sin balanza (1 palma y media = ~170g carne/pollo, 1 puno cerrado = arroz/fideos/papa, 1 dedo pulgar o 1 feta = 30g queso comun, 1 cdta de te = 5ml aceite) y da tips concretos de coccion (ej. sarten antiadherente con 1 cdta aceite + ajo + especias + chorrito agua/limon).',
     `Modo seleccionado por el usuario: ${mode === 'ask' ? 'CONSULTA (responder sin inventar ni cargar datos salvo que el usuario lo pida)' : 'INGRESAR DATO (extraer metricas reales o estimar kcal/proteina de la foto/audio/texto para cargarlas en la app)'}.`,
@@ -2774,6 +3032,27 @@ try {
     state.skippedChoreo = parsed.skippedChoreo || {};
     state.useAltEx = parsed.useAltEx || {};
     state.modFood = parsed.modFood || { prot: 'pollo', carb: 'arroz', veg: 'ensalada', fat: 'aceite1', fruit: 'none' };
+    state.namiChat = Array.isArray(parsed.namiChat) && parsed.namiChat.length ? parsed.namiChat : [
+      { id: 'w0', role: 'bot', time: nowHHMM(), text: '¡Buenas! Soy NAMI. Escribime o dictame qué comiste, si salteaste una comida, cuánto dormiste o cualquier duda de cocina y entreno. Yo registro todo, descuento tu To-Do list y recalculo tu día en vivo.', actions: ['Motor reactivo v12.0 activo'] }
+    ];
+    const isMobDefault = (typeof navigator !== 'undefined' && /iPhone|iPad|Android|Mobile/i.test(navigator.userAgent || ''));
+    state.spatialHud = Object.assign({
+      selectedId: null,
+      pinnedId: null,
+      quality: isMobDefault ? 'baja' : 'media',
+      camYaw: 0.45,
+      camPitch: 0.22,
+      camZoom: 1.0,
+      pipeline22: {
+        proceduralGeometry: true, detailedEntity: true, ridgedTerrain: false, displacementMapping: false,
+        proceduralCity: false, fractalFoliage: false, pbrMaterials: true, proceduralTextures: true,
+        alphaMasking: true, oceanGerstnerWaves: false, flowMaps: false, gpuParticles: true,
+        rayMarchedVapor: false, atmosphericScattering: true, volumetricClouds: false, volumetricGodRays: !isMobDefault,
+        softShadowsPCSS: !isMobDefault, ambientOcclusionGTAO: !isMobDefault, planarSSR: !isMobDefault,
+        emissiveBloom: true, anamorphicLens: false, motionBlur: false
+      },
+      uniforms: { bloomThreshold: 0.72, bloomIntensity: 0.65, acesExposure: 1.08, particleCount: isMobDefault ? 28 : 75, reflectionOpacity: 0.28 }
+    }, parsed.spatialHud || {});
     state.schemaVersion = SCHEMA_VERSION;
   }
   state._manualDatePicked = false;
@@ -2815,10 +3094,31 @@ document.getElementById('modalConfirm').addEventListener('click', () => {
 });
 
 // =========================================================================
-// 5. REST TIMER ("DESCANSO ENTRE SERIES")
+// 5. REST TIMER — WALL-CLOCK PERSISTENT + MMA ROUND AUDIO + COACH-IN-HAND
 // =========================================================================
+const ACTIVE_TIMER_KEY = 'atlas_active_timer_v1';
 let timerSec = 150, timerPreset = 150, timerRun = false, timerInt = null;
-function fmtTimer(s) { return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+let timerEndAt = 0;         // Timestamp epoch ms de fin exacto del descanso
+let timerStartedAt = 0;     // Timestamp epoch ms de inicio real del descanso
+let timerTargetSec = 150;   // Meta original del descanso en segundos
+let timerOvertimeSec = 0;   // Segundos pasados después de llegar a 00:00
+let timerLabel = 'Descanso';
+let timerExId = null;
+let timerSetIdx = -1;
+let timerIsSideSwitch = false;
+let timerWarned10 = false;
+let timerBellFired = false;
+let timerLastTickSec = -1;
+let timerWasPaused = false;
+let timerPrepSec = 0;       // Siempre 0: jamás cuenta 10" antes de arrancar el descanso
+let _scheduledMmaNodes = [];
+let _timerWakeLock = null;
+
+function fmtTimer(s) {
+  const neg = s < 0;
+  const abs = Math.abs(Math.floor(s));
+  return `${neg ? '+' : ''}${String(Math.floor(abs/60)).padStart(2,'0')}:${String(abs%60).padStart(2,'0')}`;
+}
 let _timerAudioCtx = null;
 function ensureTimerAudio() {
   try {
@@ -2829,30 +3129,155 @@ function ensureTimerAudio() {
     return _timerAudioCtx;
   } catch (e) { return null; }
 }
-// Tonos breves sintetizados por Web Audio API: mezclan encima sin pausar ni bajar Spotify/Apple Music
-function timerTone(freq, durSec, gainVal = 0.14, delaySec = 0) {
+function clearScheduledMmaAudio() {
+  _scheduledMmaNodes.forEach(n => { try { n.stop(); } catch (e) {} });
+  _scheduledMmaNodes = [];
+}
+// Clapper de madera UFC/MMA (3 golpes secos rápidos) para aviso de últimos 10"
+function playMmaClapperAt(ctx, startTime) {
+  if (!ctx) return;
+  [0, 0.13, 0.26].forEach(offset => {
+    const t0 = startTime + offset;
+    // Impulso de madera resonante
+    [1180, 2360].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'square';
+      osc.frequency.setValueAtTime(freq, t0);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.62, t0 + 0.055);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.68 : 0.32, t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.065);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + 0.075);
+      _scheduledMmaNodes.push(osc);
+    });
+    // Ruido filtrado seco (golpe de madera / clack)
+    try {
+      const sr = ctx.sampleRate || 44100;
+      const buf = ctx.createBuffer(1, Math.floor(sr * 0.045), sr);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.011));
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(1850, t0); bp.Q.setValueAtTime(2.6, t0);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.75, t0);
+      ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.045);
+      noise.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+      noise.start(t0); noise.stop(t0 + 0.05);
+      _scheduledMmaNodes.push(noise);
+    } catch (e) {}
+  });
+}
+function playMmaTickAt(ctx, startTime) {
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(1320, startTime);
+  g.gain.setValueAtTime(0.001, startTime);
+  g.gain.linearRampToValueAtTime(0.42, startTime + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.001, startTime + 0.07);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(startTime); osc.stop(startTime + 0.08);
+  _scheduledMmaNodes.push(osc);
+}
+// Campana metálica de round MMA / Boxeo (3 campanazos DING-DING-DING con armónicos metálicos)
+function playMmaBellAt(ctx, startTime) {
+  if (!ctx) return;
+  const partials = [
+    { f: 740, g: 0.42, d: 1.35 },
+    { f: 1480, g: 0.28, d: 1.05 },
+    { f: 2058, g: 0.22, d: 0.85 },
+    { f: 2810, g: 0.15, d: 0.65 },
+    { f: 3560, g: 0.10, d: 0.45 }
+  ];
+  [0, 0.24, 0.48].forEach(strike => {
+    const t0 = startTime + strike;
+    partials.forEach(p => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(p.f, t0);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(p.g, t0 + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + p.d);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + p.d + 0.03);
+      _scheduledMmaNodes.push(osc);
+    });
+  });
+}
+function playMmaClapper10() {
+  const ctx = ensureTimerAudio();
+  if (ctx) playMmaClapperAt(ctx, ctx.currentTime + 0.01);
+  try { if (navigator.vibrate) navigator.vibrate([70, 50, 70, 50, 70]); } catch (e) {}
+}
+function playMmaTick() {
+  const ctx = ensureTimerAudio();
+  if (ctx) playMmaTickAt(ctx, ctx.currentTime + 0.01);
+}
+function playMmaBell() {
+  const ctx = ensureTimerAudio();
+  if (ctx) playMmaBellAt(ctx, ctx.currentTime + 0.01);
+  try { if (navigator.vibrate) navigator.vibrate([150, 70, 150, 70, 260]); } catch (e) {}
+}
+function beepWarn10() { playMmaClapper10(); }
+function beepTick() { playMmaTick(); }
+function beepGo() { playMmaBell(); }
+function beep() { playMmaBell(); }
+
+function scheduleMmaAudioForRemaining(remSec) {
+  clearScheduledMmaAudio();
+  const ctx = ensureTimerAudio();
+  if (!ctx || remSec <= 0) return;
+  const now = ctx.currentTime;
+  if (remSec > 10 && !timerWarned10) {
+    playMmaClapperAt(ctx, now + (remSec - 10));
+  }
+  [3, 2, 1].forEach(s => {
+    if (remSec > s) playMmaTickAt(ctx, now + (remSec - s));
+  });
+  if (!timerBellFired) {
+    playMmaBellAt(ctx, now + remSec);
+  }
+}
+
+function saveActiveTimerState() {
   try {
-    const ctx = ensureTimerAudio();
-    if (!ctx) return;
-    const t0 = ctx.currentTime + delaySec;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, t0);
-    g.gain.setValueAtTime(0.001, t0);
-    g.gain.exponentialRampToValueAtTime(gainVal, t0 + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + durSec);
-    osc.connect(g); g.connect(ctx.destination);
-    osc.start(t0); osc.stop(t0 + durSec + 0.02);
+    if (!timerRun && timerOvertimeSec === 0) {
+      localStorage.removeItem(ACTIVE_TIMER_KEY);
+      return;
+    }
+    localStorage.setItem(ACTIVE_TIMER_KEY, JSON.stringify({
+      timerRun, timerEndAt, timerStartedAt, timerTargetSec, timerPreset,
+      timerLabel, timerExId, timerSetIdx, timerWarned10, timerBellFired
+    }));
   } catch (e) {}
 }
-function beepWarn10() { timerTone(780, 0.14, 0.14, 0); timerTone(780, 0.14, 0.14, 0.19); }
-function beepTick() { timerTone(880, 0.09, 0.13, 0); }
-function beepGo() { timerTone(1180, 0.32, 0.18, 0); timerTone(1480, 0.26, 0.16, 0.16); }
-function beep() { beepGo(); }
-
-let timerPrepSec = 0;       // Cuenta regresiva de 10" al retomar desde pausa
-let timerWasPaused = false; // True solo cuando el usuario pausó manualmente en medio
+function clearActiveTimerState() {
+  try { localStorage.removeItem(ACTIVE_TIMER_KEY); } catch (e) {}
+}
+async function requestTimerWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !_timerWakeLock) {
+      _timerWakeLock = await navigator.wakeLock.request('screen');
+      _timerWakeLock.addEventListener('release', () => { _timerWakeLock = null; });
+    }
+  } catch (e) {}
+}
+function releaseTimerWakeLock() {
+  try { if (_timerWakeLock) { _timerWakeLock.release(); _timerWakeLock = null; } } catch (e) {}
+}
+function fireTimerNotification(title, body) {
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(title, { body, tag: 'atlas-rest-timer', renotify: true });
+    }
+  } catch (e) {}
+}
 
 const SEG7_MAP = {
   '0': [1,1,1,1,1,1,0], '1': [0,1,1,0,0,0,0], '2': [1,1,0,1,1,0,1],
@@ -2872,7 +3297,8 @@ function renderSevenSegTimer(mmss) {
     'M 1.1,0.9 L 2.0,2.1 L 2.0,6.6 L 1.1,7.4 L 0.4,6.8 L 0.4,1.6 Z',
     'M 1.6,7.75 L 2.3,7.0 L 5.7,7.0 L 6.4,7.75 L 5.7,8.5 L 2.3,8.5 Z'
   ];
-  const chars = String(mmss || '01:30').split('');
+  const clean = String(mmss || '01:30').replace(/^\+/, '');
+  const chars = clean.split('');
   let x = 0, out = '';
   chars.forEach(ch => {
     if (ch === ':') {
@@ -2888,7 +3314,7 @@ function renderSevenSegTimer(mmss) {
 }
 function getTimerVisualState() {
   if (!timerRun) return 'blue';
-  if (timerPrepSec > 0) return 'yellow';
+  if (timerOvertimeSec > 0) return 'overtime';
   if (timerSec <= 10 && timerSec > 0) return 'yellow';
   return 'green';
 }
@@ -2897,8 +3323,7 @@ function syncTimerUI() {
   const valEl = document.getElementById('timerVal');
   const togEl = document.getElementById('tToggle');
   const lblEl = document.getElementById('timerLabel');
-  const shownSec = (timerRun && timerPrepSec > 0) ? timerPrepSec : timerSec;
-  const formatted = fmtTimer(shownSec);
+  const formatted = timerOvertimeSec > 0 ? `+${fmtTimer(timerOvertimeSec)}` : fmtTimer(timerSec);
   const vState = getTimerVisualState();
   if (valEl) valEl.textContent = formatted;
   renderSevenSegTimer(formatted);
@@ -2907,60 +3332,187 @@ function syncTimerUI() {
     box.classList.toggle('running', timerRun);
     box.classList.toggle('state-green', vState === 'green');
     box.classList.toggle('state-yellow', vState === 'yellow');
+    box.classList.toggle('state-overtime', vState === 'overtime');
   }
   if (lblEl) {
-    lblEl.textContent = !timerRun ? 'En pausa' : (timerPrepSec > 0 ? 'Preparate (10")…' : (timerSec <= 10 ? 'Últimos 10" · Listo' : 'Corriendo'));
+    if (!timerRun) lblEl.textContent = timerWasPaused ? 'En pausa' : (timerLabel || 'Descanso');
+    else if (timerOvertimeSec > 0) lblEl.textContent = `🥊 ¡Campana! +${fmtTimer(timerOvertimeSec)}`;
+    else if (timerSec <= 10) lblEl.textContent = '🥊 Últimos 10" · Clapper';
+    else lblEl.textContent = timerLabel || 'Descanso activo';
   }
 }
+
+function syncTimerFromWallClock(fromBackgroundReturn = false) {
+  if (!timerRun || !timerEndAt) return;
+  const diffMs = timerEndAt - Date.now();
+  if (diffMs > 0) {
+    const rem = Math.ceil(diffMs / 1000);
+    timerSec = rem;
+    timerOvertimeSec = 0;
+    if (rem <= 10 && !timerWarned10) {
+      timerWarned10 = true;
+      if (fromBackgroundReturn || _scheduledMmaNodes.length === 0) playMmaClapper10();
+      fireTimerNotification('🥊 Últimos 10 segundos', `${timerLabel || 'Descanso'} — Preparate para la serie.`);
+      saveActiveTimerState();
+    }
+    if ((rem === 3 || rem === 2 || rem === 1) && timerLastTickSec !== rem) {
+      timerLastTickSec = rem;
+      if (_scheduledMmaNodes.length === 0) playMmaTick();
+    }
+    if (fromBackgroundReturn && rem > 0) {
+      scheduleMmaAudioForRemaining(rem);
+    }
+  } else {
+    timerSec = 0;
+    timerOvertimeSec = Math.max(1, Math.floor(Math.abs(diffMs) / 1000));
+    if (!timerBellFired) {
+      timerBellFired = true;
+      clearScheduledMmaAudio();
+      playMmaBell();
+      toast('🥊 ¡CAMPANA! Arrancá la serie');
+      fireTimerNotification('🥊 ¡CAMPANA! Fin del descanso', `${timerLabel || 'Serie lista'} — Arrancá ahora.`);
+      saveActiveTimerState();
+    }
+  }
+  syncTimerUI();
+}
+
 function runTimerInterval() {
   clearInterval(timerInt);
-  timerInt = setInterval(() => {
-    if (timerPrepSec > 0) {
-      timerPrepSec--;
-      if (timerPrepSec === 3 || timerPrepSec === 2 || timerPrepSec === 1) beepTick();
-      if (timerPrepSec === 0) {
-        beepGo();
-      }
-      syncTimerUI();
-      return;
-    }
-    timerSec--;
-    if (timerSec === 10) beepWarn10();
-    else if (timerSec === 3 || timerSec === 2 || timerSec === 1) beepTick();
-    if (timerSec <= 0) {
-      timerSec = 0; timerRun = false; timerWasPaused = false; clearInterval(timerInt);
-      beepGo(); toast('¡Tiempo! Arrancá la serie');
-    }
-    syncTimerUI();
-  }, 1000);
+  timerInt = setInterval(() => syncTimerFromWallClock(false), 250);
 }
-function startTimer(sec, withResumePrep = false) {
+
+// Coach-in-Hand: evalúa si el usuario arrancó ANTES de terminar el descanso o con overtime
+function evaluateRestTransition(ex, setIdx) {
+  if (!timerStartedAt || !ex || timerIsSideSwitch) return null;
+  const elapsedSec = Math.max(1, Math.round((Date.now() - timerStartedAt) / 1000));
+  const targetSec = timerTargetSec || ex.restSec || 90;
+  const delta = elapsedSec - targetSec;
+  const ratio = elapsedSec / Math.max(1, targetSec);
+  const isCompound = (ex.restSec || 0) >= 120;
+  let status = 'optimal';
+  let badge = '✓ Descanso óptimo';
+  let advice = `Descansaste ${elapsedSec}s (meta ${targetSec}s). Recuperación ATP-PCr ideal; mantené el plan de carga.`;
+  let nextRestSec = ex.restSec;
+
+  if (ratio < 0.75) {
+    status = 'short';
+    badge = `⚡ Arranque temprano (−${Math.abs(delta)}s)`;
+    if (isCompound) {
+      nextRestSec = Math.min(240, ex.restSec + 15);
+      advice = `Arrancaste a los ${elapsedSec}s (meta ${targetSec}s). En compuestos pesados esto sube la fatiga neural: mantené el peso actual sin subir kg en esta serie y te ajusté el próximo descanso a ${nextRestSec}s (+15s) para compensar.`;
+    } else {
+      advice = `Arrancaste a los ${elapsedSec}s (meta ${targetSec}s). Mayor densidad metabólica (ideal para definición); si el RIR baja de 1, sostené el peso y respetá ${targetSec}s en la próxima.`;
+    }
+    recordMuscleFatigueForSet(ex.id, 8.5);
+  } else if (ratio > 1.30) {
+    status = 'overtime';
+    badge = `⏱️ Descanso extendido (+${delta}s)`;
+    advice = `Descansaste ${elapsedSec}s (+${delta}s sobre ${targetSec}s). Tenés recuperación completa de fuerza: aprovechá para buscar el tope de reps o +2,5 kg si venís con RIR ≥ 2.`;
+  }
+
+  state.coachRestInsight = {
+    exId: ex.id,
+    exName: ex.nameEs,
+    setIdx,
+    actualRestSec: elapsedSec,
+    targetRestSec: targetSec,
+    deltaSec: delta,
+    status,
+    badge,
+    advice,
+    nextRestSec,
+    time: nowHHMM()
+  };
+  return state.coachRestInsight;
+}
+
+// startTimer: JAMÁS mete 10" antes. El descanso arranca inmediatamente desde `sec`.
+function startTimer(sec, metaOrLabel = '') {
   ensureTimerAudio();
   clearInterval(timerInt);
-  timerSec = sec;
-  if (!withResumePrep) timerPreset = sec;
-  timerPrepSec = withResumePrep ? 10 : 0;
+  clearScheduledMmaAudio();
+  const safeSec = Math.max(1, Math.round(Number(sec) || timerPreset || 90));
+  const meta = (metaOrLabel && typeof metaOrLabel === 'object') ? metaOrLabel : { label: String(metaOrLabel || '') };
+  timerSec = safeSec;
+  timerPreset = safeSec;
+  timerTargetSec = safeSec;
+  timerPrepSec = 0;
+  timerOvertimeSec = 0;
+  timerStartedAt = Date.now();
+  timerEndAt = timerStartedAt + safeSec * 1000;
+  timerLabel = meta.label || 'Descanso activo';
+  timerExId = meta.exId || null;
+  timerSetIdx = typeof meta.setIdx === 'number' ? meta.setIdx : -1;
+  timerIsSideSwitch = !!meta.isSideSwitch;
+  timerWarned10 = safeSec <= 10;
+  timerBellFired = false;
+  timerLastTickSec = -1;
   timerRun = true;
   timerWasPaused = false;
-  if (withResumePrep) beepWarn10();
-  else if (timerSec <= 10 && timerSec > 0) beepWarn10();
+  if (safeSec <= 10) playMmaClapper10();
+  scheduleMmaAudioForRemaining(safeSec);
+  requestTimerWakeLock();
+  saveActiveTimerState();
   syncTimerUI();
   runTimerInterval();
 }
+
 function toggleTimerRun() {
   ensureTimerAudio();
   if (timerRun) {
+    syncTimerFromWallClock(false);
     timerRun = false;
     timerPrepSec = 0;
     timerWasPaused = timerSec > 0;
     clearInterval(timerInt);
+    clearScheduledMmaAudio();
+    releaseTimerWakeLock();
+    clearActiveTimerState();
     syncTimerUI();
   } else {
-    const resuming = timerWasPaused && timerSec > 0;
     const secToRun = timerSec > 0 ? timerSec : timerPreset;
-    startTimer(secToRun, resuming);
+    startTimer(secToRun, { label: timerLabel || 'Descanso activo', exId: timerExId, setIdx: timerSetIdx });
   }
 }
+
+function restoreTimerOnBoot() {
+  try {
+    const raw = localStorage.getItem(ACTIVE_TIMER_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.timerRun || !saved.timerEndAt) return;
+    // Descartar si pasaron más de 20 minutos en overtime
+    if (Date.now() - saved.timerEndAt > 20 * 60 * 1000) { clearActiveTimerState(); return; }
+    timerRun = true;
+    timerEndAt = saved.timerEndAt;
+    timerStartedAt = saved.timerStartedAt || (saved.timerEndAt - (saved.timerTargetSec || 90) * 1000);
+    timerTargetSec = saved.timerTargetSec || 90;
+    timerPreset = saved.timerPreset || timerTargetSec;
+    timerLabel = saved.timerLabel || 'Descanso activo';
+    timerExId = saved.timerExId || null;
+    timerSetIdx = typeof saved.timerSetIdx === 'number' ? saved.timerSetIdx : -1;
+    timerWarned10 = !!saved.timerWarned10;
+    timerBellFired = !!saved.timerBellFired;
+    syncTimerFromWallClock(true);
+    runTimerInterval();
+  } catch (e) {}
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && timerRun) {
+      ensureTimerAudio();
+      syncTimerFromWallClock(true);
+      requestTimerWakeLock();
+    }
+  });
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('focus', () => { if (timerRun) syncTimerFromWallClock(true); });
+  window.addEventListener('pageshow', () => { if (timerRun) syncTimerFromWallClock(true); });
+}
+
 (function initCompactTimer() {
   const box = document.getElementById('floatTimerBox');
   const orb = document.getElementById('ftPillBtn');
@@ -3062,7 +3614,8 @@ function toggleTimerRun() {
     }, 240);
   });
 
-  window.addEventListener('resize', () => {
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.tab === 'hud3d' && state.spatialHud.selectedId) { state.spatialHud.selectedId = null; saveState(); render(); } });
+window.addEventListener('resize', () => {
     if (box.style.left && box.style.top) {
       applyPos(parseFloat(box.style.left), parseFloat(box.style.top));
     }
@@ -3072,13 +3625,42 @@ function toggleTimerRun() {
   bind('t60', () => { startTimer(60); closeDrawer(); });
   bind('t90', () => { startTimer(90); closeDrawer(); });
   bind('t120', () => { startTimer(120); closeDrawer(); });
-  bind('tPlus15', () => { timerSec += 15; syncTimerUI(); });
-  bind('tReset', () => { clearInterval(timerInt); timerRun = false; timerWasPaused = false; timerPrepSec = 0; timerSec = timerPreset; syncTimerUI(); });
+  bind('tPlus15', () => {
+    if (timerRun && timerEndAt) {
+      if (timerOvertimeSec > 0) {
+        timerEndAt = Date.now() + 15000;
+        timerOvertimeSec = 0;
+        timerBellFired = false;
+      } else {
+        timerEndAt += 15000;
+      }
+      timerTargetSec += 15;
+      if (Math.ceil((timerEndAt - Date.now()) / 1000) > 10) timerWarned10 = false;
+      syncTimerFromWallClock(true);
+      saveActiveTimerState();
+    } else {
+      timerSec += 15;
+      syncTimerUI();
+    }
+  });
+  bind('tReset', () => {
+    clearInterval(timerInt); clearScheduledMmaAudio(); releaseTimerWakeLock(); clearActiveTimerState();
+    timerRun = false; timerWasPaused = false; timerPrepSec = 0; timerOvertimeSec = 0;
+    timerEndAt = 0; timerStartedAt = 0; timerWarned10 = false; timerBellFired = false;
+    timerSec = timerPreset; syncTimerUI();
+  });
   bind('tToggle', () => { toggleTimerRun(); });
+  bind('tTestMma', () => {
+    ensureTimerAudio();
+    playMmaClapper10();
+    toast('🥊 Clapper 10" → Campana MMA en 0.8s');
+    setTimeout(() => playMmaBell(), 850);
+  });
   bind('tCloseDrawer', closeDrawer);
   document.addEventListener('click', (e) => {
     if (box.classList.contains('expanded') && !box.contains(e.target)) closeDrawer();
   });
+  restoreTimerOnBoot();
   syncTimerUI();
 })();
 
@@ -4053,10 +4635,32 @@ function exportDatabaseCSV() {
   toast(`Base de Datos CSV exportada (${rows.length} registros)`);
 }
 
+function findLastExerciseSets(ex) {
+  const curW = Number(state.currentWeek || 1);
+  for (let w = curW - 1; w >= 1; w--) {
+    const prev = state.setLogs[`${w}_${ex.id}`];
+    if (Array.isArray(prev) && prev.some(r => r.done || (r.w !== '' && r.w !== null))) {
+      return { week: w, rows: prev };
+    }
+  }
+  return null;
+}
 function getSetRows(ex) {
   const key = `${state.currentWeek}_${ex.id}`;
   if (!state.setLogs[key]) {
-    state.setLogs[key] = Array.from({ length: ex.sets }, () => ({ w: '', r: '', rir: '', pain: false, done: false }));
+    const prev = findLastExerciseSets(ex);
+    state.setLogs[key] = Array.from({ length: ex.sets }, (_, i) => {
+      const p = prev && prev.rows[i];
+      return {
+        w: p && p.w !== '' ? String(p.w) : '',
+        r: p && p.r !== '' ? String(p.r) : '',
+        rir: p && p.rir !== '' ? String(p.rir) : '',
+        pain: false,
+        done: false,
+        fromPrev: !!(p && (p.w !== '' || p.r !== '')),
+        prevWeek: prev ? prev.week : null
+      };
+    });
   }
   return state.setLogs[key];
 }
@@ -4965,6 +5569,38 @@ function renderHoy() {
   const pvr = computePlanVsReality({ iso, liveTasks, adj, nt, waterL, slToday, nowMin, isViewingToday });
 
   return `
+    ${(() => {
+      const brain = runAutonomousBrainAudit();
+      return `
+      <div class="brain-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:13.5px;color:#DDD6FE;">🧠 Piloto Automático NAMI · Evaluación sin consulta</strong>
+            <div class="small" style="color:#C4B5FD;">${escHtml(brain.globalSummary)}</div>
+          </div>
+          <span class="tag" style="background:rgba(139,92,246,0.22);border-color:rgba(167,139,250,0.5);color:#EDE9FE;">Listo ${brain.readinessScore}%</span>
+        </div>
+        ${brain.trainingAdjustments.length ? brain.trainingAdjustments.slice(0, 2).map(a => `
+          <div class="brain-item ${a.kind}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:12px;color:#F8FAFC;">${escHtml(a.exName.split('(')[0].trim())} · ${escHtml(a.badge)}</strong>
+              <button type="button" class="btn xs primary" data-apply-adj="${a.exId}" style="min-height:26px;padding:2px 8px;">✓ Aplicar</button>
+            </div>
+            <div class="small" style="color:#CBD5E1;line-height:1.35;">${escHtml(a.reason)}</div>
+          </div>
+        `).join('') : ''}
+        ${brain.adaptedMeal ? `
+          <div class="brain-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:12px;color:#5EEAD4;">🍽️ Receta adaptada a tus hábitos: ${escHtml(brain.adaptedMeal.title)}</strong>
+              <button type="button" class="btn xs" id="applyAutoMealBtn" style="min-height:26px;padding:2px 8px;border-color:rgba(20,184,166,0.5);color:#5EEAD4;">Usar en Comidas</button>
+            </div>
+            <div class="small" style="color:#E2E8F0;line-height:1.35;">${escHtml(brain.adaptedMeal.portions)}</div>
+            <div class="small" style="color:#94A3B8;line-height:1.35;">${escHtml(brain.adaptedMeal.why)}</div>
+          </div>
+        ` : ''}
+      </div>`;
+    })()}
     <!-- 1. RESUMEN VISUAL DEL DÍA -->
     <div class="card" style="margin-bottom:12px;border-color:rgba(20,184,166,.35);">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
@@ -5229,6 +5865,54 @@ function renderEntreno() {
   const fault = FAULT_MAP[ex.id] || { bad: 'Compensación postural', risk: ['Zona lumbar'], good: 'Alineación neutra' };
 
   return `
+    ${(() => {
+      let totSets = 0, doneSets = 0, totalTonnage = 0;
+      let nextPendingEx = null;
+      const blkStats = { fuerza: { d: 0, t: 0, c: '#5EEAD4' }, core: { d: 0, t: 0, c: '#F59E0B' }, cardio: { d: 0, t: 0, c: '#38BDF8' }, elong: { d: 0, t: 0, c: '#A78BFA' } };
+      dayEx.forEach(item => {
+        const rs = getSetRows(item);
+        const bk = getExBlock(item).key;
+        const dc = rs.filter(x => x.done).length;
+        totSets += item.sets;
+        doneSets += dc;
+        if (blkStats[bk]) { blkStats[bk].d += dc; blkStats[bk].t += item.sets; }
+        if (!nextPendingEx && dc < item.sets) nextPendingEx = item;
+        rs.forEach(x => {
+          if (x.done && item.pattern !== 'cardio' && item.pattern !== 'mobility') {
+            const w = parseDec(x.w) || 0;
+            const rp = parseUnilateralReps(x.r);
+            const mult = isUnilateralEx(item) ? 2 : 1;
+            totalTonnage += Math.round(w * (rp.left || 0) * mult);
+          }
+        });
+      });
+      const pctDay = totSets ? Math.round((doneSets / totSets) * 100) : 0;
+      return `
+        <div class="workout-prog-bar">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:14px;color:#F8FAFC;">🏋️ Progreso en vivo · ${pctDay}% (${doneSets}/${totSets} series)</strong>
+              <div class="small" style="color:#94A3B8;">${totalTonnage ? `Volumen movido: <strong style="color:#5EEAD4;">${totalTonnage.toLocaleString('es-AR')} kg</strong> · ` : ''}Bloque actual: <strong style="color:${exBlock.color};">${exBlock.icon} ${exBlock.label}</strong></div>
+            </div>
+            ${nextPendingEx && nextPendingEx.id !== ex.id
+              ? `<button type="button" class="btn xs primary" data-ex="${nextPendingEx.id}" style="min-height:32px;">→ Ir a ${escHtml(nextPendingEx.nameEs.split(' ')[0])}</button>`
+              : `<span class="tag ${pctDay===100?'done':'accent'}">${pctDay===100?'🏆 Día completado':'En curso'}</span>`}
+          </div>
+          <div class="wpb-track" aria-label="Progreso del entrenamiento">
+            ${Object.values(blkStats).map(b => {
+              const wPct = totSets ? ((b.d / totSets) * 100).toFixed(2) : 0;
+              return `<div class="wpb-seg" style="width:${wPct}%;background:${b.c};"></div>`;
+            }).join('')}
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;color:#CBD5E1;">
+            <span>🏋️ Fuerza ${blkStats.fuerza.d}/${blkStats.fuerza.t}</span>
+            <span>🔥 Core ${blkStats.core.d}/${blkStats.core.t}</span>
+            <span>🫀 Cardio ${blkStats.cardio.d}/${blkStats.cardio.t}</span>
+            <span>🧘 Elong ${blkStats.elong.d}/${blkStats.elong.t}</span>
+          </div>
+        </div>
+      `;
+    })()}
     <div class="h-strip">
       ${days.map(d => `<button type="button" class="day-pill ${state.activeDay === d.id ? 'active' : ''}" data-day="${d.id}">${d.label}</button>`).join('')}
     </div>
@@ -5290,6 +5974,33 @@ function renderEntreno() {
           </div>
         </div>
 
+        ${ex.pattern !== 'cardio' && ex.pattern !== 'mobility' ? (() => {
+          const rot = getFourRotationOptions(ex);
+          return `
+            <details class="drawer" style="margin:10px 0;padding:10px;border-radius:12px;background:#080E1B;border:1px solid rgba(56,189,248,0.35);" ${state.rotDeckOpen ? 'open' : ''}>
+              <summary style="font-size:13.5px;font-weight:800;color:#93C5FD;cursor:pointer;">
+                🎯 4 formas de entrenar ${escHtml(rot.meta.label)} · Ciclo ${rot.cycleDoneCount}/4 sin repetir
+              </summary>
+              <div class="small" style="margin-top:6px;color:#94A3B8;line-height:1.4;">
+                Elegí cuál hacés hoy: al seleccionarla se quita del próximo ciclo para rotar por otras 4 opciones. Si repetís una 3 veces seguidas, NAMI la bloquea para evitar estancamiento.
+              </div>
+              ${rot.blockedNames.length ? `<div class="small" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.35);color:#FDA4AF;">🔒 <strong>Bloqueado por NAMI (anti-estancamiento):</strong> ${escHtml(rot.blockedNames.join(', '))}</div>` : ''}
+              <div class="rot4-grid">
+                ${rot.shown.map(opt => `
+                  <div class="rot4-card ${opt.isActive ? 'active-rot' : ''} ${opt.isLocked ? 'locked-rot' : ''}">
+                    <div class="rot4-svg">${renderBioGlyphSvg(opt.glyph, rot.meta.color)}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;">
+                      <strong style="font-size:12px;line-height:1.25;color:#F8FAFC;">${escHtml(opt.name)}</strong>
+                      <button type="button" class="btn xs" data-rotfav="${opt.id}" style="min-height:24px;padding:1px 6px;border-color:${opt.fav?'#F43F5E':'var(--border)'};color:${opt.fav?'#FB7185':'#94A3B8'};" title="Favorito">${opt.fav ? '♥' : '♡'}</button>
+                    </div>
+                    <div class="small" style="font-size:10.5px;color:#94A3B8;">${escHtml(opt.angle)} · <span style="color:#5EEAD4;">${escHtml(opt.equip)}</span></div>
+                    <button type="button" class="btn xs ${opt.isActive ? 'primary' : ''}" data-rotsel="${opt.id}" data-rotgrp="${rot.group}" data-rotex="${ex.id}" style="width:100%;min-height:30px;font-size:11.5px;">${opt.isActive ? '✓ En uso hoy' : (opt.count ? `Elegir (${opt.count}×)` : '✓ Elegir hoy')}</button>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          `;
+        })() : ''}
         <!-- Motor Progresión Doble (ACWR + e1RM PR + FSM + Sustituto Biomecánico) -->
         ${(() => {
           const acwrObj = computeACWR();
@@ -5309,6 +6020,16 @@ function renderEntreno() {
                 ${fsm.status !== 'DONE' ? `<button type="button" class="btn xs primary" id="finishFsmBtn">🏁 Cerrar sesión</button>` : `<span class="tag done">Sesión ✓</span>`}
               </div>
               <div style="font-size:14.5px;font-weight:700;color:#E2E8F0;">${dp.rationale}</div>
+              ${(() => {
+                const prevMem = findLastExerciseSets(ex);
+                const eqStepObj = getEquipmentStepKg(ex);
+                const incKg = eqStepObj.step;
+                const canStepUp = (dp.decision === 'INCREASE_LOAD' || allTopHit) && curWeight > 0;
+                return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                  ${prevMem ? `<span class="tag" style="font-size:11px;border-color:rgba(94,234,212,.45);color:#5EEAD4;">🧠 Memoria S${prevMem.week} cargada</span>` : ''}
+                  ${canStepUp ? `<button type="button" class="btn xs primary" id="applyProgStepBtn" data-stepkg="${incKg}" style="min-height:34px;font-size:12px;">↑ Subir +${incKg} kg ahora (${+(curWeight + incKg).toFixed(1)} kg)</button>` : ''}
+                </div>`;
+              })()}
               <details class="drawer" ${selJoint ? 'open' : ''} style="border-top:1px solid var(--border);padding-top:8px;">
                 <summary style="font-size:14px;color:#93C5FD;font-weight:700;">🔄 Cambiar por molestia</summary>
                 <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
@@ -5333,7 +6054,10 @@ function renderEntreno() {
               <strong>Descanso entre series: ${ex.restSec} s (${fmtTimer(ex.restSec)})</strong>
               <div class="desc">${getRestReason(ex.restSec)} Al tocar <strong>✓</strong> arranca solo.</div>
             </div>
-            <button type="button" class="btn sm primary" id="startExRestBtn">Iniciar ${ex.restSec}s</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn sm primary" id="startExRestBtn">Iniciar ${ex.restSec}s</button>
+              <button type="button" class="btn sm" data-nami-ctx="entreno_ex" style="border-color:rgba(20,184,166,.5);color:#5EEAD4;">✨ Coach IA</button>
+            </div>
           </div>
         ` : ''}
 
@@ -5522,15 +6246,48 @@ function renderEntreno() {
                 <h3 style="margin:0;">${isCardio ? 'Registro de aeróbico (guardado solo)' : 'Registro de series (guardado solo)'}</h3>
                 ${isCardio
                   ? `<button type="button" class="btn sm ${allDone?'active':'primary'}" id="completeCardioBtn" style="min-height:36px;">${allDone ? '✓ Aeróbico completado' : '✓ Marcar aeróbico completado'}</button>`
-                  : `<button type="button" class="btn xs" id="copyPrevBtn">Copiar serie 1</button>`}
+                  : `<div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <button type="button" class="btn xs ${isUnilateralEx(ex)?'primary':''}" id="toggleUniBtn" data-uniex="${ex.id}" style="min-height:30px;">${isUnilateralEx(ex) ? '⚖️ 1 Hemisferio (Izq/Der)' : '⚖️ Pasar a 1 hemisferio'}</button>
+                      <button type="button" class="btn xs" id="copyPrevBtn" style="min-height:30px;">Copiar S1</button>
+                    </div>`}
               </div>
+              ${(() => {
+                const ci = state.coachRestInsight && state.coachRestInsight.exId === ex.id ? state.coachRestInsight : null;
+                if (!ci) return '';
+                return `<div class="coach-rest-bar ${ci.status}" style="margin-bottom:8px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <strong style="font-size:12.5px;color:#F8FAFC;">🥊 Coach NAMI · ${escHtml(ci.badge)}</strong>
+                    <button type="button" class="btn xs" data-nami-ctx="entreno_rest" style="min-height:28px;border-color:rgba(20,184,166,.5);color:#5EEAD4;">✨ Ajustar con IA</button>
+                  </div>
+                  <div class="small" style="color:#E2E8F0;line-height:1.4;">${escHtml(ci.advice)}</div>
+                </div>`;
+              })()}
+              ${(() => {
+                const brain = state.namiBrain || runAutonomousBrainAudit();
+                const autoEx = brain.exMap && brain.exMap[ex.id];
+                const isUni = !isCardio && isUnilateralEx(ex);
+                let out = '';
+                if (isUni) {
+                  out += `<div class="small" style="margin-bottom:8px;padding:7px 10px;border-radius:10px;background:rgba(56,189,248,0.09);border:1px solid rgba(56,189,248,0.35);color:#BAE6FD;">⚖️ <strong>Modo 1 hemisferio activo:</strong> tocá <strong>I</strong> (Izq) → 20" para cambiar de lado → tocá <strong>D</strong> (Der) → arranca el descanso completo (${ex.restSec}s). Si hubo diferencia de reps, anotá ej. <code>10/9</code>.</div>`;
+                }
+                if (autoEx) {
+                  out += `<div class="brain-item ${autoEx.kind}" style="margin-bottom:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <strong style="font-size:12.5px;color:#F8FAFC;">🧠 NAMI Autoajuste · ${escHtml(autoEx.badge)}</strong>
+                      <button type="button" class="btn xs primary" data-apply-adj="${ex.id}" style="min-height:28px;">✓ Aplicar</button>
+                    </div>
+                    <div class="small" style="color:#CBD5E1;line-height:1.4;">${escHtml(autoEx.reason)}</div>
+                  </div>`;
+                }
+                return out;
+              })()}
               <div class="set-head">
                 <div>#</div>
                 <div>${isCardio ? 'Incl.%' : 'kg'}</div>
                 <div>${isCardio ? 'Min' : 'Reps'}</div>
                 <div>${isCardio ? 'km/h' : 'RIR'}</div>
                 <div>Dolor</div>
-                <div>OK</div>
+                <div>${!isCardio && isUnilateralEx(ex) ? "Izq/Der" : "OK"}</div>
               </div>
               ${rows.map((r, idx) => `
                 <div class="set-row">
@@ -5539,7 +6296,12 @@ function renderEntreno() {
                   <input type="text" inputmode="decimal" autocomplete="off" placeholder="${isCardio ? ex.repMin : ex.repMin+'-'+ex.repMax}" data-f="r" data-i="${idx}" value="${r.r}">
                   <input type="text" inputmode="decimal" autocomplete="off" placeholder="${isCardio ? '5.2' : ex.targetRir}" data-f="rir" data-i="${idx}" value="${r.rir}">
                   <button type="button" class="pain-btn ${r.pain?'flagged':''}" data-pain="${idx}" title="Marcar molestia">!</button>
-                  <button type="button" class="set-check ${r.done?'done':''}" data-done="${idx}">${r.done?'✓':'○'}</button>
+                  ${!isCardio && isUnilateralEx(ex) ? `
+                    <div class="uni-pair">
+                      <button type="button" class="uni-btn ${(r.doneL || r.done)?'done':''}" data-uniside="L" data-i="${idx}" title="Hemisferio Izquierdo">I</button>
+                      <button type="button" class="uni-btn ${(r.doneR || r.done)?'done':''}" data-uniside="R" data-i="${idx}" title="Hemisferio Derecho">D</button>
+                    </div>
+                  ` : `<button type="button" class="set-check ${r.done?'done':''}" data-done="${idx}">${r.done?'✓':'○'}</button>`}
                 </div>
               `).join('')}
             `;
@@ -5776,6 +6538,10 @@ function renderNutricion() {
     <div class="card">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
         <div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" class="btn xs primary" data-tab="nutricion" style="min-height:34px;">🍽️ Comidas</button>
+            <button type="button" class="btn xs" data-tab="alacena" style="min-height:34px;">🛒 Alacena y Compras</button>
+          </div>
           <h2 style="margin:0;">${nt.label}</h2>
           <div class="small">Comida real · Sin yogur · Sin tostadas de arroz · Sin miel · Sin light</div>
         </div>
@@ -5798,6 +6564,19 @@ function renderNutricion() {
       </div>
 
       <div class="bar-track"><div class="bar-fill ${kcalDelta>200?'':pct>=95?'green':''}" style="width:${pct}%;${kcalDelta>200?'background:#F59E0B;':''}"></div></div>
+      ${(() => {
+        const brain = runAutonomousBrainAudit();
+        const am = brain.adaptedMeal;
+        if (!am) return '';
+        return `<div class="brain-item" style="margin-top:10px;border-color:rgba(167,139,250,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;color:#DDD6FE;">🧠 Menú aprendido por NAMI · ${escHtml(am.title)}</strong>
+            <button type="button" class="btn xs primary" id="applyAutoMealBtn" style="min-height:28px;">✓ Cargar en Armador</button>
+          </div>
+          <div class="small" style="color:#E2E8F0;line-height:1.4;"><strong>A ojo:</strong> ${escHtml(am.portions)}</div>
+          <div class="small" style="color:#94A3B8;line-height:1.35;">${escHtml(am.why)}</div>
+        </div>`;
+      })()}
       ${kcalDelta > 200 ? `<div class="banner warn" style="margin:10px 0 0;font-size:12.2px;"><strong>Exceso de +${kcalDelta} kcal hoy:</strong> mañana restá ~${Math.round(kcalDelta/4)} g de carbos o sumá ${Math.round(kcalDelta/6)} min de caminata (mantené los ${nt.p} g de proteína).</div>` : ''}
     </div>
 
@@ -5905,7 +6684,10 @@ function renderNutricion() {
               <div class="small" style="color:#E2E8F0;line-height:1.45;"><strong>📏 A ojo:</strong><br>${ojos.join('<br>')}</div>
               ${cooks.length ? `<div class="small" style="color:#CBD5E1;line-height:1.45;border-top:1px solid var(--border);padding-top:6px;"><strong>🍳 Cómo cocinarlo:</strong><br>${cooks.slice(0, 3).map(c => '• ' + escHtml(c)).join('<br>')}</div>` : ''}
             </div>
-            <button type="button" class="btn primary full" id="addModFoodBtn" style="min-height:44px;">✓ Cargar este plato en ${escHtml(activeSlot)}</button>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn primary" id="addModFoodBtn" style="flex:1;min-height:44px;">✓ Cargar en ${escHtml(activeSlot)}</button>
+              <button type="button" class="btn" data-nami-ctx="comidas_mod" style="min-height:44px;border-color:rgba(20,184,166,.5);color:#5EEAD4;">✨ Ajuste IA</button>
+            </div>
           </div>
         `;
       })()}
@@ -5967,10 +6749,11 @@ function renderNutricion() {
 }
 
 function renderAlacena() {
+  const _alNav = `<div style="display:flex;gap:6px;margin-bottom:10px;"><button type="button" class="btn xs" data-tab="nutricion" style="min-height:36px;">🍽️ Volver a Comidas</button><button type="button" class="btn xs primary" data-tab="alacena" style="min-height:36px;">🛒 Alacena y Compras</button></div>`;
   const pantry = Array.isArray(state.pantryStock) ? state.pantryStock : [];
   const lowStockCount = pantry.filter(it => (it.unit === 'g' || it.unit === 'ml') ? it.qty <= 150 : it.qty <= 2).length;
 
-  return `
+  return `${_alNav}
     <div class="card" style="border-color:rgba(245,158,11,.4);">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
         <div>
@@ -6409,7 +7192,7 @@ function renderProgreso() {
   const pts = hist.map((x, i) => {
     const px = 42 + (hist.length === 1 ? 140 : (i / (hist.length - 1)) * 535);
     const py = 132 - ((x.kg - minW) / span) * 96;
-    return `${px},${py}`;
+    return `<div style="display:flex;gap:6px;margin-bottom:10px;"><button type="button" class="btn xs primary" data-tab="progreso" style="min-height:36px;">📈 Progreso</button><button type="button" class="btn xs" data-tab="ruta" style="min-height:36px;">🗺️ Mi Ruta (26 Sem)</button></div>${px},${py}`;
   }).join(' ');
   const avg = hist.length ? (hist.reduce((a,b)=>a+b.kg,0)/hist.length).toFixed(1) : '70.0';
 
@@ -6534,20 +7317,1338 @@ function renderProgreso() {
 // =========================================================================
 // 8. MAIN RENDER & EVENT BINDING
 // =========================================================================
+
+// =========================================================================
+// v12.0: SOLAPA DEDICADA NAMI (BITÁCORA CONVERSACIONAL + MOTOR REACTIVO)
+// =========================================================================
+function detectSkipIntent(text, iso) {
+  const low = text.toLowerCase();
+  const actions = [];
+  if (!state.skippedChoreo) state.skippedChoreo = {};
+  if (!state.skippedChoreo[iso]) state.skippedChoreo[iso] = {};
+  if (/(?:no|sin|salte[eé]|omit[ií])\s+(?:el\s+)?almuerz|no\s+almorc/.test(low)) {
+    state.skippedChoreo[iso].m_alm = true;
+    actions.push('✕ Almuerzo omitido');
+  }
+  if (/(?:no|sin|salte[eé]|omit[ií])\s+(?:el\s+)?desayun/.test(low)) {
+    state.skippedChoreo[iso].m_des = true;
+    actions.push('✕ Desayuno omitido');
+  }
+  if (/(?:no|sin|salte[eé]|omit[ií])\s+(?:la\s+)?meriend/.test(low)) {
+    state.skippedChoreo[iso].m_mer = true;
+    actions.push('✕ Merienda omitida');
+  }
+  if (/(?:no|sin|salte[eé]|omit[ií])\s+(?:la\s+)?cen/.test(low)) {
+    state.skippedChoreo[iso].m_cen = true;
+    actions.push('✕ Cena omitida');
+  }
+  return actions;
+}
+
+async function sendNamiDiaryMessage(rawText) {
+  const txt = String(rawText || '').trim();
+  if (!txt) return;
+  const iso = state.selectedDate || getRealTodayISO();
+  if (!Array.isArray(state.namiChat)) state.namiChat = [];
+  state.namiChat.push({ id: 'u_' + Date.now(), role: 'user', time: nowHHMM(), text: txt });
+  const pendingId = 'b_' + (Date.now() + 1);
+  state.namiChat.push({ id: pendingId, role: 'bot', time: nowHHMM(), text: '⏳ Analizando y recalculando tu día...', actions: [] });
+  saveState(); render();
+
+  const actions = [];
+  actions.push(...detectSkipIntent(txt, iso));
+
+  const low = txt.toLowerCase();
+  const hasLogIntent = /\b(com[ií]|almorc[eé]|cen[eé]|desayun[eé]|merend[eé]|tom[eé]|agua|litro|litros|vaso|vasos|scoop|ena|holo|magnesio|me\s+levant|me\s+despert|me\s+acost|dorm[ií]|pes[eé]|peso|cintura|entren[eé]|hice|torso|pierna|descarga)\b/.test(low);
+  let localReply = '';
+  if (hasLogIntent) {
+    localReply = parseAndProcessInput(txt, 'log');
+    if (localReply && !/No detecté|Escribí/i.test(localReply)) {
+      actions.push('✓ Datos registrados y To-Do actualizada');
+    }
+  }
+
+  let finalReply = localReply || '';
+  if (hasAiEnabled()) {
+    try {
+      const mode = hasLogIntent ? 'log' : 'ask';
+      const res = await callGeminiMultimodal({ text: txt, mode });
+      if (res && res.updates) {
+        const safeUpdates = Object.assign({}, res.updates);
+        if (hasLogIntent && actions.some(a => a.includes('Datos registrados'))) {
+          safeUpdates.foods = [];
+          safeUpdates.waterAdd = null;
+        }
+        const applied = applyAiUpdates(safeUpdates, iso);
+        if (applied.length) actions.push(...applied.map(a => '✓ ' + a));
+      }
+      if (res && res.reply) finalReply = res.reply;
+    } catch (err) {
+      if (!finalReply) finalReply = parseAndProcessInput(txt, 'ask');
+      actions.push('⚠️ Modo local');
+    }
+  } else if (!finalReply) {
+    finalReply = parseAndProcessInput(txt, 'ask');
+  }
+
+  if (actions.length) actions.push('↻ Agenda y metas recalculadas');
+  const idx = state.namiChat.findIndex(m => m.id === pendingId);
+  if (idx >= 0) {
+    state.namiChat[idx] = { id: pendingId, role: 'bot', time: nowHHMM(), text: finalReply || 'Listo, registrado y recalculado.', actions };
+  }
+  state.lastConsultReply = finalReply;
+  if (state.namiChat.length > 60) state.namiChat = state.namiChat.slice(-60);
+  saveState(); render();
+  setTimeout(() => {
+    const feed = document.getElementById('namiFeedBox');
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  }, 30);
+}
+
+function renderNamiChat() {
+  ensureSpatialHudState();
+  const adj = computeAdaptiveAdjustment();
+  const nt = getNutritionTarget();
+  const waterL = Number(state.waterLiters || 0);
+  const msgs = Array.isArray(state.namiChat) ? state.namiChat : [];
+  return `
+    <div class="card" style="margin-bottom:10px;padding:10px 12px;border-color:rgba(245,183,0,.4);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;color:#F5B700;">💬 Diario NAMI · Copilot en vivo</h2>
+          <div class="small">${adj.intake.kcal}/${nt.kcal} kcal · ${adj.intake.p}/${nt.p}g P · ${waterL.toFixed(1)}L agua</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="tag ${hasAiEnabled() ? 'done' : 'warn'}">${hasAiEnabled() ? '⚡ Gemini ON' : 'Modo Local'}</span>
+          <button type="button" class="btn xs" id="clearNamiChatBtn" style="min-height:32px;padding:4px 8px;">Limpiar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="nami-shell">
+      <div class="nami-feed" id="namiFeedBox">
+        ${msgs.map(m => `
+          <div class="nami-msg ${m.role === 'user' ? 'user' : 'bot'}">
+            <div class="small" style="font-size:11px;opacity:.75;margin-bottom:4px;">${m.role === 'user' ? 'Vos' : 'NAMI'} · ${escHtml(m.time || '')}</div>
+            <div>${escHtml(m.text)}</div>
+            ${Array.isArray(m.actions) && m.actions.length ? `
+              <div class="nami-chips">
+                ${m.actions.map(a => `<span class="nami-chip">${escHtml(a)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;">
+        <button type="button" class="day-pill" data-namiquick="¿Qué me conviene cenar hoy según lo que comí?">🍽️ ¿Qué ceno?</button>
+        <button type="button" class="day-pill" data-namiquick="No almorcé hoy, ¿qué hago antes de entrenar?">🏋️ Sin almuerzo</button>
+        <button type="button" class="day-pill" data-namiquick="Tomé 0,5 litros de agua">💧 +0,5 L agua</button>
+        <button type="button" class="day-pill" data-namiquick="Dame un resumen rápido de cómo vengo hoy">📊 Resumen hoy</button>
+      </div>
+
+      <div class="nami-composer">
+        <textarea id="namiChatIn" placeholder="Escribí o dictá como un diario: 'Comí 1/4 pollo y fideos a las 21hs', 'No almorcé', '¿Cómo cocino la merluza sin exceso de aceite?'..."></textarea>
+        <div class="action-grid-2">
+          <button type="button" class="btn xs" id="namiVoiceBtn" style="min-height:44px;">🎙️ Dictar por voz</button>
+          <button type="button" class="btn xs primary" id="namiSendBtn" style="min-height:44px;">Enviar a NAMI ↗</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// v12.0: INTERFAZ ESPACIAL 3D (HUD/FUI · 3 ZONAS PERSISTENTES · PIPELINE 22)
+// =========================================================================
+function getSpatialSubmodules() {
+  const adj = computeAdaptiveAdjustment();
+  const nt = getNutritionTarget();
+  const acwr = computeACWR();
+  const recMap = computeMuscleRecoveryState();
+  const waterL = Number(state.waterLiters || 0);
+  const hs = computeHealthScore();
+  const avg = (keys) => Math.round(keys.reduce((a, k) => a + (recMap[k] ? recMap[k].readinessPct : 85), 0) / keys.length);
+  const torsoPct = avg(['pecho', 'espalda', 'hombros', 'biceps', 'triceps']);
+  const legsPct = avg(['cuadriceps', 'isquios', 'gluteos', 'gemelos']);
+  const corePct = recMap.core ? recMap.core.readinessPct : 90;
+  const protPct = Math.min(100, Math.round((adj.intake.p / Math.max(1, nt.p)) * 100));
+  const waterPct = Math.min(100, Math.round((waterL / 3.0) * 100));
+  const sleepH = Number(state.readiness.sleep || 7.5);
+  const sleepPct = Math.min(100, Math.round((sleepH / 7.5) * 100));
+
+  return [
+    { id: 'torso', name: 'Torso (A/B)', pos: [0, 0.72, 0.15], score: torsoPct, status: torsoPct >= 75 ? 'Óptimo' : 'Recuperando', metric: `${torsoPct}% listo`, detail: 'Pecho, espalda, hombros y brazos (τ=72h/48h).', deps: ['Proteína diaria', 'Sueño ≥7h'], actionLabel: 'Ir a Torso A', actionTab: 'entreno', actionDay: 'upper_a' },
+    { id: 'core', name: 'Zona Media', pos: [0, 0.18, 0.28], score: corePct, status: corePct >= 80 ? 'Listo' : 'Fatiga leve', metric: `${corePct}% listo`, detail: 'Crunch polea, Dead Bug, Plancha RKC, Pallof.', deps: ['Déficit calórico', 'Postura lumbar'], actionLabel: 'Ir a Core', actionTab: 'entreno', actionDay: 'lower_a' },
+    { id: 'piernas', name: 'Piernas (A/B)', pos: [0, -0.58, 0.12], score: legsPct, status: legsPct >= 75 ? 'Óptimo' : 'Recuperando', metric: `${legsPct}% listo`, detail: 'Cuádriceps, isquios, glúteos y gemelos (τ=72h).', deps: ['Glucógeno', 'Holo Magnesio'], actionLabel: 'Ir a Pierna A', actionTab: 'entreno', actionDay: 'lower_a' },
+    { id: 'cardio', name: 'Motor Aeróbico', pos: [-0.88, 0.35, -0.1], score: Math.max(40, Math.min(100, Math.round((2 - Math.abs(acwr.acwr - 1.05)) * 50))), status: acwr.zone, metric: `ACWR ${acwr.acwr.toFixed(2)}`, detail: 'Zona 2 post-pesas + HIIT bici VO2 máx.', deps: ['Hidratación 3L', 'Descarga D3'], actionLabel: 'Ir a Descarga', actionTab: 'entreno', actionDay: 'active_recovery' },
+    { id: 'nutricion', name: 'Combustible', pos: [0.88, 0.35, -0.1], score: protPct, status: protPct >= 80 ? 'En meta' : 'Falta proteína', metric: `${adj.intake.p}/${nt.p}g P`, detail: `${adj.intake.kcal}/${nt.kcal} kcal · Comida real cero light.`, deps: ['146g Proteína', 'Sin light/yogur'], actionLabel: 'Armar plato', actionTab: 'nutricion' },
+    { id: 'recuperacion', name: 'SNC & Agua', pos: [0, 1.25, 0], score: Math.round((sleepPct + waterPct) / 2), status: sleepH >= 7 ? 'Recargado' : 'Deuda sueño', metric: `${sleepH}h · ${waterL.toFixed(1)}L`, detail: `Health Score ${hs.total}/100 · Holo Magnesio pre-sueño.`, deps: ['Sueño 7.5h', 'Agua 3.0L'], actionLabel: '+0,5 L Agua', actionWater: true }
+  ];
+}
+
+function renderSpatialInspectorCard(node, isPinned) {
+  if (!node) return '';
+  const col = node.score >= 75 ? '#4ADE80' : (node.score >= 55 ? '#FBBF24' : '#F87171');
+  return `
+    <div style="padding:12px;border-radius:12px;background:#080E1B;border:1px solid ${isPinned ? 'rgba(245,183,0,.6)' : 'rgba(56,189,248,.45)'};display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div>
+          <span class="tag" style="border-color:${col};color:${col};font-size:11px;">${isPinned ? '📌 Fijado' : 'Activo'} · ${escHtml(node.status)}</span>
+          <h3 style="margin:4px 0 0;font-size:16px;color:#F8FAFC;">${escHtml(node.name)}</h3>
+        </div>
+        <span class="num" style="font-size:20px;font-weight:900;color:${col};">${escHtml(node.metric)}</span>
+      </div>
+      <div class="bar-track" style="height:7px;"><div class="bar-fill" style="width:${node.score}%;background:${col};"></div></div>
+      <div class="small" style="color:#CBD5E1;">${escHtml(node.detail)}</div>
+      <div class="small"><strong>Dependencias:</strong> ${node.deps.map(d => `<span class="tag" style="font-size:11px;margin-right:4px;">${escHtml(d)}</span>`).join('')}</div>
+      <div class="action-grid-2">
+        <button type="button" class="btn xs primary" data-hudact="${node.id}" style="min-height:38px;">${escHtml(node.actionLabel)}</button>
+        <button type="button" class="btn xs" data-hudpin="${node.id}" style="min-height:38px;">${isPinned ? 'Desfijar' : '📌 Fijar (Pin)'}</button>
+      </div>
+    </div>
+  `;
+}
+
+function ensureSpatialHudState() {
+  const isMobDefault = (typeof navigator !== 'undefined' && /iPhone|iPad|Android|Mobile/i.test(navigator.userAgent || ''));
+  if (!state.spatialHud) {
+    state.spatialHud = {
+      selectedId: null, pinnedId: null, quality: isMobDefault ? 'baja' : 'media',
+      camYaw: 0.45, camPitch: 0.22, camZoom: 1.0,
+      pipeline22: {
+        proceduralGeometry: true, detailedEntity: true, ridgedTerrain: false, displacementMapping: false,
+        proceduralCity: false, fractalFoliage: false, pbrMaterials: true, proceduralTextures: true,
+        alphaMasking: true, oceanGerstnerWaves: false, flowMaps: false, gpuParticles: true,
+        rayMarchedVapor: false, atmosphericScattering: true, volumetricClouds: false, volumetricGodRays: !isMobDefault,
+        softShadowsPCSS: !isMobDefault, ambientOcclusionGTAO: !isMobDefault, planarSSR: !isMobDefault,
+        emissiveBloom: true, anamorphicLens: false, motionBlur: false
+      },
+      uniforms: { bloomThreshold: 0.72, bloomIntensity: 0.65, acesExposure: 1.08, particleCount: isMobDefault ? 28 : 75, reflectionOpacity: 0.28 }
+    };
+  }
+  if (!Array.isArray(state.namiChat) || !state.namiChat.length) {
+    state.namiChat = [
+      { id: 'w0', role: 'bot', time: nowHHMM(), text: '¡Buenas! Soy NAMI. Escribime o dictame qué comiste, si salteaste una comida, cuánto dormiste o cualquier duda de cocina y entreno. Yo registro todo, descuento tu To-Do list y recalculo tu día en vivo.', actions: ['Motor reactivo v12.0 activo'] }
+    ];
+  }
+  return state.spatialHud;
+}
+
+function renderSpatialHud() {
+  const hud = ensureSpatialHudState();
+  const nodes = getSpatialSubmodules();
+  const selNode = nodes.find(n => n.id === hud.selectedId) || null;
+  const pinNode = (hud.pinnedId && hud.pinnedId !== hud.selectedId) ? nodes.find(n => n.id === hud.pinnedId) : null;
+  const adj = computeAdaptiveAdjustment();
+  const nt = getNutritionTarget();
+  const acwr = computeACWR();
+  const waterL = Number(state.waterLiters || 0);
+  const activeCount22 = Object.values(hud.pipeline22 || {}).filter(Boolean).length;
+
+  return `
+    <!-- ZONA 2: PERIFERIA DE TELEMETRÍA GLOBAL (PERSISTENTE) -->
+    <div class="card" style="margin-bottom:12px;padding:12px;border-color:rgba(20,184,166,.35);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <h2 style="margin:0;">🛸 Spatial Bio-HUD 3D</h2>
+          <div class="small">Tocá un nodo 3D · Arrastrá para rotar · ESC deselecciona</div>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <span class="tag accent num" id="hudFpsBadge">60 FPS</span>
+          ${['baja','media','alta'].map(q => `<button type="button" class="btn xs ${hud.quality===q?'primary':''}" data-hudqual="${q}" style="min-height:32px;padding:4px 8px;text-transform:capitalize;">${q}</button>`).join('')}
+        </div>
+      </div>
+      <div class="macro-strip-3">
+        <div class="macro-pill"><div class="m-val num">${adj.intake.kcal}</div><div class="m-lbl">/ ${nt.kcal} kcal</div></div>
+        <div class="macro-pill"><div class="m-val num" style="color:#5EEAD4;">${adj.intake.p}g</div><div class="m-lbl">/ ${nt.p}g Prot</div></div>
+        <div class="macro-pill"><div class="m-val num" style="color:#38BDF8;">${acwr.acwr.toFixed(2)}</div><div class="m-lbl">ACWR · ${waterL.toFixed(1)}L</div></div>
+      </div>
+    </div>
+
+    <div class="hud-layout">
+      <!-- ZONA 1: NÚCLEO CENTRAL INTERACTIVO 3D -->
+      <div class="hud-stage" id="hudStageBox">
+        <div class="hud-overlay-top">
+          <span class="tag" style="background:rgba(8,14,27,.85);">Núcleo Bio3D · ${nodes.length} módulos</span>
+          ${selNode ? `<button type="button" class="btn xs" id="hudDeselectBtn" style="min-height:30px;padding:3px 9px;background:rgba(8,14,27,.9);">✕ Soltar (${escHtml(selNode.name)})</button>` : `<span class="tag" style="background:rgba(8,14,27,.85);">Estado Repositorio</span>`}
+        </div>
+        <canvas id="spatialHudCanvas" class="hud-canvas"></canvas>
+        <div id="hudTooltip" class="hud-tooltip"></div>
+      </div>
+
+      <!-- ZONA 3: INSPECTOR CONTEXTUAL (SIN MODALES BLOQUEANTES) -->
+      <div class="hud-inspector" id="spatialInspectorSlot">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <h3 style="margin:0;color:#93C5FD;">🔍 Inspector Contextual</h3>
+            <button type="button" class="btn xs" data-nami-ctx="hud3d_node" style="min-height:28px;border-color:rgba(20,184,166,.5);color:#5EEAD4;">✨ IA</button>
+          </div>
+          <span class="small num">Pipeline ${activeCount22}/22</span>
+        </div>
+        ${selNode ? renderSpatialInspectorCard(selNode, hud.pinnedId === selNode.id) : `
+          <div style="padding:12px;border-radius:12px;background:#080E1B;border:1px solid var(--border);">
+            <div style="font-weight:700;font-size:14.5px;color:#F8FAFC;margin-bottom:4px;">Resumen Ejecutivo (Repositorio)</div>
+            <div class="small" style="line-height:1.45;">Tocá cualquier nodo del Bio-Avatar 3D (Torso, Piernas, Zona Media, Aeróbico, Combustible o SNC) para aislarlo y abrir sus controles en vivo.</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+              ${nodes.map(n => `<button type="button" class="btn xs" data-hudsel="${n.id}" style="min-height:34px;font-size:12px;">${escHtml(n.name)}</button>`).join('')}
+            </div>
+          </div>
+        `}
+        ${pinNode ? renderSpatialInspectorCard(pinNode, true) : ''}
+
+        <details class="drawer" style="border-top:1px solid var(--border);padding-top:8px;">
+          <summary class="small" style="font-weight:700;">🎛️ Uniforms & Pipeline Gráfico (22 módulos · ACES / Bloom)</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+            <div class="action-grid-2">
+              <label class="small">Bloom (${hud.uniforms.bloomIntensity})<input type="range" min="0" max="1.5" step="0.05" data-huduni="bloomIntensity" value="${hud.uniforms.bloomIntensity}"></label>
+              <label class="small">ACES Exp (${hud.uniforms.acesExposure})<input type="range" min="0.7" max="1.5" step="0.05" data-huduni="acesExposure" value="${hud.uniforms.acesExposure}"></label>
+            </div>
+            <div class="action-grid-2">
+              <label class="small">Partículas GPU (${hud.uniforms.particleCount})<input type="range" min="0" max="120" step="5" data-huduni="particleCount" value="${hud.uniforms.particleCount}"></label>
+              <label class="small">Reflejo Planar (${hud.uniforms.reflectionOpacity})<input type="range" min="0" max="0.8" step="0.05" data-huduni="reflectionOpacity" value="${hud.uniforms.reflectionOpacity}"></label>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              ${Object.entries(hud.pipeline22).map(([k, v]) => `<button type="button" class="btn xs ${v?'primary':''}" data-hudmod="${k}" style="min-height:28px;padding:3px 7px;font-size:11px;">${v?'✓ ':''}${k}</button>`).join('')}
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  `;
+}
+
+function initSpatialHudEngine() {
+  ensureSpatialHudState();
+  if (window._hudRafId) { cancelAnimationFrame(window._hudRafId); window._hudRafId = null; }
+  const canvas = document.getElementById('spatialHudCanvas');
+  if (!canvas || typeof canvas.getContext !== 'function') return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const hud = state.spatialHud;
+  const nodes = getSpatialSubmodules();
+  const particles = Array.from({ length: 120 }, (_, i) => ({
+    x: ((i * 73) % 100) / 50 - 1,
+    y: ((i * 41) % 100) / 40 - 1.1,
+    z: ((i * 29) % 100) / 50 - 1,
+    vy: 0.002 + (i % 7) * 0.0005
+  }));
+
+  let hoveredId = null;
+  let dragging = false;
+  let dragStart = { x: 0, y: 0, yaw: hud.camYaw, pitch: hud.camPitch, moved: false };
+  let projectedNodes = [];
+  let frameCount = 0;
+  let lastFpsTs = Date.now();
+
+  const resize = () => {
+    const dpr = hud.quality === 'baja' ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const w = canvas.clientWidth || 340;
+    const h = canvas.clientHeight || 370;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+
+  const project3D = (x, y, z, w, h) => {
+    const cy = Math.cos(hud.camYaw), sy = Math.sin(hud.camYaw);
+    const cp = Math.cos(hud.camPitch), sp = Math.sin(hud.camPitch);
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    const dist = 3.4 / (hud.camZoom || 1);
+    const scale = (Math.min(w, h) * 0.72) / Math.max(0.8, dist - z2);
+    return { sx: w * 0.5 + x1 * scale, sy: h * 0.52 - y2 * scale, scale, depth: z2 };
+  };
+
+  const drawFrame = () => {
+    if (!document.getElementById('spatialHudCanvas')) return;
+    const w = canvas.clientWidth || 340;
+    const h = canvas.clientHeight || 370;
+    const p22 = hud.pipeline22 || {};
+    const uni = hud.uniforms || {};
+
+    if (!dragging && !hud.selectedId) hud.camYaw += 0.004;
+    ctx.clearRect(0, 0, w, h);
+
+    if (p22.atmosphericScattering || p22.volumetricGodRays) {
+      const g = ctx.createRadialGradient(w * 0.5, h * 0.32, 12, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+      const exp = Number(uni.acesExposure || 1.05);
+      g.addColorStop(0, `rgba(20, 184, 166, ${Math.min(0.26, 0.14 * exp)})`);
+      g.addColorStop(0.5, `rgba(56, 189, 248, ${Math.min(0.14, 0.06 * exp)})`);
+      g.addColorStop(1, 'rgba(6, 10, 19, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(56, 189, 248, ${p22.planarSSR ? (uni.reflectionOpacity || 0.25) : 0.12})`;
+    ctx.lineWidth = 1;
+    for (let g = -1.2; g <= 1.21; g += 0.4) {
+      const a = project3D(g, -1.15, -1.2, w, h);
+      const b = project3D(g, -1.15, 1.2, w, h);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      const c = project3D(-1.2, -1.15, g, w, h);
+      const d = project3D(1.2, -1.15, g, w, h);
+      ctx.beginPath(); ctx.moveTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.stroke();
+    }
+    ctx.restore();
+
+    if (p22.gpuParticles) {
+      const pMax = Math.min(particles.length, Number(uni.particleCount || 30));
+      ctx.fillStyle = 'rgba(94, 234, 212, 0.38)';
+      for (let i = 0; i < pMax; i++) {
+        const pt = particles[i];
+        pt.y += pt.vy;
+        if (pt.y > 1.4) pt.y = -1.1;
+        const pr = project3D(pt.x, pt.y, pt.z, w, h);
+        ctx.beginPath();
+        ctx.arc(pr.sx, pr.sy, hud.quality === 'baja' ? 1.2 : 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const links = [['recuperacion','torso'], ['torso','core'], ['core','piernas'], ['torso','cardio'], ['torso','nutricion']];
+    const projMap = {};
+    projectedNodes = nodes.map(n => {
+      const p = project3D(n.pos[0], n.pos[1], n.pos[2], w, h);
+      projMap[n.id] = p;
+      return Object.assign({}, n, p);
+    }).sort((a, b) => a.depth - b.depth);
+
+    ctx.save();
+    links.forEach(([a, b]) => {
+      const pa = projMap[a], pb = projMap[b];
+      if (!pa || !pb) return;
+      const dimmed = hud.selectedId && hud.selectedId !== a && hud.selectedId !== b;
+      ctx.strokeStyle = dimmed ? 'rgba(148,163,184,0.14)' : 'rgba(94,234,212,0.42)';
+      ctx.lineWidth = dimmed ? 1 : 2;
+      ctx.beginPath(); ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy); ctx.stroke();
+    });
+    ctx.restore();
+
+    projectedNodes.forEach(n => {
+      const isSel = hud.selectedId === n.id;
+      const isPin = hud.pinnedId === n.id;
+      const isHov = hoveredId === n.id;
+      const isDim = hud.selectedId && !isSel && !isPin;
+      const col = n.score >= 75 ? '#4ADE80' : (n.score >= 55 ? '#FBBF24' : '#F87171');
+      const r = (isSel ? 22 : isHov ? 19 : 15) * (0.85 + Math.max(0, n.depth + 1) * 0.12);
+
+      ctx.save();
+      ctx.globalAlpha = isDim ? 0.28 : 1;
+      if (p22.emissiveBloom && (isSel || isHov || !isDim)) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = (isSel ? 26 : 14) * Number(uni.bloomIntensity || 0.65);
+      }
+      ctx.beginPath();
+      ctx.arc(n.sx, n.sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? col : '#0B1325';
+      ctx.fill();
+      ctx.lineWidth = isSel ? 3 : 2;
+      ctx.strokeStyle = isPin ? '#F5B700' : col;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = isSel ? '#041214' : '#F8FAFC';
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(n.score + '%', n.sx, n.sy + 4);
+      ctx.fillStyle = isDim ? '#64748B' : '#E2E8F0';
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.fillText(n.name, n.sx, n.sy + r + 13);
+      ctx.restore();
+
+      if (isSel) {
+        ctx.save();
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(n.sx + r, n.sy);
+        ctx.lineTo(w - 10, Math.min(h - 14, Math.max(48, n.sy)));
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    frameCount++;
+    const now = Date.now();
+    if (now - lastFpsTs >= 1000) {
+      const badge = document.getElementById('hudFpsBadge');
+      if (badge) badge.textContent = Math.min(60, frameCount) + ' FPS';
+      frameCount = 0; lastFpsTs = now;
+    }
+    window._hudRafId = requestAnimationFrame(drawFrame);
+  };
+
+  const hitTest = (cx, cy) => {
+    for (let i = projectedNodes.length - 1; i >= 0; i--) {
+      const n = projectedNodes[i];
+      if (Math.hypot(cx - n.sx, cy - n.sy) <= 26) return n;
+    }
+    return null;
+  };
+  const getRel = (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const p = ev.touches ? ev.touches[0] : ev;
+    return { x: p.clientX - rect.left, y: p.clientY - rect.top };
+  };
+
+  canvas.onpointerdown = (ev) => {
+    const pt = getRel(ev);
+    dragging = true;
+    dragStart = { x: pt.x, y: pt.y, yaw: hud.camYaw, pitch: hud.camPitch, moved: false };
+  };
+  canvas.onpointermove = (ev) => {
+    const pt = getRel(ev);
+    if (dragging) {
+      const dx = pt.x - dragStart.x, dy = pt.y - dragStart.y;
+      if (Math.hypot(dx, dy) > 4) dragStart.moved = true;
+      hud.camYaw = dragStart.yaw + dx * 0.01;
+      hud.camPitch = Math.max(-0.7, Math.min(0.8, dragStart.pitch + dy * 0.008));
+    } else {
+      const hit = hitTest(pt.x, pt.y);
+      hoveredId = hit ? hit.id : null;
+      const tip = document.getElementById('hudTooltip');
+      if (tip) {
+        if (hit) {
+          tip.style.display = 'block';
+          tip.style.left = Math.min(canvas.clientWidth - 150, pt.x + 12) + 'px';
+          tip.style.top = Math.max(40, pt.y - 26) + 'px';
+          tip.textContent = `${hit.name} · ${hit.metric} (${hit.status})`;
+        } else { tip.style.display = 'none'; }
+      }
+    }
+  };
+  canvas.onpointerup = (ev) => {
+    const pt = getRel(ev);
+    const wasDrag = dragStart.moved;
+    dragging = false;
+    if (!wasDrag) {
+      const hit = hitTest(pt.x, pt.y);
+      hud.selectedId = hit ? hit.id : null;
+      saveState(); render();
+    }
+  };
+  canvas.onwheel = (ev) => {
+    ev.preventDefault();
+    hud.camZoom = Math.max(0.7, Math.min(1.5, (hud.camZoom || 1) + (ev.deltaY < 0 ? 0.08 : -0.08)));
+  };
+
+  window._hudRafId = requestAnimationFrame(drawFrame);
+}
+
 function render() {
   recordDailySnapshot();
   updateHeader();
   const root = document.getElementById('viewRoot');
+  if (state.tab !== 'hud3d' && window._hudRafId) { cancelAnimationFrame(window._hudRafId); window._hudRafId = null; }
   if (state.tab === 'hoy') root.innerHTML = renderHoy();
+  else if (state.tab === 'nami') root.innerHTML = renderNamiChat();
   else if (state.tab === 'entreno') root.innerHTML = renderEntreno();
+  else if (state.tab === 'hud3d') root.innerHTML = renderSpatialHud();
   else if (state.tab === 'ruta' || state.tab === 'calendario') root.innerHTML = renderMiRuta();
   else if (state.tab === 'nutricion') root.innerHTML = renderNutricion();
   else if (state.tab === 'alacena') root.innerHTML = renderAlacena();
   else root.innerHTML = renderProgreso();
   bindEvents();
+  if (state.tab === 'hud3d') initSpatialHudEngine();
 }
 
+
+// =========================================================================
+// UNILATERAL HEMISPHERE ENGINE + AUTONOMOUS SELF-LEARNING NAMI BRAIN (v12.2)
+// =========================================================================
+// =========================================================================
+// REAL EQUIPMENT WEIGHT PHYSICS + 4-OPTION MUSCLE ROTATION ENGINE (v12.3)
+// =========================================================================
+const MACHINE_5KG_IDS = new Set([
+  'pulldown', 'row_chest', 'lat_cable', 'facepull', 'pullup_wide', 'pec_deck',
+  'tri_push', 'legext', 'legcurl', 'hip_abd', 'cable_crunch', 'pallof',
+  'calf', 'hack', 'legpress', 'rdl', 'hip_thrust', 'core_ua_obl', 'core_la_obl', 'core_la_sup', 'core_ub_sup', 'core_ub_obl'
+]);
+const DUMBBELL_2KG_IDS = new Set(['incline_db', 'curl_db', 'bulg', 'one_arm_row', 'lat_b']);
+
+function getEquipmentStepKg(ex) {
+  if (!ex) return { step: 5, label: 'placas 5 kg' };
+  const activeRotName = (state.activeRotations && state.activeRotations[ex.id]) || '';
+  const nameCheck = (activeRotName || ex.nameEs || '').toLowerCase();
+  const machCheck = ((ex.equipment && ex.equipment.machine) || '').toLowerCase();
+  if (/mancuerna|db|búlgara/.test(nameCheck) || DUMBBELL_2KG_IDS.has(ex.id) && !activeRotName) {
+    return { step: 2, label: 'mancuernas 2 kg' };
+  }
+  if (/polea|máquina|maquina|peck|hack|prensa|extensión|curl femoral|abducción|jalón|remo apoyado|gemelos/.test(nameCheck + ' ' + machCheck) || MACHINE_5KG_IDS.has(ex.id)) {
+    return { step: 5, label: 'máquina/placas 5 kg' };
+  }
+  if (/barra|barbell|smith/.test(nameCheck + ' ' + machCheck)) {
+    const isLower = ex.pattern === 'squat' || ex.pattern === 'hinge';
+    return { step: isLower ? 5 : 2.5, label: isLower ? 'barra 5 kg' : 'barra 2,5 kg' };
+  }
+  return { step: 5, label: 'saltos de 5 kg' };
+}
+
+function snapToEquipmentWeight(weightKg, stepKg, dir = 'nearest') {
+  const w = Number(weightKg) || 0;
+  const s = Number(stepKg) || 5;
+  if (w <= 0) return 0;
+  let res;
+  if (dir === 'up') res = Math.ceil((w - 1e-6) / s) * s;
+  else if (dir === 'down') res = Math.floor((w + 1e-6) / s) * s;
+  else res = Math.round(w / s) * s;
+  return Math.max(s, +(res.toFixed(1)));
+}
+
+function getMuscleGroupForEx(ex) {
+  if (!ex) return 'espalda';
+  const id = ex.id;
+  if (['pulldown', 'row_chest', 'pullup_wide', 'one_arm_row'].includes(id)) return 'espalda';
+  if (['incline_db', 'flat_press', 'pec_deck'].includes(id)) return 'pecho';
+  if (['lat_cable', 'facepull', 'lat_b'].includes(id)) return 'hombros';
+  if (['curl_db', 'tri_push'].includes(id)) return 'brazos';
+  if (['hack', 'bulg', 'legext', 'legpress'].includes(id)) return 'cuadriceps';
+  if (['rdl', 'hip_thrust', 'legcurl', 'hip_abd', 'calf'].includes(id)) return 'isquios_gluteo';
+  if (ex.pattern === 'core' || ['deadbug', 'plank_rkc', 'pallof', 'cable_crunch', 'hanging_leg'].includes(id)) return 'core';
+  return 'espalda';
+}
+
+const MUSCLE_GROUP_META = {
+  espalda: { label: 'Espalda · Tracción', color: '#38BDF8', icon: 'pull' },
+  pecho: { label: 'Pecho · Empuje', color: '#5EEAD4', icon: 'push' },
+  hombros: { label: 'Hombros · Deltoides', color: '#A78BFA', icon: 'delt' },
+  brazos: { label: 'Brazos · Bíceps/Tríceps', color: '#F59E0B', icon: 'arm' },
+  cuadriceps: { label: 'Cuádriceps · Rodilla', color: '#4ADE80', icon: 'quad' },
+  isquios_gluteo: { label: 'Isquios y Glúteo · Cadera', color: '#FB7185', icon: 'hinge' },
+  core: { label: 'Zona Media · Core', color: '#FACC15', icon: 'core' }
+};
+
+// 8 variantes reales por grupo muscular (muestra 4 activas; al elegir 1 se quita del ciclo y rotan las otras 4)
+const MUSCLE_GROUP_LIBRARY = {
+  espalda: [
+    { id: 'esp_jalon_neutro', name: 'Jalón neutro en polea', angle: 'Vertical · Dorsal bajo', equip: 'Polea (5 kg)', step: 5, glyph: 'pull_v' },
+    { id: 'esp_remo_pecho', name: 'Remo apoyado en pecho', angle: 'Horizontal · Espalda media', equip: 'Máquina (5 kg)', step: 5, glyph: 'pull_h' },
+    { id: 'esp_remo_1b', name: 'Remo a 1 brazo mancuerna', angle: 'Unilateral · Dorsal', equip: 'Mancuerna (2 kg)', step: 2, glyph: 'pull_u' },
+    { id: 'esp_jalon_amplio', name: 'Jalón abierto al pecho', angle: 'Vertical · Amplitud', equip: 'Polea (5 kg)', step: 5, glyph: 'pull_v' },
+    { id: 'esp_remo_gironda', name: 'Remo sentado en polea baja', angle: 'Horizontal · Densidad', equip: 'Polea (5 kg)', step: 5, glyph: 'pull_h' },
+    { id: 'esp_pullover', name: 'Pullover en polea alta (soga)', angle: 'Aislamiento · Dorsal', equip: 'Polea (5 kg)', step: 5, glyph: 'pull_v' },
+    { id: 'esp_remo_t', name: 'Remo en T / Landmine', angle: 'Diagonal · Trapecio medio', equip: 'Discos (5 kg)', step: 5, glyph: 'pull_h' },
+    { id: 'esp_jalon_1b', name: 'Jalón unilateral en polea', angle: 'Unilateral · Estiramiento', equip: 'Polea (5 kg)', step: 5, glyph: 'pull_u' }
+  ],
+  pecho: [
+    { id: 'pec_inc_db', name: 'Press inclinado mancuernas 30°', angle: 'Superior · Clavicular', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'push_i' },
+    { id: 'pec_plano_barra', name: 'Press plano con barra', angle: 'Medio · Fuerza base', equip: 'Barra (2,5 kg)', step: 2.5, glyph: 'push_f' },
+    { id: 'pec_deck', name: 'Aperturas en Peck Deck', angle: 'Aducción · Tensión continua', equip: 'Máquina (5 kg)', step: 5, glyph: 'push_fly' },
+    { id: 'pec_plano_maq', name: 'Press pecho convergente máquina', angle: 'Medio · Estable', equip: 'Máquina (5 kg)', step: 5, glyph: 'push_f' },
+    { id: 'pec_inc_smith', name: 'Press inclinado en Smith', angle: 'Superior · Alta carga', equip: 'Barra (2,5 kg)', step: 2.5, glyph: 'push_i' },
+    { id: 'pec_cruce_polea', name: 'Cruce en poleas altas/medias', angle: 'Estiramiento + pico', equip: 'Polea (5 kg)', step: 5, glyph: 'push_fly' },
+    { id: 'pec_plano_db', name: 'Press plano con mancuernas', angle: 'Medio · Rango completo', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'push_f' },
+    { id: 'pec_fondos', name: 'Fondos asistidos inclinados', angle: 'Inferior · Pectoral bajo', equip: 'Máquina (5 kg)', step: 5, glyph: 'push_f' }
+  ],
+  hombros: [
+    { id: 'hom_lat_polea', name: 'Laterales en polea (1 brazo)', angle: 'Deltoide medio · Tensión', equip: 'Polea (5 kg)', step: 5, glyph: 'delt_l' },
+    { id: 'hom_facepull', name: 'Face pull en polea con soga', angle: 'Deltoide posterior + salud', equip: 'Polea (5 kg)', step: 5, glyph: 'delt_r' },
+    { id: 'hom_lat_db', name: 'Elevaciones laterales mancuernas', angle: 'Deltoide medio · Clásico', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'delt_l' },
+    { id: 'hom_press_db', name: 'Press militar sentado mancuernas', angle: 'Deltoide anterior/medio', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'delt_p' },
+    { id: 'hom_pajaro_maq', name: 'Pájaros inversos en Peck Deck', angle: 'Deltoide posterior', equip: 'Máquina (5 kg)', step: 5, glyph: 'delt_r' },
+    { id: 'hom_lat_maq', name: 'Elevación lateral en máquina', angle: 'Deltoide medio · Estricto', equip: 'Máquina (5 kg)', step: 5, glyph: 'delt_l' },
+    { id: 'hom_remo_menton', name: 'Remo al mentón ancho en polea', angle: 'Medio + trapecio', equip: 'Polea (5 kg)', step: 5, glyph: 'delt_p' },
+    { id: 'hom_press_maq', name: 'Press de hombros en máquina', angle: 'Empuje vertical estable', equip: 'Máquina (5 kg)', step: 5, glyph: 'delt_p' }
+  ],
+  brazos: [
+    { id: 'bra_curl_db', name: 'Curl bíceps alterno mancuernas', angle: 'Bíceps · Supinación', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'arm_b' },
+    { id: 'bra_tri_soga', name: 'Extensión tríceps polea (soga)', angle: 'Tríceps · Cabeza lateral', equip: 'Polea (5 kg)', step: 5, glyph: 'arm_t' },
+    { id: 'bra_curl_inc', name: 'Curl inclinado en banco 45°', angle: 'Bíceps · Estiramiento', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'arm_b' },
+    { id: 'bra_tri_over', name: 'Tríceps sobre cabeza en polea', angle: 'Tríceps · Cabeza larga', equip: 'Polea (5 kg)', step: 5, glyph: 'arm_t' },
+    { id: 'bra_curl_mart', name: 'Curl martillo con mancuernas', angle: 'Braquial + antebrazo', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'arm_b' },
+    { id: 'bra_curl_polea', name: 'Curl bíceps en polea baja', angle: 'Bíceps · Tensión constante', equip: 'Polea (5 kg)', step: 5, glyph: 'arm_b' },
+    { id: 'bra_tri_barra', name: 'Pushdown tríceps barra recta', angle: 'Tríceps · Carga alta', equip: 'Polea (5 kg)', step: 5, glyph: 'arm_t' },
+    { id: 'bra_curl_scott', name: 'Curl predicador en máquina', angle: 'Bíceps · Estricto', equip: 'Máquina (5 kg)', step: 5, glyph: 'arm_b' }
+  ],
+  cuadriceps: [
+    { id: 'cua_hack', name: 'Sentadilla en máquina Hack', angle: 'Flexión rodilla máxima', equip: 'Discos (5 kg)', step: 5, glyph: 'quad_s' },
+    { id: 'cua_bulgara', name: 'Sentadilla búlgara (1 pierna)', angle: 'Unilateral · Estabilidad', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'quad_u' },
+    { id: 'cua_ext', name: 'Extensión de cuádriceps máquina', angle: 'Recto femoral · Aislado', equip: 'Máquina (5 kg)', step: 5, glyph: 'quad_e' },
+    { id: 'cua_prensa', name: 'Prensa 45° (pies bajos/medios)', angle: 'Compuesto · Carga segura', equip: 'Discos (5 kg)', step: 5, glyph: 'quad_s' },
+    { id: 'cua_smith', name: 'Sentadilla en máquina Smith', angle: 'Vertical · Cero fatiga lumbar', equip: 'Discos (5 kg)', step: 5, glyph: 'quad_s' },
+    { id: 'cua_prensa_1p', name: 'Prensa a 1 pierna', angle: 'Unilateral · Sin asimetría', equip: 'Discos (5 kg)', step: 5, glyph: 'quad_u' },
+    { id: 'cua_sissy', name: 'Zancada caminando mancuernas', angle: 'Dinámico · Cuádriceps/Glúteo', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'quad_u' },
+    { id: 'cua_ext_1p', name: 'Extensión cuádriceps a 1 pierna', angle: 'Unilateral · Pico contracción', equip: 'Máquina (5 kg)', step: 5, glyph: 'quad_e' }
+  ],
+  isquios_gluteo: [
+    { id: 'isq_rdl', name: 'Peso muerto rumano (barra)', angle: 'Bisagra · Estiramiento isquio', equip: 'Barra (5 kg)', step: 5, glyph: 'hinge_r' },
+    { id: 'isq_hip_thrust', name: 'Hip thrust con barra/máquina', angle: 'Extensión cadera · Glúteo', equip: 'Discos (5 kg)', step: 5, glyph: 'hinge_g' },
+    { id: 'isq_curl_sent', name: 'Curl femoral sentado máquina', angle: 'Isquios en estiramiento', equip: 'Máquina (5 kg)', step: 5, glyph: 'hinge_c' },
+    { id: 'isq_abduccion', name: 'Abducción de cadera máquina', angle: 'Glúteo medio · Estabilidad', equip: 'Máquina (5 kg)', step: 5, glyph: 'hinge_g' },
+    { id: 'isq_rdl_db', name: 'Peso muerto rumano mancuernas', angle: 'Bisagra · Control lumbar', equip: 'Mancuernas (2 kg)', step: 2, glyph: 'hinge_r' },
+    { id: 'isq_curl_tumb', name: 'Curl femoral acostado máquina', angle: 'Isquios · Acortamiento', equip: 'Máquina (5 kg)', step: 5, glyph: 'hinge_c' },
+    { id: 'isq_ext_45', name: 'Hiperextensión 45° (foco glúteo)', angle: 'Cadena posterior completa', equip: 'Disco (5 kg)', step: 5, glyph: 'hinge_g' },
+    { id: 'isq_gemelos_1p', name: 'Gemelos a 1 pierna en escalón', angle: 'Sóleo/Gastrocnemio unilateral', equip: 'Mancuerna (2 kg)', step: 2, glyph: 'hinge_c' }
+  ],
+  core: [
+    { id: 'cor_crunch_pol', name: 'Crunch abdominal en polea alta', angle: 'Flexión con carga real', equip: 'Polea (5 kg)', step: 5, glyph: 'core_f' },
+    { id: 'cor_pallof', name: 'Pallof press en polea (Izq/Der)', angle: 'Anti-rotación · Cintura firme', equip: 'Polea (5 kg)', step: 5, glyph: 'core_a' },
+    { id: 'cor_hanging', name: 'Elevación piernas/rodillas', angle: 'Abdomen inferior · Control', equip: 'Peso corporal', step: 0, glyph: 'core_f' },
+    { id: 'cor_deadbug', name: 'Dead bug anti-lordosis', angle: 'Estabilidad lumbar profunda', equip: 'Peso corporal', step: 0, glyph: 'core_a' },
+    { id: 'cor_plank_rkc', name: 'Plancha RKC máxima tensión', angle: 'Isométrico · Core entero', equip: 'Tiempo (seg)', step: 0, glyph: 'core_a' },
+    { id: 'cor_rueda', name: 'Ab wheel / Rueda abdominal', angle: 'Anti-extensión avanzada', equip: 'Peso corporal', step: 0, glyph: 'core_f' },
+    { id: 'cor_woodchop', name: 'Leñador en polea (Izq/Der)', angle: 'Oblicuos · Rotación', equip: 'Polea (5 kg)', step: 5, glyph: 'core_a' },
+    { id: 'cor_plancha_lat', name: 'Plancha lateral (Izq/Der)', angle: 'Oblicuos + cuadrado lumbar', equip: 'Tiempo (seg)', step: 0, glyph: 'core_a' }
+  ]
+};
+
+function renderBioGlyphSvg(glyph, accent) {
+  const c = accent || '#5EEAD4';
+  const shapes = {
+    pull_v: `<line x1="60" y1="8" x2="60" y2="20" stroke="${c}" stroke-width="2.5"/><line x1="36" y1="20" x2="84" y2="20" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round"/><path d="M40 20 L48 38 L60 34 L72 38 L80 20" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="60" cy="28" r="5" fill="#94A3B8"/><path d="M52 38 L68 38 L65 56 L55 56 Z" fill="${c}" opacity="0.35" stroke="${c}" stroke-width="1.5"/>`,
+    pull_h: `<line x1="16" y1="34" x2="54" y2="34" stroke="${c}" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="72" cy="18" r="5" fill="#94A3B8"/><path d="M64 26 L80 26 L78 52 L66 52 Z" fill="${c}" opacity="0.35" stroke="${c}" stroke-width="1.5"/><path d="M50 34 L66 34 L74 42" fill="none" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round"/>`,
+    pull_u: `<circle cx="48" cy="20" r="5" fill="#94A3B8"/><path d="M46 28 L76 34 L74 44 L44 38 Z" fill="${c}" opacity="0.35" stroke="${c}" stroke-width="1.5"/><line x1="56" y1="38" x2="56" y2="54" stroke="#E2E8F0" stroke-width="3"/><rect x="48" y="51" width="16" height="6" rx="2" fill="${c}"/><path d="M66 48 L66 32" stroke="${c}" stroke-width="2" marker-end="url(#arr)"/>`,
+    push_i: `<line x1="34" y1="54" x2="76" y2="34" stroke="#475569" stroke-width="4" stroke-linecap="round"/><circle cx="66" cy="24" r="5" fill="#94A3B8"/><path d="M44 44 L62 34 L66 42 L48 50 Z" fill="${c}" opacity="0.38" stroke="${c}" stroke-width="1.5"/><line x1="52" y1="14" x2="78" y2="14" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round"/><line x1="58" y1="34" x2="58" y2="14" stroke="${c}" stroke-width="2.5"/>`,
+    push_f: `<line x1="24" y1="48" x2="96" y2="48" stroke="#475569" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="40" r="5" fill="#94A3B8"/><rect x="42" y="38" width="32" height="8" rx="3" fill="${c}" opacity="0.38" stroke="${c}" stroke-width="1.5"/><line x1="44" y1="16" x2="76" y2="16" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round"/><line x1="54" y1="38" x2="54" y2="16" stroke="${c}" stroke-width="2.5"/>`,
+    push_fly: `<circle cx="60" cy="18" r="5" fill="#94A3B8"/><rect x="52" y="26" width="16" height="26" rx="4" fill="${c}" opacity="0.35" stroke="${c}" stroke-width="1.5"/><path d="M26 30 Q42 22 52 32 M94 30 Q78 22 68 32" fill="none" stroke="#E2E8F0" stroke-width="2.8" stroke-linecap="round"/><path d="M30 38 Q45 46 54 38 M90 38 Q75 46 66 38" fill="none" stroke="${c}" stroke-width="1.8" stroke-dasharray="3 2"/>`,
+    delt_l: `<circle cx="60" cy="16" r="5" fill="#94A3B8"/><rect x="53" y="24" width="14" height="28" rx="3" fill="#334155"/><path d="M53 28 L24 24 M67 28 L96 24" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round"/><circle cx="51" cy="27" r="4.5" fill="${c}"/><circle cx="69" cy="27" r="4.5" fill="${c}"/>`,
+    delt_r: `<line x1="16" y1="26" x2="48" y2="26" stroke="${c}" stroke-width="2.5"/><circle cx="70" cy="18" r="5" fill="#94A3B8"/><path d="M48 26 L66 26 L78 20 M66 26 L78 34" stroke="#E2E8F0" stroke-width="2.8" fill="none" stroke-linecap="round"/><circle cx="66" cy="26" r="5" fill="${c}" opacity="0.7"/>`,
+    delt_p: `<circle cx="60" cy="22" r="5" fill="#94A3B8"/><rect x="53" y="30" width="14" height="24" rx="3" fill="#334155"/><path d="M53 32 L40 28 L40 12 M67 32 L80 28 L80 12" fill="none" stroke="#E2E8F0" stroke-width="2.8" stroke-linecap="round"/><circle cx="51" cy="31" r="4.5" fill="${c}"/><circle cx="69" cy="31" r="4.5" fill="${c}"/>`,
+    arm_b: `<circle cx="54" cy="16" r="5" fill="#94A3B8"/><path d="M54 24 L54 44 L76 32" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="62" cy="34" rx="8" ry="5" fill="${c}" opacity="0.65"/><circle cx="78" cy="31" r="4" fill="${c}"/>`,
+    arm_t: `<line x1="66" y1="8" x2="66" y2="24" stroke="${c}" stroke-width="2.5"/><circle cx="50" cy="16" r="5" fill="#94A3B8"/><path d="M50 24 L50 38 L66 52" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="52" cy="34" rx="5" ry="9" fill="${c}" opacity="0.65"/>`,
+    quad_s: `<circle cx="56" cy="14" r="5" fill="#94A3B8"/><path d="M56 22 L44 38 L68 42 L64 56" fill="none" stroke="#E2E8F0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 38 L66 42" stroke="${c}" stroke-width="6" stroke-linecap="round" opacity="0.65"/>`,
+    quad_u: `<circle cx="54" cy="14" r="5" fill="#94A3B8"/><path d="M54 22 L52 36 L68 42 L68 56 M52 36 L34 44 L24 44" fill="none" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 36 L68 42" stroke="${c}" stroke-width="5.5" stroke-linecap="round" opacity="0.7"/>`,
+    quad_e: `<line x1="36" y1="38" x2="62" y2="38" stroke="#475569" stroke-width="4"/><circle cx="44" cy="18" r="5" fill="#94A3B8"/><path d="M44 24 L44 38 L64 38 L86 24" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 38 L64 38" stroke="${c}" stroke-width="6" stroke-linecap="round" opacity="0.7"/>`,
+    hinge_r: `<circle cx="78" cy="22" r="5" fill="#94A3B8"/><path d="M74 26 L48 30 L52 56" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="70" y1="28" x2="70" y2="48" stroke="#94A3B8" stroke-width="2.5"/><circle cx="70" cy="50" r="5" fill="${c}"/><path d="M48 30 L52 54" stroke="${c}" stroke-width="5.5" stroke-linecap="round" opacity="0.6"/>`,
+    hinge_g: `<rect x="20" y="34" width="18" height="22" rx="3" fill="#334155"/><circle cx="34" cy="24" r="5" fill="#94A3B8"/><path d="M38 30 L64 28 L78 54" fill="none" stroke="#E2E8F0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="29" r="7" fill="${c}" opacity="0.65"/>`,
+    hinge_c: `<line x1="26" y1="36" x2="86" y2="36" stroke="#475569" stroke-width="4"/><circle cx="36" cy="28" r="5" fill="#94A3B8"/><path d="M42 32 L68 32 L82 48" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round"/><path d="M68 32 L82 48" stroke="${c}" stroke-width="5.5" stroke-linecap="round" opacity="0.7"/>`,
+    core_f: `<circle cx="48" cy="18" r="5" fill="#94A3B8"/><path d="M48 24 Q58 34 48 48 L72 52" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="52" cy="36" rx="7" ry="10" fill="${c}" opacity="0.6"/>`,
+    core_a: `<line x1="20" y1="38" x2="100" y2="38" stroke="#334155" stroke-width="2"/><circle cx="34" cy="30" r="5" fill="#94A3B8"/><path d="M40 32 L84 32 L92 48 M42 32 L40 48" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round"/><rect x="52" y="28" width="22" height="8" rx="3" fill="${c}" opacity="0.75"/>`
+  };
+  return `<svg viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">${shapes[glyph] || shapes.pull_v}</svg>`;
+}
+
+function getFourRotationOptions(ex) {
+  const group = getMuscleGroupForEx(ex);
+  const pool = MUSCLE_GROUP_LIBRARY[group] || MUSCLE_GROUP_LIBRARY.espalda;
+  if (!state.rotationHistory) state.rotationHistory = {};
+  if (!state.exercisePrefs) state.exercisePrefs = {};
+  const usedIds = Array.isArray(state.rotationHistory[group]) ? state.rotationHistory[group] : [];
+  const activeRotName = (state.activeRotations && state.activeRotations[ex.id]) || '';
+
+  // Detectar si repitió el mismo >= 3 veces seguidas (Anti-estancamiento obligatorio)
+  const streakCounts = {};
+  usedIds.slice(-3).forEach(id => { streakCounts[id] = (streakCounts[id] || 0) + 1; });
+  const forcedBlockedIds = new Set(Object.entries(streakCounts).filter(([, c]) => c >= 3).map(([id]) => id));
+
+  // Pool disponible: quitar los ya hechos en este ciclo de 4 para que roten por otras 4 opciones distintas
+  const cycleUsed = new Set(usedIds.slice(-4));
+  let available = pool.filter(opt => !cycleUsed.has(opt.id) && !forcedBlockedIds.has(opt.id));
+  if (available.length < 4) {
+    // Si ya completó las 4 anteriores, abre el resto excluyendo solo bloqueados por abuso
+    const extras = pool.filter(opt => !available.some(a => a.id === opt.id) && !forcedBlockedIds.has(opt.id));
+    available = [...available, ...extras];
+  }
+  // Ordenar: favoritos y más usados (mientras no estén bloqueados), manteniendo variedad
+  available.sort((a, b) => {
+    const pa = state.exercisePrefs[a.id] || { fav: false, count: 0 };
+    const pb = state.exercisePrefs[b.id] || { fav: false, count: 0 };
+    if (pa.fav !== pb.fav) return pa.fav ? -1 : 1;
+    return (pb.count || 0) - (pa.count || 0);
+  });
+
+  const shown = available.slice(0, 4).map(opt => {
+    const pref = state.exercisePrefs[opt.id] || { fav: false, count: 0 };
+    return {
+      ...opt,
+      fav: !!pref.fav,
+      count: pref.count || 0,
+      isActive: activeRotName === opt.name,
+      isLocked: forcedBlockedIds.has(opt.id)
+    };
+  });
+  return {
+    group,
+    meta: MUSCLE_GROUP_META[group] || MUSCLE_GROUP_META.espalda,
+    shown,
+    cycleDoneCount: Math.min(4, cycleUsed.size),
+    blockedNames: pool.filter(o => forcedBlockedIds.has(o.id)).map(o => o.name)
+  };
+}
+
+function selectRotationOption(exId, group, optId) {
+  const pool = MUSCLE_GROUP_LIBRARY[group] || [];
+  const opt = pool.find(o => o.id === optId);
+  if (!opt) return;
+  if (!state.rotationHistory) state.rotationHistory = {};
+  if (!Array.isArray(state.rotationHistory[group])) state.rotationHistory[group] = [];
+  if (!state.exercisePrefs) state.exercisePrefs = {};
+  if (!state.exercisePrefs[optId]) state.exercisePrefs[optId] = { fav: false, count: 0 };
+
+  // Anti-estancamiento: bloquear si lo eligió 3 veces seguidas
+  const last3 = state.rotationHistory[group].slice(-3);
+  if (last3.length === 3 && last3.every(id => id === optId)) {
+    toast('🔒 NAMI bloqueó esta opción (3 veces seguidas). Elegí otra variante para romper estancamiento.');
+    return;
+  }
+
+  state.rotationHistory[group].push(optId);
+  if (state.rotationHistory[group].length > 24) state.rotationHistory[group] = state.rotationHistory[group].slice(-24);
+  state.exercisePrefs[optId].count = (state.exercisePrefs[optId].count || 0) + 1;
+  if (!state.activeRotations) state.activeRotations = {};
+  state.activeRotations[exId] = opt.name;
+  // Si la variante es unilateral, activar modo 1 hemisferio automáticamente
+  if (/1 brazo|1 pierna|unilateral|izq\/der/i.test(opt.name)) {
+    if (!state.unilateralOverrides) state.unilateralOverrides = {};
+    state.unilateralOverrides[exId] = true;
+  }
+  saveState();
+  toast(`✓ Activado: ${opt.name} (quitada del próximo ciclo para rotar)`);
+  render();
+}
+
+function toggleRotationFav(optId) {
+  if (!state.exercisePrefs) state.exercisePrefs = {};
+  if (!state.exercisePrefs[optId]) state.exercisePrefs[optId] = { fav: false, count: 0 };
+  state.exercisePrefs[optId].fav = !state.exercisePrefs[optId].fav;
+  saveState();
+  toast(state.exercisePrefs[optId].fav ? '❤️ Guardado en tus preferidos' : 'Quitado de preferidos');
+  render();
+}
+
+const DEFAULT_UNILATERAL_IDS = new Set(['bulg', 'one_arm_row', 'lat_cable', 'pallof', 'core_ua_obl', 'core_la_obl', 'core_ub_obl']);
+const UNILATERAL_SWITCH_SEC = 20;
+
+function isUnilateralEx(ex) {
+  if (!ex || ex.pattern === 'cardio' || ex.pattern === 'mobility') return false;
+  if (state.unilateralOverrides && typeof state.unilateralOverrides[ex.id] === 'boolean') {
+    return state.unilateralOverrides[ex.id];
+  }
+  if (DEFAULT_UNILATERAL_IDS.has(ex.id) || ex.pattern === 'unilateral') return true;
+  const altObj = EX_ALTERNATIVES && EX_ALTERNATIVES[ex.id];
+  if (altObj && state.useAltEx && state.useAltEx[ex.id] && /1 pierna|1 brazo|unilateral|cada lado/i.test(altObj.name || '')) {
+    return true;
+  }
+  return /unilateral|1 brazo|1 pierna|búlgara|pallof/i.test(ex.nameEs || '');
+}
+
+function parseUnilateralReps(rStr) {
+  const s = String(rStr || '').trim();
+  const m = s.match(/^(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)$/);
+  if (m) return { left: parseFloat(m[1].replace(',', '.')), right: parseFloat(m[2].replace(',', '.')), hasSplit: true };
+  const n = parseDec(s);
+  return { left: n, right: n, hasSplit: false };
+}
+
+function runAutonomousBrainAudit() {
+  const iso = state.selectedDate || getRealTodayISO();
+  const nt = typeof getNutritionTarget === 'function' ? getNutritionTarget() : { kcal: 1818, p: 146 };
+  const intake = typeof getDailyIntake === 'function' ? getDailyIntake(iso) : { kcal: 0, p: 0 };
+  const remKcal = Math.max(0, nt.kcal - (intake.kcal || 0));
+  const remProt = Math.max(0, nt.p - (intake.p || 0));
+  const sleepH = Number(state.readiness && state.readiness.sleep || 7);
+
+  // A. AUDITORÍA AUTÓNOMA DE ENTRENAMIENTO (Cargas, Reps, RIR, Descansos, Dolor, Asimetría Izq/Der)
+  const trainingAdjustments = [];
+  const exMap = {};
+  const logs = state.setLogs || {};
+  const curW = Math.max(1, Number(state.currentWeek || 1));
+
+  DEFAULT_EXERCISES.forEach(ex => {
+    if (ex.pattern === 'cardio' || ex.pattern === 'mobility') return;
+    let latestRows = null;
+    for (let w = curW; w >= 1; w--) {
+      const r = logs[`${w}_${ex.id}`];
+      if (Array.isArray(r) && r.some(x => x && (x.done || x.w || x.r))) {
+        latestRows = r;
+        break;
+      }
+    }
+    if (!latestRows) return;
+    const doneRows = latestRows.filter(r => r && r.done);
+    if (!doneRows.length) return;
+
+    const weights = doneRows.map(r => parseDec(r.w)).filter(v => v > 0);
+    const maxW = weights.length ? Math.max(...weights) : 0;
+    const rirs = doneRows.map(r => parseDec(r.rir)).filter(v => !isNaN(v) && v >= 0);
+    const avgRir = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : 2;
+    const hasPain = latestRows.some(r => r && r.pain);
+    const shortRests = doneRows.filter(r => r.actualRestSec && r.targetRestSec && r.actualRestSec < r.targetRestSec * 0.75).length;
+
+    // Chequear asimetría unilateral (ej. "10/8")
+    let asymDelta = 0;
+    doneRows.forEach(r => {
+      const sp = parseUnilateralReps(r.r);
+      if (sp.hasSplit) asymDelta = Math.max(asymDelta, Math.abs(sp.left - sp.right));
+    });
+
+    const repNums = doneRows.map(r => {
+      const sp = parseUnilateralReps(r.r);
+      return sp.hasSplit ? Math.min(sp.left, sp.right) : sp.left;
+    }).filter(v => v > 0);
+    const hitTopCount = repNums.filter(v => v >= (ex.repMax || 10)).length;
+    const missedMinCount = repNums.filter(v => v < (ex.repMin || 6)).length;
+
+    const eqStep = getEquipmentStepKg(ex);
+    const stepKg = eqStep.step;
+    let adj = null;
+
+    if (hasPain) {
+      const painW = maxW > stepKg ? snapToEquipmentWeight(maxW - stepKg, stepKg, 'down') : maxW;
+      adj = {
+        exId: ex.id, exName: ex.nameEs, kind: 'ease', actionType: 'swap_alt',
+        badge: '🛡️ Proteger articulación',
+        reason: `Marcaste molestia en ${ex.nameEs}. NAMI sugiere rotar al reemplazo biomecánico o bajar 1 salto real (${eqStep.label} → ${painW ? painW + ' kg' : 'liviano'}).`,
+        targetWeight: painW
+      };
+    } else if (asymDelta >= 2) {
+      adj = {
+        exId: ex.id, exName: ex.nameEs, kind: 'balance', actionType: 'hold_weight',
+        badge: `⚖️ Asimetría Izq/Der (${asymDelta} reps)`,
+        reason: `Detecté ${asymDelta} reps de diferencia entre hemisferios en ${ex.nameEs}. Mantené ${maxW || 'el peso'} kg, empezá siempre por el lado más débil y frená el fuerte en la misma rep.`,
+        targetWeight: maxW
+      };
+    } else if (hitTopCount >= Math.min(2, doneRows.length) && avgRir >= 1.5 && shortRests === 0 && sleepH >= 6) {
+      const nextW = maxW > 0 ? snapToEquipmentWeight(maxW + stepKg, stepKg, 'up') : 0;
+      adj = {
+        exId: ex.id, exName: ex.nameEs, kind: 'push', actionType: 'set_weight',
+        badge: nextW ? `↑ Exigir más (+${stepKg} kg → ${nextW} kg · ${eqStep.label})` : '↑ Subir carga',
+        reason: `Completaste el tope (${ex.repMax} reps) con RIR ~${avgRir.toFixed(1)} y descansos limpios. Saltá a ${nextW ? nextW + ' kg' : 'la placa siguiente'} (escala real: ${eqStep.label}).`,
+        targetWeight: nextW
+      };
+    } else if (missedMinCount >= 1 || (shortRests >= 2 && avgRir <= 1) || sleepH < 5.5) {
+      const saferW = maxW > stepKg ? snapToEquipmentWeight(maxW - stepKg, stepKg, 'down') : maxW;
+      adj = {
+        exId: ex.id, exName: ex.nameEs, kind: 'ease', actionType: 'set_weight',
+        badge: saferW && saferW < maxW ? `↓ Bajar 1 salto real (−${stepKg} kg → ${saferW} kg)` : '↓ Consolidar carga y descanso',
+        reason: `${sleepH < 5.5 ? 'Sueño bajo (' + sleepH + 'h)' : (shortRests >= 2 ? 'Descansos muy cortos repetidos' : 'Reps por debajo del mínimo')}. Ajustá en escala real (${eqStep.label}${saferW ? ': ' + saferW + ' kg' : ''}) y sumá +15s de descanso.`,
+        targetWeight: saferW
+      };
+    }
+
+    if (adj) {
+      trainingAdjustments.push(adj);
+      exMap[ex.id] = adj;
+    }
+  });
+
+  // B. APRENDIZAJE DE HÁBITOS REALES DE ALIMENTACIÓN Y RUTINA (SIN light, SIN yogur, SIN miel, SIN tostadas de arroz)
+  const foodTextPool = [];
+  if (state.foodLog) {
+    Object.values(state.foodLog).forEach(arr => {
+      if (Array.isArray(arr)) arr.forEach(item => foodTextPool.push(String(item.name || item.text || '').toLowerCase()));
+    });
+  }
+  if (Array.isArray(state.namiChat)) {
+    state.namiChat.filter(m => m.role === 'user').slice(-30).forEach(m => foodTextPool.push(String(m.text || '').toLowerCase()));
+  }
+  const corpus = foodTextPool.join(' ');
+  const scoreKeywords = (opts) => opts.map(o => {
+    const hits = o.kw.reduce((acc, k) => acc + (corpus.match(new RegExp(k, 'g')) || []).length, 0);
+    return { ...o, hits };
+  }).sort((a, b) => b.hits - a.hits);
+
+  const learnedProt = scoreKeywords([
+    { id: 'pollo', label: 'Pechuga de pollo', ojo: '1 palma y media', kw: ['pollo', 'pechuga', 'milanesa de pollo'] },
+    { id: 'carne', label: 'Carne vacuna magra (nalga/peceto/lomo)', ojo: '1 palma y media', kw: ['carne', 'bife', 'asado', 'lomo', 'peceto', 'nalga', 'picada'] },
+    { id: 'huevos', label: '3 huevos enteros + claras', ojo: '3 huevos', kw: ['huevo', 'huevos', 'omelette', 'revuelto'] },
+    { id: 'atun', label: 'Atún al natural / merluza', ojo: '1 lata grande o 1 filete', kw: ['atun', 'atún', 'pescado', 'merluza', 'salmon', 'salmón'] }
+  ]);
+  const learnedCarb = scoreKeywords([
+    { id: 'arroz', label: 'Arroz común cocido', ojo: '1 puño cerrado', kw: ['arroz'] },
+    { id: 'papa', label: 'Papa o batata al horno/hervida', ojo: '1 papa mediana (1 puño)', kw: ['papa', 'batata', 'pure', 'puré'] },
+    { id: 'fideos', label: 'Fideos comunes al dente', ojo: '1 puño cocido', kw: ['fideo', 'pasta', 'tallarin'] },
+    { id: 'sin_carb', label: 'Sin carbohidrato extra (foco definición)', ojo: 'Solo verduras', kw: ['ensalada', 'sin carb'] }
+  ]);
+  const learnedFat = scoreKeywords([
+    { id: 'oliva', label: 'Aceite de oliva común', ojo: '1 cdta de té (5 ml)', kw: ['oliva', 'aceite'] },
+    { id: 'palta', label: 'Palta', ojo: '¼ a ½ palta', kw: ['palta', 'aguacate'] },
+    { id: 'queso', label: 'Queso común (port salut / cremoso)', ojo: '1 dedo pulgar (30 g)', kw: ['queso'] }
+  ]);
+
+  // Aprender qué comida suele saltear
+  const skipCounts = {};
+  if (state.skippedChoreo) {
+    Object.values(state.skippedChoreo).forEach(dayMap => {
+      Object.keys(dayMap || {}).forEach(k => { skipCounts[k] = (skipCounts[k] || 0) + 1; });
+    });
+  }
+  const topSkippedId = Object.entries(skipCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  const skipNameMap = { m_des: 'Desayuno', m_alm: 'Almuerzo', m_mer: 'Merienda', m_cen: 'Cena' };
+  const frequentSkipLabel = topSkippedId ? (skipNameMap[topSkippedId] || null) : null;
+
+  // Adaptar el próximo plato a lo que te falta hoy + lo que comés habitualmente
+  const pickProt = learnedProt[0];
+  const pickCarb = (remKcal < 480 || remProt > 45) ? learnedCarb.find(c => c.id === 'sin_carb') || learnedCarb[0] : learnedCarb[0];
+  const pickFat = remKcal < 400 ? { id: 'oliva', label: 'Aceite de oliva (½ cdta)', ojo: '½ cdta para sartén' } : learnedFat[0];
+  const protPortion = remProt >= 50 ? '2 palmas (~220g crudo · ~46g P)' : `${pickProt.ojo} (~170g crudo · ~36g P)`;
+  const adaptedMeal = {
+    protId: pickProt.id,
+    carbId: pickCarb.id,
+    fatId: pickFat.id,
+    title: `${pickProt.label} + ${pickCarb.label}`,
+    portions: `${protPortion} · ${pickCarb.ojo} · 2 manos de verduras · ${pickFat.ojo}`,
+    why: frequentSkipLabel
+      ? `Aprendí que solés omitir ${frequentSkipLabel} y priorizás ${pickProt.label.toLowerCase()}. Esta porción cubre tu proteína restante (${remProt}g P) sin pasarte de ${remKcal} kcal.`
+      : `Basado en tu historial real (${pickProt.hits > 0 ? 'preferís ' + pickProt.label.toLowerCase() : 'base proteína real'}) para cubrir los ${remProt}g P y ${remKcal} kcal que faltan hoy.`,
+    estKcal: Math.min(remKcal || 480, pickCarb.id === 'sin_carb' ? 390 : 540),
+    estProt: remProt >= 50 ? 46 : 36
+  };
+
+  // Readiness global autónomo
+  let readinessScore = 78;
+  if (sleepH >= 7) readinessScore += 10;
+  else if (sleepH < 6) readinessScore -= 18;
+  if (trainingAdjustments.some(a => a.kind === 'ease')) readinessScore -= 8;
+  if (trainingAdjustments.some(a => a.kind === 'push')) readinessScore += 6;
+  readinessScore = Math.max(35, Math.min(99, readinessScore));
+
+  const globalSummary = trainingAdjustments.length
+    ? `${trainingAdjustments.length} ajuste${trainingAdjustments.length === 1 ? '' : 's'} de carga/técnica detectado${trainingAdjustments.length === 1 ? '' : 's'} + plato adaptado a tus hábitos reales.`
+    : `Plan equilibrado (${readinessScore}% listo). Sigo absorbiendo tus cargas, descansos y comidas para ajustar automáticamente.`;
+
+  state.namiBrain = {
+    updatedAt: nowHHMM(),
+    readinessScore,
+    globalSummary,
+    trainingAdjustments: trainingAdjustments.slice(0, 4),
+    exMap,
+    topFoods: [learnedProt[0].label, learnedCarb[0].label, learnedFat[0].label],
+    frequentSkipLabel,
+    adaptedMeal
+  };
+  return state.namiBrain;
+}
+
+function applyAutonomousTrainingAdj(exId) {
+  const brain = state.namiBrain || runAutonomousBrainAudit();
+  const adj = brain.exMap && brain.exMap[exId];
+  const ex = DEFAULT_EXERCISES.find(e => e.id === exId);
+  if (!adj || !ex) return;
+  if (adj.actionType === 'swap_alt' && EX_ALTERNATIVES && EX_ALTERNATIVES[exId]) {
+    if (!state.useAltEx) state.useAltEx = {};
+    state.useAltEx[exId] = true;
+    toast(`🛡️ Reemplazo articular activado en ${ex.nameEs}`);
+  } else if (adj.targetWeight > 0) {
+    const rows = getSetRows(ex);
+    rows.forEach(r => { if (!r.done) r.w = String(adj.targetWeight); });
+    toast(`✓ Carga ajustada a ${adj.targetWeight} kg en ${ex.nameEs}`);
+  }
+  state.changeLog.unshift({
+    id: 'auto_' + Date.now(), date: fmtDateFull(state.selectedDate || getRealTodayISO()), week: state.currentWeek,
+    domain: 'autonomous_ai', title: `Piloto Automático: ${ex.nameEs}`, prev: 'Plan base', next: adj.badge, reason: adj.reason
+  });
+  saveState(); render();
+}
+
+function applyAutonomousMealToBuilder() {
+  const brain = state.namiBrain || runAutonomousBrainAudit();
+  const am = brain.adaptedMeal;
+  if (!am) return;
+  if (!state.modularFood) state.modularFood = {};
+  if (MODULAR_FOOD.proteinas.some(p => p.id === am.protId)) state.modularFood.prot = am.protId;
+  if (MODULAR_FOOD.carbos.some(c => c.id === am.carbId)) state.modularFood.carb = am.carbId;
+  if (MODULAR_FOOD.grasas.some(g => g.id === am.fatId)) state.modularFood.fat = am.fatId;
+  state.tab = 'nutricion';
+  saveState();
+  toast(`🧠 Plato adaptado cargado en el Armador: ${am.title}`);
+  render();
+}
+
+// =========================================================================
+// UBIQUITOUS NAMI IA — CONTEXTO EN VIVO EN CADA PANTALLA Y MOMENTO
+// =========================================================================
+function getLiveScreenContext() {
+  const iso = state.selectedDate || getRealTodayISO();
+  const tab = state.tab || 'hoy';
+  const nut = getNutritionTarget ? getNutritionTarget(state.currentWeek, state.activeDay) : { kcal: 1818, p: 146 };
+  let pvr = null;
+  try {
+    const ext = (state.dailyExtras && state.dailyExtras[iso]) || [];
+    const kcalDone = ext.reduce((a, e) => a + (Number(e.kcal) || 0), 0);
+    const pDone = ext.reduce((a, e) => a + (Number(e.p) || 0), 0);
+    pvr = { kcalDone, pDone };
+  } catch (e) {}
+  const ex = DEFAULT_EXERCISES.find(e => e.id === state.activeExId) || null;
+  const exRows = ex ? getSetRows(ex) : [];
+  const doneSets = exRows.filter(r => r.done).length;
+  const ci = state.coachRestInsight && ex && state.coachRestInsight.exId === ex.id ? state.coachRestInsight : null;
+  const hud = ensureSpatialHudState ? ensureSpatialHudState() : {};
+
+  let label = 'Hoy';
+  let summary = `Pestaña: ${tab} · Sem ${state.currentWeek} · Día ${state.activeDay}.`;
+  let chips = [
+    { label: '⚡ ¿Qué me toca ahora?', prompt: 'Según mi hora actual, lo que ya comí y entrené hoy, ¿qué es lo próximo más importante que tengo que hacer?' },
+    { label: '🍽️ Ajustar comida restante', prompt: 'Con lo que me falta de calorías y proteína hoy, armame la próxima comida real (sin productos light, sin yogurt, sin miel, sin tostadas de arroz) con medidas a ojo.' },
+    { label: '🏋️ Revisar fatiga y carga', prompt: 'Evaluá mi fatiga acumulada, sueño y volumen de hoy y decime si mantengo pesos o ajusto intensidad.' }
+  ];
+
+  if (tab === 'entreno' && ex) {
+    label = `Entreno · ${ex.nameEs.split(' ')[0]}`;
+    const setsTxt = exRows.map((r, i) => `S${i+1}:${r.w||'?'}kg x ${r.r||'?'} (RIR ${r.rir||'?'}${r.done?' ✓':''}${r.actualRestSec?`, desc ${r.actualRestSec}s`:''})`).join(' | ');
+    summary = `Ejercicio activo: ${ex.nameEs} (meta ${ex.sets}x${ex.repMin}-${ex.repMax}, desc ${ex.restSec}s). Series: ${setsTxt}.` + (ci ? ` Último descanso: ${ci.actualRestSec}s vs ${ci.targetRestSec}s (${ci.badge}).` : '');
+    chips = [
+      { label: '📈 ¿Subo peso ahora?', prompt: `Estoy en ${ex.nameEs}. Mis series actuales: ${setsTxt}. ¿Subo peso en la próxima serie o mantengo?` },
+      { label: '⏱️ Ajustar descanso/fatiga', prompt: `Estoy haciendo ${ex.nameEs}. ${ci ? `Mi último descanso fue de ${ci.actualRestSec}s (meta ${ci.targetRestSec}s).` : `Meta de descanso ${ex.restSec}s.`} Ajustame descanso y repeticiones para lo que queda.` },
+      { label: '🔄 Alternativa sin dolor', prompt: `Necesito alternativa biomecánica o ajuste técnico para ${ex.nameEs} cuidando articulaciones.` }
+    ];
+  } else if (tab === 'nutricion') {
+    label = 'Comidas · Real';
+    const mf = state.modularFood || {};
+    summary = `Meta hoy: ${nut.kcal} kcal / ${nut.p}g P.` + (pvr ? ` Consumido aprox: ${Math.round(pvr.kcalDone || 0)} kcal / ${Math.round(pvr.pDone || 0)}g P.` : '');
+    chips = [
+      { label: '🥩 Armar plato a ojo', prompt: `${summary} Armame un plato con comida real (sin light, sin yogurt, sin miel, sin tostadas de arroz) indicando medidas a ojo y cocción.` },
+      { label: '⚠️ Salteé una comida', prompt: `Salteé una comida hoy. ${summary} Redistribuime la proteína y calorías en las comidas que me quedan sin pasarme.` },
+      { label: '🥤 ¿Meto Whey o comida?', prompt: `${summary} ¿Me conviene meter un scoop de ENA Truemade ahora o ir directo a comida sólida?` }
+    ];
+  } else if (tab === 'hud3d') {
+    label = `HUD 3D · ${hud.selectedId || 'Global'}`;
+    summary = `HUD 3D Bio-Avatar. Nodo seleccionado: ${hud.selectedId || 'ninguno (vista global)'}.`;
+    chips = [
+      { label: '🛸 Diagnóstico del nodo', prompt: `En mi HUD 3D estoy inspeccionando el módulo "${hud.selectedId || 'global'}". Dame diagnóstico biométrico y 1 acción concreta para hoy.` },
+      { label: '🔥 Enfoque definición abdominal', prompt: 'Evaluá mi balance actual (77-78 kg, cintura >=90 cm) y decime qué palanca ajustar hoy para marcar zona media sin perder músculo.' }
+    ];
+  }
+  return { tab, label, summary, chips };
+}
+
+async function runQuickNamiQuery(promptText, autoContext = true) {
+  const panel = document.getElementById('namiQuickPanel');
+  const replyEl = document.getElementById('namiQuickReply');
+  const ctx = getLiveScreenContext();
+  if (panel) panel.classList.add('open');
+  if (replyEl) {
+    replyEl.style.display = 'block';
+    replyEl.innerHTML = '⏳ NAMI está analizando tu contexto en vivo...';
+  }
+  const fullPrompt = autoContext ? `[CONTEXTO EN VIVO: ${ctx.summary}] ${promptText}` : promptText;
+  const prevLen = Array.isArray(state.namiChat) ? state.namiChat.length : 0;
+  await sendNamiDiaryMessage(fullPrompt);
+  const lastBot = Array.isArray(state.namiChat) ? [...state.namiChat].reverse().find(m => m.role === 'bot') : null;
+  if (replyEl) {
+    replyEl.style.display = 'block';
+    replyEl.innerHTML = lastBot ? `<strong>💬 NAMI:</strong> ${escHtml(lastBot.text).replace(/\n/g, '<br>')}` : '✓ Listo, revisá la pestaña 💬 NAMI.';
+  }
+}
+
+function openNamiQuickPanel(presetKey = null) {
+  const panel = document.getElementById('namiQuickPanel');
+  if (!panel) return;
+  const ctx = getLiveScreenContext();
+  const badge = document.getElementById('namiQuickCtxBadge');
+  const chipsEl = document.getElementById('namiQuickChips');
+  if (badge) badge.textContent = ctx.label;
+  if (chipsEl) {
+    chipsEl.innerHTML = ctx.chips.map((c, idx) => `<button type="button" class="btn xs" data-qchip="${idx}" style="min-height:30px;font-size:11.5px;">${escHtml(c.label)}</button>`).join('');
+    chipsEl.querySelectorAll('[data-qchip]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = ctx.chips[+btn.dataset.qchip];
+        if (item) runQuickNamiQuery(item.prompt, true);
+      });
+    });
+  }
+  panel.classList.add('open');
+  if (presetKey === 'entreno_rest' && ctx.chips[1]) runQuickNamiQuery(ctx.chips[1].prompt, true);
+  else if (presetKey === 'entreno_ex' && ctx.chips[0]) runQuickNamiQuery(ctx.chips[0].prompt, true);
+  else if (presetKey === 'comidas_mod' && ctx.chips[0]) runQuickNamiQuery(ctx.chips[0].prompt, true);
+  else if (presetKey === 'hud3d_node' && ctx.chips[0]) runQuickNamiQuery(ctx.chips[0].prompt, true);
+}
+
+(function initGlobalNamiQuickBar() {
+  const btn = document.getElementById('globalNamiAiBtn');
+  const panel = document.getElementById('namiQuickPanel');
+  const closeBtn = document.getElementById('namiQuickCloseBtn');
+  const openFullBtn = document.getElementById('namiQuickOpenFullBtn');
+  const sendBtn = document.getElementById('namiQuickSendBtn');
+  const inp = document.getElementById('namiQuickInput');
+  if (btn) btn.addEventListener('click', () => {
+    if (panel && panel.classList.contains('open')) panel.classList.remove('open');
+    else openNamiQuickPanel();
+  });
+  if (closeBtn && panel) closeBtn.addEventListener('click', () => panel.classList.remove('open'));
+  if (openFullBtn && panel) openFullBtn.addEventListener('click', () => {
+    panel.classList.remove('open');
+    state.tab = 'nami'; saveState(); render();
+  });
+  const doSend = () => {
+    if (!inp) return;
+    const v = inp.value.trim();
+    if (!v) return;
+    inp.value = '';
+    runQuickNamiQuery(v, true);
+  };
+  if (sendBtn) sendBtn.addEventListener('click', doSend);
+  if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSend(); } });
+})();
+
 function bindEvents() {
+  document.querySelectorAll('[data-rotsel]').forEach(btn => {
+    btn.addEventListener('click', () => selectRotationOption(btn.dataset.rotex, btn.dataset.rotgrp, btn.dataset.rotsel));
+  });
+  document.querySelectorAll('[data-rotfav]').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); toggleRotationFav(btn.dataset.rotfav); });
+  });
+  document.querySelectorAll('[data-apply-adj]').forEach(btn => {
+    btn.addEventListener('click', () => applyAutonomousTrainingAdj(btn.dataset.applyAdj));
+  });
+  const applyAutoMealBtn = document.getElementById('applyAutoMealBtn');
+  if (applyAutoMealBtn) applyAutoMealBtn.addEventListener('click', applyAutonomousMealToBuilder);
+  const toggleUniBtn = document.getElementById('toggleUniBtn');
+  if (toggleUniBtn) toggleUniBtn.addEventListener('click', () => {
+    const exId = toggleUniBtn.dataset.uniex;
+    const exObj = DEFAULT_EXERCISES.find(e => e.id === exId);
+    if (!exObj) return;
+    if (!state.unilateralOverrides) state.unilateralOverrides = {};
+    state.unilateralOverrides[exId] = !isUnilateralEx(exObj);
+    saveState();
+    toast(state.unilateralOverrides[exId] ? '⚖️ Modo 1 hemisferio (Izq/Der) activado' : 'Modo bilateral activado');
+    render();
+  });
+  document.querySelectorAll('[data-uniside]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const exObj = DEFAULT_EXERCISES.find(e => e.id === state.activeExId);
+      if (!exObj) return;
+      const rows = getSetRows(exObj);
+      const i = +btn.dataset.i;
+      const side = btn.dataset.uniside;
+      const key = side === 'L' ? 'doneL' : 'doneR';
+      const otherKey = side === 'L' ? 'doneR' : 'doneL';
+      rows[i][key] = !rows[i][key];
+      // Cascada inteligente de peso/reps a series siguientes pendientes
+      for (let j = i + 1; j < rows.length; j++) {
+        if (!rows[j].done) {
+          if (rows[i].w !== '') rows[j].w = rows[i].w;
+          if (rows[i].r !== '') rows[j].r = rows[i].r;
+          if (rows[i].rir !== '') rows[j].rir = rows[i].rir;
+        }
+      }
+      if (rows[i][key] && !rows[i][otherKey]) {
+        // Completó el 1er hemisferio -> timer corto de 20" para cambiar de lado
+        rows[i].done = false;
+        startTimer(UNILATERAL_SWITCH_SEC, {
+          label: `Cambio de lado (${side === 'L' ? 'Izq → Der' : 'Der → Izq'}) · 20s`,
+          exId: exObj.id, setIdx: i, isSideSwitch: true
+        });
+        toast(`⚖️ Lado ${side === 'L' ? 'Izquierdo' : 'Derecho'} listo · 20" para cambiar de lado`);
+      } else if (rows[i].doneL && rows[i].doneR) {
+        // Completó ambos hemisferios -> serie completa + Coach-in-Hand + descanso completo
+        rows[i].done = true;
+        rows[i].time = nowHHMM();
+        rows[i].date = state.selectedDate || getRealTodayISO();
+        const prRes = evaluateAndRecordPR(exObj.id, rows[i].w, rows[i].r, rows[i].date);
+        rows[i].e1rm = prRes.e1rm; rows[i].isPR = prRes.isPR;
+        recordMuscleFatigueForSet(exObj.id, 10 - Number(rows[i].rir ?? 2));
+        let nextRest = exObj.restSec;
+        if (timerRun && timerStartedAt && !timerIsSideSwitch && i > 0) {
+          const ci = evaluateRestTransition(exObj, i);
+          if (ci && ci.nextRestSec) nextRest = ci.nextRestSec;
+        }
+        if (exObj.restSec > 0) {
+          startTimer(nextRest, { label: `${exObj.nameEs} · S${i+1} (Ambos lados)`, exId: exObj.id, setIdx: i, isSideSwitch: false });
+        }
+        toast(`✓ Serie ${i+1} completa (Izq + Der) · Descanso ${nextRest}s`);
+      } else {
+        rows[i].done = false;
+      }
+      runAutonomousBrainAudit();
+      saveState(); render();
+    });
+  });
+  document.querySelectorAll('[data-nami-ctx]').forEach(btn => {
+    btn.addEventListener('click', () => openNamiQuickPanel(btn.dataset.namiCtx));
+  });
+  document.querySelectorAll('#viewRoot [data-tab]').forEach(b => b.addEventListener('click', () => {
+    state.tab = b.dataset.tab; saveState(); render();
+  }));
+
+  const namiFeed = document.getElementById('namiFeedBox');
+  if (namiFeed) namiFeed.scrollTop = namiFeed.scrollHeight;
+  const namiIn = document.getElementById('namiChatIn');
+  const namiSend = document.getElementById('namiSendBtn');
+  if (namiSend) namiSend.addEventListener('click', () => {
+    const v = (namiIn && namiIn.value || '').trim();
+    if (!v) return toast('Escribí o dictá algo primero');
+    if (namiIn) namiIn.value = '';
+    sendNamiDiaryMessage(v);
+  });
+  if (namiIn) namiIn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      const v = namiIn.value.trim();
+      if (!v) return;
+      namiIn.value = '';
+      sendNamiDiaryMessage(v);
+    }
+  });
+  document.querySelectorAll('[data-namiquick]').forEach(b => b.addEventListener('click', () => {
+    sendNamiDiaryMessage(b.dataset.namiquick);
+  }));
+  const clrNami = document.getElementById('clearNamiChatBtn');
+  if (clrNami) clrNami.addEventListener('click', () => {
+    state.namiChat = [{ id: 'w_' + Date.now(), role: 'bot', time: nowHHMM(), text: 'Diario limpio. Contame qué comiste, cómo entrenaste o preguntame lo que necesites.', actions: [] }];
+    saveState(); render();
+  });
+  const namiVoice = document.getElementById('namiVoiceBtn');
+  if (namiVoice) namiVoice.addEventListener('click', () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Usá el micrófono del teclado del iPhone en el cuadro de texto'); if (namiIn) namiIn.focus(); return; }
+    try {
+      const rec = new SR(); rec.lang = 'es-AR'; rec.interimResults = false;
+      namiVoice.textContent = '● Escuchando...';
+      rec.onresult = (ev) => {
+        const spoken = ev.results?.[0]?.[0]?.transcript || '';
+        namiVoice.textContent = '🎙️ Dictar por voz';
+        if (spoken) sendNamiDiaryMessage(spoken);
+      };
+      rec.onerror = () => { namiVoice.textContent = '🎙️ Dictar por voz'; toast('Usá el micrófono del teclado del iPhone'); };
+      rec.onend = () => { namiVoice.textContent = '🎙️ Dictar por voz'; };
+      rec.start();
+    } catch (e) { namiVoice.textContent = '🎙️ Dictar por voz'; toast('Usá el micrófono del teclado del iPhone'); }
+  });
+
+  document.querySelectorAll('[data-hudsel]').forEach(b => b.addEventListener('click', () => {
+    state.spatialHud.selectedId = b.dataset.hudsel; saveState(); render();
+  }));
+  const hudDesel = document.getElementById('hudDeselectBtn');
+  if (hudDesel) hudDesel.addEventListener('click', () => {
+    state.spatialHud.selectedId = null; saveState(); render();
+  });
+  document.querySelectorAll('[data-hudpin]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.hudpin;
+    state.spatialHud.pinnedId = (state.spatialHud.pinnedId === id) ? null : id;
+    saveState(); render();
+  }));
+  document.querySelectorAll('[data-hudact]').forEach(b => b.addEventListener('click', () => {
+    const node = getSpatialSubmodules().find(n => n.id === b.dataset.hudact);
+    if (!node) return;
+    if (node.actionWater) {
+      state.waterLiters = Math.min(5, +(Number(state.waterLiters || 0) + 0.5).toFixed(1));
+      saveState(); toast(`💧 Agua ${state.waterLiters.toFixed(1)} L`); render();
+    } else if (node.actionTab) {
+      if (node.actionDay) {
+        state.activeDay = node.actionDay;
+        const first = DEFAULT_EXERCISES.find(e => e.day === node.actionDay);
+        if (first) state.activeExId = first.id;
+      }
+      state.tab = node.actionTab; saveState(); render();
+    }
+  }));
+  document.querySelectorAll('[data-hudqual]').forEach(b => b.addEventListener('click', () => {
+    const q = b.dataset.hudqual;
+    state.spatialHud.quality = q;
+    state.spatialHud.uniforms.particleCount = q === 'baja' ? 28 : (q === 'media' ? 65 : 115);
+    state.spatialHud.pipeline22.planarSSR = (q !== 'baja');
+    state.spatialHud.pipeline22.volumetricGodRays = (q !== 'baja');
+    state.spatialHud.pipeline22.softShadowsPCSS = (q === 'alta');
+    saveState(); toast(`Calidad HUD 3D: ${q.toUpperCase()}`); render();
+  }));
+  document.querySelectorAll('[data-hudmod]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.hudmod;
+    state.spatialHud.pipeline22[k] = !state.spatialHud.pipeline22[k];
+    saveState(); render();
+  }));
+  document.querySelectorAll('[data-huduni]').forEach(inp => inp.addEventListener('input', () => {
+    state.spatialHud.uniforms[inp.dataset.huduni] = parseFloat(inp.value);
+    saveState();
+  }));
+
   // Hoy
 
   const todoCk = document.getElementById('todoCheckinRow');
@@ -7393,7 +9494,12 @@ function bindEvents() {
   };
   const hoyAskBtn = document.getElementById('hoyAskNamiBtn');
   if (hoySmartSend) hoySmartSend.addEventListener('click', () => runHoySmart('log'));
-  if (hoyAskBtn) hoyAskBtn.addEventListener('click', () => runHoySmart('ask'));
+  if (hoyAskBtn) hoyAskBtn.addEventListener('click', () => {
+    const v = (hoySmartIn && hoySmartIn.value || '').trim();
+    state.tab = 'nami';
+    saveState(); render();
+    if (v) sendNamiDiaryMessage(v);
+  });
   if (hoySmartIn) hoySmartIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runHoySmart(); } });
   const hoyVoiceBtn = document.getElementById('hoyVoiceBtn');
   if (hoyVoiceBtn) hoyVoiceBtn.addEventListener('click', () => {
@@ -7611,6 +9717,18 @@ function bindEvents() {
   if (wlBtn) wlBtn.addEventListener('click', toggleScreenWakeLock);
   const bleBtn = document.getElementById('connectBleBtn');
   if (bleBtn) bleBtn.addEventListener('click', connectBleHeartRate);
+  const progStepBtn = document.getElementById('applyProgStepBtn');
+  if (progStepBtn) progStepBtn.addEventListener('click', () => {
+    const inc = parseDec(progStepBtn.dataset.stepkg, 2.5);
+    const curRows = getSetRows(ex);
+    curRows.forEach(r => {
+      const baseW = parseDec(r.w, 0);
+      if (baseW > 0) r.w = String(+(baseW + inc).toFixed(1));
+    });
+    saveState();
+    toast(`↑ Carga actualizada +${inc} kg en todas las series`);
+    render();
+  });
   const finFsm = document.getElementById('finishFsmBtn');
   if (finFsm) finFsm.addEventListener('click', () => { transitionWorkoutFsm('DONE'); render(); });
   document.querySelectorAll('[data-painjoint]').forEach(b => b.addEventListener('click', () => {
@@ -7647,14 +9765,27 @@ function bindEvents() {
       saveState(); toast(val ? 'Link de video guardado' : 'Link eliminado'); render();
     });
     const startExRest = document.getElementById('startExRestBtn');
-    if (startExRest) startExRest.addEventListener('click', () => startTimer(ex.restSec, `${ex.nameEs}: ${ex.restSec} s`));
+    if (startExRest) startExRest.addEventListener('click', () => startTimer(ex.restSec, { label: `${ex.nameEs}: ${ex.restSec}s`, exId: ex.id, setIdx: -1 }));
 
     const rows = getSetRows(ex);
     document.querySelectorAll('input[data-f]').forEach(inp => {
       const syncField = (normalizeUi) => {
+        const idx = +inp.dataset.i;
+        const field = inp.dataset.f;
         const clean = normDecStr(inp.value);
-        rows[+inp.dataset.i][inp.dataset.f] = clean;
+        rows[idx][field] = clean;
+        rows[idx]._userEdited = true;
         if (normalizeUi && inp.value !== clean) inp.value = clean;
+        // Cascada inteligente: si cambiás peso/reps/RIR en la serie i, se propaga en vivo a las series siguientes pendientes
+        if (clean !== '') {
+          for (let j = idx + 1; j < rows.length; j++) {
+            if (!rows[j].done) {
+              rows[j][field] = clean;
+              const nextInp = document.querySelector(`input[data-f="${field}"][data-i="${j}"]`);
+              if (nextInp) nextInp.value = clean;
+            }
+          }
+        }
         saveState();
       };
       inp.addEventListener('input', () => syncField(false));
@@ -7665,6 +9796,13 @@ function bindEvents() {
       rows[i].done = !rows[i].done;
       if (rows[i].done) {
           rows[i].time = nowHHMM(); rows[i].date = state.selectedDate || getRealTodayISO();
+          for (let j = i + 1; j < rows.length; j++) {
+            if (!rows[j].done) {
+              if (rows[i].w !== '') rows[j].w = rows[i].w;
+              if (rows[i].r !== '') rows[j].r = rows[i].r;
+              if (rows[i].rir !== '') rows[j].rir = rows[i].rir;
+            }
+          }
           const prRes = evaluateAndRecordPR(ex.id, rows[i].w, rows[i].r, rows[i].date);
           rows[i].e1rm = prRes.e1rm; rows[i].isPR = prRes.isPR;
           recordMuscleFatigueForSet(ex.id, 10 - Number(rows[i].rir ?? 2));
@@ -7672,7 +9810,21 @@ function bindEvents() {
           transitionWorkoutFsm('RESTING');
           if (prRes.isPR) toast(`🏆 ¡NUEVO PR en ${ex.nameEs.split(' ')[0]}! e1RM ${prRes.e1rm} kg`);
         }
-      if (rows[i].done && ex.restSec > 0) startTimer(ex.restSec, `Descanso de ${ex.nameEs}`);
+      if (rows[i].done && ex.restSec > 0) {
+        let nextRest = ex.restSec;
+        if (timerRun && timerStartedAt && i > 0) {
+          const ci = evaluateRestTransition(ex, i);
+          if (ci) {
+            rows[i].actualRestSec = ci.actualRestSec;
+            rows[i].targetRestSec = ci.targetRestSec;
+            if (ci.nextRestSec && ci.nextRestSec !== ex.restSec) nextRest = ci.nextRestSec;
+            if (ci.status === 'short') toast(`⚡ Coach NAMI: arranque temprano (${ci.actualRestSec}s). Próximo descanso: ${nextRest}s`);
+            else if (ci.status === 'overtime') toast(`⏱️ Coach NAMI: descanso largo (+${ci.deltaSec}s). ¡Fuerza a tope!`);
+          }
+        }
+        startTimer(nextRest, { label: `${ex.nameEs} · S${i+1}`, exId: ex.id, setIdx: i });
+      }
+      runAutonomousBrainAudit();
       saveState(); render();
     }));
     document.querySelectorAll('[data-pain]').forEach(btn => btn.addEventListener('click', () => {
