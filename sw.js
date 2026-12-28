@@ -1,5 +1,7 @@
-const CACHE_NAME = 'atlas-bio3d-v12.4';
+// Atlas Bio3D Pro v13.1 — Service Worker (iOS Safari / iPhone 12 PWA + Offline Gym 24 hs)
+const CACHE_NAME = 'atlas-bio3d-v13.1';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
+const NAV_TIMEOUT_MS = 4000;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -11,15 +13,29 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+function fetchWithTimeout(req, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(req, { cache: 'no-store', signal: controller.signal })
+    .finally(() => clearTimeout(timer));
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
@@ -32,10 +48,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Documentos HTML: Network-First con timeout de 4s para señal débil en el gym
   const isDoc = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
   if (isDoc) {
     event.respondWith(
-      fetch(req, { cache: 'no-store' })
+      fetchWithTimeout(req, NAV_TIMEOUT_MS)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
@@ -48,7 +65,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Otros recursos del mismo origen (ej. manifest.json): Stale-While-Revalidate
   event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req))
+    caches.match(req).then((cached) => {
+      const networkFetch = fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
   );
 });
