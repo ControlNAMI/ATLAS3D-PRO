@@ -1,5 +1,5 @@
-// Atlas Bio3D Pro v14.1 — Service Worker (iOS Safari / iPhone 12 PWA + Offline Gym 24 hs)
-const CACHE_NAME = 'atlas-bio3d-v14.1';
+// Atlas Bio3D Pro v16.0 — Service Worker (iOS Safari / iPhone 12 PWA + Offline Gym 24 hs)
+const CACHE_NAME = 'atlas-bio3d-v16.0';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 const NAV_TIMEOUT_MS = 4000;
 
