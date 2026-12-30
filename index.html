@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Atlas Bio3D Pro" />
   <meta name="theme-color" content="#070A10" />
   <link rel="manifest" href="manifest.json" />
-  <title>Atlas Bio3D Pro v17.4</title>
+  <title>Atlas Bio3D Pro v17.5</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -771,6 +771,24 @@
     .nut-row-info { min-width: 0; flex: 1; }
     .nut-row-title { font-size: 13.5px; font-weight: 700; color: var(--txt-1); }
     .nut-row-meta { font-size: 11.5px; color: var(--txt-2); margin-top: 2px; }
+    .dish-prep { margin-top: 6px; }
+    .dish-prep summary {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      cursor: pointer;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .dish-prep summary::-webkit-details-marker { display: none; }
+    .dish-prep p {
+      margin: 6px 0 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--txt-2);
+    }
 
     .section-head {
       display: flex;
@@ -1602,40 +1620,52 @@
       { id: 'z2_lower_b', day: 'lower_b', name: 'Zona 2 cinta (12 min)', sets: 1, reps: '12 min', restSec: 0, defaultKg: 0 }
     ];
 
-    // 5 Platos Predeterminados (Cero yogurt, cero tostadas arroz, cero miel, cero light, sin Holo Magnesio)
+    // Platos Predeterminados Reales (Base fija diaria + 6 platos intercambiables Almuerzo/Cena)
     const MEAL_TEMPLATES = [
-      { id: 'm1', time: '07:45', slot: 'PRE-ENTRENO', title: '1 banana + 1 pan + café', kcal: 185, p: 4, ch: 40, g: 1, pantryUses: [{ id: 'banana', qty: 1 }, { id: 'pan', qty: 1 }] },
-      { id: 'm2', time: '09:45', slot: 'POST-ENTRENO', title: 'ENA Whey 31g + 2 huevos + 1 pan', kcal: 383, p: 44, ch: 18, g: 13, pantryUses: [{ id: 'whey', qty: 1 }, { id: 'huevos', qty: 2 }, { id: 'pan', qty: 1 }] },
-      { id: 'm3', time: '13:30', slot: 'ALMUERZO', title: 'Pechuga 175g + Arroz 70g + Ensalada', kcal: 515, p: 45, ch: 54, g: 13, pantryUses: [{ id: 'pollo', qty: 1 }, { id: 'arroz', qty: 1 }, { id: 'ensalada', qty: 1 }] },
-      { id: 'm4', time: '17:30', slot: 'MERIENDA', title: '2 pan + 40g jamón natural + fruta', kcal: 257, p: 14, ch: 40, g: 5, pantryUses: [{ id: 'pan', qty: 2 }, { id: 'jamon', qty: 1 }, { id: 'fruta', qty: 1 }] },
-      { id: 'm5', time: '21:00', slot: 'CENA', title: 'Carne magra 160g + Papa 150g + Ensalada', kcal: 455, p: 39, ch: 30, g: 22, pantryUses: [{ id: 'carne', qty: 1 }, { id: 'papa', qty: 1 }, { id: 'ensalada', qty: 1 }] }
+      { id: 'm_des', time: '07:45', slot: 'DESAYUNO', title: 'Café c/leche + 2 tostadas integral c/semillas + queso crema La Paulina + mermelada BC', kcal: 280, p: 9, ch: 36, g: 10, pantryUses: [{ id: 'pan', qty: 2 }] },
+      { id: 'm_pre', time: '09:00', slot: 'PRE-ENTRENO', title: '1 banana + 1 scoop ENA Whey (31g)', kcal: 225, p: 26, ch: 29, g: 2, pantryUses: [{ id: 'banana', qty: 1 }, { id: 'whey', qty: 1 }] },
+      { id: 'm_post', time: '10:45', slot: 'POST-ENTRENO', title: '1 scoop ENA Whey (31g)', kcal: 120, p: 25, ch: 3, g: 1, pantryUses: [{ id: 'whey', qty: 1 }] },
+      { id: 'm_mer', time: '17:30', slot: 'MERIENDA', title: 'Café c/leche + 2 tostadas integral c/semillas + queso crema La Paulina + mermelada BC + 1 pera', kcal: 375, p: 9, ch: 60, g: 10, pantryUses: [{ id: 'pan', qty: 2 }, { id: 'fruta', qty: 1 }] },
+      { id: 'm_p1', time: '13:30', slot: 'ALMUERZO / CENA', title: 'Pata muslo sin piel (180g) + Arroz doble carolina (40g) + Arvejas y Champiñones', kcal: 440, p: 40, ch: 38, g: 12, pantryUses: [{ id: 'pata_muslo', qty: 1 }, { id: 'arroz', qty: 1 }, { id: 'champinones', qty: 0.5 }, { id: 'arvejas', qty: 0.25 }], prep: 'Herví 40 g de arroz doble carolina (peso crudo) 14-16 min y colalo. Cociná la pata muslo sin piel en sartén tapada o plancha con rocío vegetal/1 cdita aceite 6-7 min por lado con ajo, limón y pimentón. Sumá ½ lata de champiñones y ¼ lata de arvejas enjuagadas en los últimos 2 min.' },
+      { id: 'm_p2', time: '13:30', slot: 'ALMUERZO / CENA', title: 'Carne picada magra (170g) salteada + ½ lata Jardinera + ½ lata Choclo', kcal: 415, p: 40, ch: 30, g: 13, pantryUses: [{ id: 'carne_picada', qty: 1 }, { id: 'jardinera', qty: 0.5 }, { id: 'choclo', qty: 0.5 }], prep: 'Dorá 170 g de carne picada magra en sartén bien caliente sin aceite extra (5-6 min) desgranándola con cuchara. Condimentá con sal, pimienta y pimentón/comino; agregá ½ lata de jardinera y ½ lata de choclo bien enjuagados y salteá 3 min hasta integrar.' },
+      { id: 'm_p3', time: '21:00', slot: 'ALMUERZO / CENA', title: 'Carne magra a la plancha (180g) + ½ lata Lentejas + ½ lata Champiñones', kcal: 430, p: 46, ch: 22, g: 15, pantryUses: [{ id: 'carne', qty: 1 }, { id: 'lentejas', qty: 0.5 }, { id: 'champinones', qty: 0.5 }], prep: 'Sellá 180 g de carne magra en plancha bien caliente 3-4 min por lado y reservá. En la misma sartén (con ½ cdita oliva) salteá ½ lata de champiñones 2 min, sumá ½ lata de lentejas bien enjuagadas, sal, pimienta y limón; calentá 2 min y serví.' },
+      { id: 'm_p4', time: '21:00', slot: 'ALMUERZO / CENA', title: 'Atún al natural (1 lata) + ½ lata Lentejas + ¼ Choclo + ¼ Arvejas', kcal: 410, p: 42, ch: 34, g: 9, pantryUses: [{ id: 'atun', qty: 1 }, { id: 'lentejas', qty: 0.5 }, { id: 'choclo', qty: 0.25 }, { id: 'arvejas', qty: 0.25 }], prep: 'Escurrí y enjuagá bajo la canilla ½ lata de lentejas, ¼ de choclo y ¼ de arvejas. Mezclá en un bowl con 1 lata de atún al natural escurrida, jugo de limón, pimienta, orégano y 1 cdita de aceite de oliva (frío o tibio).' },
+      { id: 'm_p5', time: '13:30', slot: 'ALMUERZO / CENA', title: 'Capelettinis (65g) + Carne picada magra (140g) + ½ lata Champiñones + Tomate', kcal: 455, p: 38, ch: 46, g: 12, pantryUses: [{ id: 'capelettinis', qty: 1 }, { id: 'carne_picada', qty: 1 }, { id: 'champinones', qty: 0.5 }], prep: 'Herví 65-70 g de capelettinis (media porción) 8-10 min. Dorá 140 g de carne picada magra sin aceite extra, sumá ½ lata de champiñones escurridos y 3-4 cdas de tomate triturado con orégano y ajo; cociná 4 min y mezclá con la pasta colada.' },
+      { id: 'm_p6', time: '21:00', slot: 'ALMUERZO / CENA', title: 'Sardinas escurridas (1 lata) + Arroz doble carolina (35g) + ½ lata Jardinera', kcal: 405, p: 30, ch: 36, g: 14, pantryUses: [{ id: 'sardinas', qty: 1 }, { id: 'arroz', qty: 1 }, { id: 'jardinera', qty: 0.5 }], prep: 'Herví 35 g de arroz doble carolina (crudo) 14-16 min y colalo. Salteá ½ lata de jardinera enjuagada 2 min con el arroz, limón y pimienta; retirá del fuego y sumá 1 lata de sardinas bien escurridas (sin el aceite de la lata) encima.' }
     ];
 
     // Armador Modular por Sección con unidades naturales (g/kg, unid, ml)
     const BASE_INGREDIENTS = {
       proteina: [
-        { id: 'pollo', name: 'Pechuga de pollo', unit: 'g', defQty: 170, step: 10, kcalPer: 1.65, pPer: 0.31, pantryId: 'pollo' },
-        { id: 'carne', name: 'Carne magra (cuadril/nalga)', unit: 'g', defQty: 170, step: 10, kcalPer: 1.6, pPer: 0.24, pantryId: 'carne' },
-        { id: 'pata_muslo', name: 'Pata / Muslo sin piel', unit: 'g', defQty: 180, step: 10, kcalPer: 1.75, pPer: 0.25, pantryId: 'pollo' },
-        { id: 'merluza', name: 'Filet de merluza', unit: 'g', defQty: 200, step: 10, kcalPer: 0.95, pPer: 0.18, pantryId: 'merluza' },
+        { id: 'pata_muslo', name: 'Pata muslo sin piel', unit: 'g', defQty: 180, step: 10, kcalPer: 1.25, pPer: 0.20, pantryId: 'pata_muslo' },
+        { id: 'carne', name: 'Carne magra (cuadril/nalga)', unit: 'g', defQty: 180, step: 10, kcalPer: 1.4, pPer: 0.23, pantryId: 'carne' },
+        { id: 'carne_picada', name: 'Carne picada magra', unit: 'g', defQty: 170, step: 10, kcalPer: 1.5, pPer: 0.21, pantryId: 'carne_picada' },
+        { id: 'atun', name: 'Atún al natural (lata)', unit: 'unid', defQty: 1, step: 0.5, kcalPer: 140, pPer: 30, pantryId: 'atun' },
+        { id: 'sardinas', name: 'Sardinas escurridas (lata)', unit: 'unid', defQty: 1, step: 0.5, kcalPer: 210, pPer: 24, pantryId: 'sardinas' },
+        { id: 'pollo', name: 'Pechuga de pollo', unit: 'g', defQty: 170, step: 10, kcalPer: 1.65, pPer: 0.31, pantryId: 'pata_muslo' },
         { id: 'huevos', name: 'Huevos enteros', unit: 'unid', defQty: 2, step: 1, kcalPer: 75, pPer: 6.5, pantryId: 'huevos' },
-        { id: 'atun', name: 'Atún al natural (lata)', unit: 'unid', defQty: 1, step: 0.5, kcalPer: 120, pPer: 26, pantryId: 'atun' },
         { id: 'whey', name: 'ENA Truemade Whey (31g)', unit: 'unid', defQty: 1, step: 0.5, kcalPer: 120, pPer: 25, pantryId: 'whey' }
       ],
       carbo: [
-        { id: 'arroz', name: 'Arroz parboil cocido', unit: 'g', defQty: 150, step: 10, kcalPer: 1.3, pPer: 0.027, pantryId: 'arroz' },
-        { id: 'papa', name: 'Papa / Batata', unit: 'g', defQty: 200, step: 10, kcalPer: 0.86, pPer: 0.02, pantryId: 'papa' },
-        { id: 'pan', name: 'Pan integral / común', unit: 'unid', defQty: 2, step: 1, kcalPer: 82, pPer: 3, pantryId: 'pan' },
-        { id: 'banana', name: 'Banana', unit: 'unid', defQty: 1, step: 1, kcalPer: 105, pPer: 1.3, pantryId: 'banana' }
+        { id: 'arroz', name: 'Arroz doble carolina (crudo)', unit: 'g', defQty: 40, step: 5, kcalPer: 3.55, pPer: 0.07, pantryId: 'arroz' },
+        { id: 'capelettinis', name: 'Capelettinis (crudos)', unit: 'g', defQty: 65, step: 5, kcalPer: 3.05, pPer: 0.11, pantryId: 'capelettinis' },
+        { id: 'lentejas', name: 'Lentejas en lata (escurr.)', unit: 'unid', defQty: 0.5, step: 0.25, kcalPer: 210, pPer: 15, pantryId: 'lentejas' },
+        { id: 'choclo', name: 'Choclo en lata (escurr.)', unit: 'unid', defQty: 0.5, step: 0.25, kcalPer: 175, pPer: 5, pantryId: 'choclo' },
+        { id: 'arvejas', name: 'Arvejas en lata (escurr.)', unit: 'unid', defQty: 0.5, step: 0.25, kcalPer: 160, pPer: 10, pantryId: 'arvejas' },
+        { id: 'pan', name: 'Pan integral c/semillas', unit: 'unid', defQty: 2, step: 1, kcalPer: 75, pPer: 2.5, pantryId: 'pan' },
+        { id: 'banana', name: 'Banana', unit: 'unid', defQty: 1, step: 1, kcalPer: 105, pPer: 1.3, pantryId: 'banana' },
+        { id: 'pera', name: 'Pera', unit: 'unid', defQty: 1, step: 1, kcalPer: 95, pPer: 0.6, pantryId: 'fruta' }
       ],
       vegetal: [
-        { id: 'ensalada', name: 'Ensalada mixta / hojas', unit: 'g', defQty: 150, step: 25, kcalPer: 0.25, pPer: 0.015, pantryId: 'ensalada' },
-        { id: 'vegetales', name: 'Vegetales salteados', unit: 'g', defQty: 180, step: 25, kcalPer: 0.4, pPer: 0.02, pantryId: 'ensalada' }
+        { id: 'jardinera', name: 'Jardinera en lata (escurr.)', unit: 'unid', defQty: 0.5, step: 0.25, kcalPer: 120, pPer: 4, pantryId: 'jardinera' },
+        { id: 'champinones', name: 'Champiñones en lata', unit: 'unid', defQty: 0.5, step: 0.25, kcalPer: 50, pPer: 3, pantryId: 'champinones' },
+        { id: 'ensalada', name: 'Ensalada mixta / hojas', unit: 'g', defQty: 150, step: 25, kcalPer: 0.25, pPer: 0.015, pantryId: 'jardinera' }
       ],
       grasa: [
-        { id: 'oliva', name: 'Aceite de oliva', unit: 'ml', defQty: 10, step: 5, kcalPer: 8.8, pPer: 0, pantryId: null },
-        { id: 'palta', name: 'Palta', unit: 'g', defQty: 50, step: 10, kcalPer: 1.6, pPer: 0.02, pantryId: 'palta' },
-        { id: 'queso', name: 'Queso común', unit: 'g', defQty: 30, step: 10, kcalPer: 3.2, pPer: 0.23, pantryId: null }
+        { id: 'queso_crema', name: 'Queso crema La Paulina', unit: 'g', defQty: 30, step: 10, kcalPer: 2.65, pPer: 0.07, pantryId: null },
+        { id: 'mermelada_bc', name: 'Mermelada frutilla BC', unit: 'g', defQty: 20, step: 10, kcalPer: 1.25, pPer: 0, pantryId: null },
+        { id: 'oliva', name: 'Aceite de oliva', unit: 'ml', defQty: 5, step: 5, kcalPer: 8.8, pPer: 0, pantryId: null },
+        { id: 'palta', name: 'Palta', unit: 'g', defQty: 50, step: 10, kcalPer: 1.6, pPer: 0.02, pantryId: null }
       ]
     };
 
@@ -1741,20 +1771,23 @@
     };
 
     const DEFAULT_PANTRY = [
-      { id: 'pollo', name: 'Pechuga de pollo', unit: 'porc', qty: 6, min: 2 },
+      { id: 'pata_muslo', name: 'Pata muslo sin piel', unit: 'porc', qty: 6, min: 2 },
       { id: 'carne', name: 'Carne magra', unit: 'porc', qty: 4, min: 2 },
-      { id: 'merluza', name: 'Filet de merluza', unit: 'porc', qty: 3, min: 1 },
-      { id: 'huevos', name: 'Huevos enteros', unit: 'unid', qty: 18, min: 6 },
+      { id: 'carne_picada', name: 'Carne picada magra', unit: 'porc', qty: 4, min: 2 },
       { id: 'atun', name: 'Atún al natural', unit: 'latas', qty: 4, min: 2 },
-      { id: 'jamon', name: 'Jamón cocido natural', unit: 'porc', qty: 5, min: 2 },
+      { id: 'sardinas', name: 'Sardinas en lata', unit: 'latas', qty: 3, min: 1 },
+      { id: 'huevos', name: 'Huevos enteros', unit: 'unid', qty: 12, min: 6 },
       { id: 'whey', name: 'ENA Truemade Whey', unit: 'scoops', qty: 28, min: 5 },
-      { id: 'arroz', name: 'Arroz parboil', unit: 'porc', qty: 10, min: 3 },
-      { id: 'papa', name: 'Papa / Batata', unit: 'unid', qty: 6, min: 2 },
-      { id: 'pan', name: 'Pan integral / común', unit: 'rodajas', qty: 12, min: 4 },
+      { id: 'arroz', name: 'Arroz doble carolina', unit: 'porc', qty: 10, min: 3 },
+      { id: 'capelettinis', name: 'Capelettinis', unit: 'porc', qty: 4, min: 1 },
+      { id: 'jardinera', name: 'Jardinera en lata', unit: 'latas', qty: 4, min: 1 },
+      { id: 'choclo', name: 'Choclo en lata', unit: 'latas', qty: 4, min: 1 },
+      { id: 'lentejas', name: 'Lentejas en lata', unit: 'latas', qty: 4, min: 1 },
+      { id: 'arvejas', name: 'Arvejas en lata', unit: 'latas', qty: 4, min: 1 },
+      { id: 'champinones', name: 'Champiñones en lata', unit: 'latas', qty: 4, min: 1 },
+      { id: 'pan', name: 'Pan integral c/semillas', unit: 'rodajas', qty: 16, min: 4 },
       { id: 'banana', name: 'Bananas', unit: 'unid', qty: 5, min: 2 },
-      { id: 'fruta', name: 'Manzanas / Peras', unit: 'unid', qty: 5, min: 2 },
-      { id: 'ensalada', name: 'Ensalada / Vegetales', unit: 'porc', qty: 7, min: 2 },
-      { id: 'palta', name: 'Paltas', unit: 'mitades', qty: 4, min: 1 }
+      { id: 'fruta', name: 'Peras', unit: 'unid', qty: 5, min: 2 }
     ];
 
     // =========================================================================
@@ -1796,19 +1829,20 @@
     function createDefaultTimeline() {
       return [
         { id: 'w_wake', type: 'wake', timeMin: 450, title: 'DESPERTAR', status: 'pending', weight: 77.4, sleep: 7.5 },
-        { id: 'w_m1', type: 'meal', mealId: 'm1', timeMin: 465, title: 'PRE-ENTRENO', desc: '1 banana + 1 pan + café', kcal: 185, p: 4, status: 'pending' },
-        { id: 'w_m2', type: 'meal', mealId: 'm2', timeMin: 585, title: 'POST-ENTRENO · WHEY', desc: 'ENA Whey 31g + 2 huevos + 1 pan', kcal: 383, p: 44, status: 'pending' },
-        { id: 'w_m3', type: 'meal', mealId: 'm3', timeMin: 810, title: 'ALMUERZO', desc: 'Pechuga 175g + Arroz 70g + Ensalada', kcal: 515, p: 45, status: 'pending' },
-        { id: 'w_m4', type: 'meal', mealId: 'm4', timeMin: 1050, title: 'MERIENDA', desc: '2 pan + 40g jamón natural + fruta', kcal: 257, p: 14, status: 'pending' },
-        { id: 'w_train', type: 'workout', timeMin: 1080, title: 'ENTRENO', status: 'pending' },
-        { id: 'w_m5', type: 'meal', mealId: 'm5', timeMin: 1260, title: 'CENA', desc: 'Carne magra 160g + Papa 150g + Ensalada', kcal: 455, p: 39, status: 'pending' }
+        { id: 'w_des', type: 'meal', mealId: 'm_des', timeMin: 465, title: 'DESAYUNO', desc: 'Café c/leche + 2 tostadas integral c/semillas + queso crema La Paulina + mermelada BC', kcal: 280, p: 9, status: 'pending' },
+        { id: 'w_pre', type: 'meal', mealId: 'm_pre', timeMin: 540, title: 'PRE-ENTRENO', desc: '1 banana + 1 scoop ENA Whey (31g)', kcal: 225, p: 26, status: 'pending' },
+        { id: 'w_train', type: 'workout', timeMin: 570, title: 'ENTRENO', status: 'pending' },
+        { id: 'w_post', type: 'meal', mealId: 'm_post', timeMin: 645, title: 'POST-ENTRENO · WHEY', desc: '1 scoop ENA Whey (31g)', kcal: 120, p: 25, status: 'pending' },
+        { id: 'w_alm', type: 'meal', mealId: 'm_p2', timeMin: 810, title: 'ALMUERZO', desc: 'Carne picada magra (170g) salteada + ½ lata Jardinera + ½ lata Choclo', kcal: 415, p: 40, status: 'pending' },
+        { id: 'w_mer', type: 'meal', mealId: 'm_mer', timeMin: 1050, title: 'MERIENDA', desc: 'Café c/leche + 2 tostadas integral c/semillas + queso crema La Paulina + mermelada BC + 1 pera', kcal: 375, p: 9, status: 'pending' },
+        { id: 'w_cen', type: 'meal', mealId: 'm_p3', timeMin: 1260, title: 'CENA', desc: 'Carne magra a la plancha (180g) + ½ lata Lentejas + ½ lata Champiñones', kcal: 430, p: 46, status: 'pending' }
       ];
     }
 
     function createDefaultState() {
       const iso = todayISO();
       return {
-        schemaVersion: 17,
+        schemaVersion: 17.5,
         nav: 'hoy',
         nutSub: 'platos',
         gustCat: 'empanadas',
@@ -1860,14 +1894,28 @@
         const parsed = JSON.parse(raw);
         const def = createDefaultState();
         const merged = { ...def, ...parsed };
-        // Limpieza permanente de Holo Magnesio si existía en versiones viejas
+        // Limpieza permanente de Holo Magnesio + actualización segura de Alacena y Platos v17.5
         if (Array.isArray(merged.pantryStock)) {
           merged.pantryStock = merged.pantryStock.filter((p) => p && !String(p.id).includes('magnesio'));
-          if (!merged.pantryStock.length) merged.pantryStock = def.pantryStock;
+          if (!merged.pantryStock.length) {
+            merged.pantryStock = def.pantryStock;
+          } else if (Number(parsed.schemaVersion || 0) < 17.5) {
+            const existingIds = new Set(merged.pantryStock.map((p) => p.id));
+            def.pantryStock.forEach((item) => {
+              if (!existingIds.has(item.id)) merged.pantryStock.push({ ...item });
+            });
+          }
         }
         merged.namiVoice = Boolean(parsed.namiVoice === true);
         if (!merged.timelines) merged.timelines = def.timelines;
-        if (!merged.timelines[todayISO()]) merged.timelines[todayISO()] = createDefaultTimeline();
+        const tIso = todayISO();
+        if (!merged.timelines[tIso]) {
+          merged.timelines[tIso] = createDefaultTimeline();
+        } else if (Number(parsed.schemaVersion || 0) < 17.5) {
+          const hasDoneMeal = merged.timelines[tIso].some((b) => b.type === 'meal' && b.status === 'done');
+          if (!hasDoneMeal) merged.timelines[tIso] = createDefaultTimeline();
+        }
+        merged.schemaVersion = 17.5;
         if (!merged.builderSelection) merged.builderSelection = def.builderSelection;
         if (!merged.builderQty) merged.builderQty = def.builderQty;
         if (!merged.gustitoQty) merged.gustitoQty = {};
@@ -3238,12 +3286,13 @@
         bodyHtml = `
           <div class="nut-grid">
             ${MEAL_TEMPLATES.map((m) => `
-              <div class="nut-row">
+              <div class="nut-row" style="align-items:flex-start;">
                 <div class="nut-row-info">
                   <div class="nut-row-title">${esc(m.title)}</div>
                   <div class="nut-row-meta tabular">${m.slot} · ${m.p}g P · ${m.kcal} kcal</div>
+                  ${m.prep ? `<details class="dish-prep"><summary>Ver procedimiento ▾</summary><p>${esc(m.prep)}</p></details>` : ''}
                 </div>
-                <button type="button" class="btn btn-cyan btn-xs" data-action="log-template" data-id="${m.id}">✓ Sumar</button>
+                <button type="button" class="btn btn-cyan btn-xs" style="flex-shrink:0;" data-action="log-template" data-id="${m.id}">✓ Sumar</button>
               </div>
             `).join('')}
           </div>
