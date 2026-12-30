@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Atlas Bio3D Pro" />
   <meta name="theme-color" content="#070A10" />
   <link rel="manifest" href="manifest.json" />
-  <title>Atlas Bio3D Pro v17.5</title>
+  <title>Atlas Bio3D Pro v17.6</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1625,7 +1625,7 @@
       { id: 'm_des', time: '07:45', slot: 'DESAYUNO', title: 'Café c/leche + 2 tostadas integral c/semillas + queso crema La Paulina + mermelada BC', kcal: 280, p: 9, ch: 36, g: 10, pantryUses: [{ id: 'pan', qty: 2 }] },
       { id: 'm_pre', time: '09:00', slot: 'PRE-ENTRENO', title: '1 banana + 1 scoop ENA Whey (31g)', kcal: 225, p: 26, ch: 29, g: 2, pantryUses: [{ id: 'banana', qty: 1 }, { id: 'whey', qty: 1 }] },
       { id: 'm_post', time: '10:45', slot: 'POST-ENTRENO', title: '1 scoop ENA Whey (31g)', kcal: 120, p: 25, ch: 3, g: 1, pantryUses: [{ id: 'whey', qty: 1 }] },
-      { id: 'm_mer', time: '17:30', slot: 'MERIENDA', title: 'Café c/leche + 2 tostadas integral c/semillas + queso crema La Paulina + mermelada BC + 1 pera', kcal: 375, p: 9, ch: 60, g: 10, pantryUses: [{ id: 'pan', qty: 2 }, { id: 'fruta', qty: 1 }] },
+      { id: 'm_mer', time: '17:30', slot: 'MERIENDA', title: 'Infusión + 15 almendras (20g) + 1 fruta (pera)', kcal: 215, p: 5, ch: 28, g: 10, pantryUses: [{ id: 'almendras', qty: 1 }, { id: 'fruta', qty: 1 }] },
       { id: 'm_p1', time: '13:30', slot: 'ALMUERZO / CENA', title: 'Pata muslo sin piel (180g) + Arroz doble carolina (40g) + Arvejas y Champiñones', kcal: 440, p: 40, ch: 38, g: 12, pantryUses: [{ id: 'pata_muslo', qty: 1 }, { id: 'arroz', qty: 1 }, { id: 'champinones', qty: 0.5 }, { id: 'arvejas', qty: 0.25 }], prep: 'Herví 40 g de arroz doble carolina (peso crudo) 14-16 min y colalo. Cociná la pata muslo sin piel en sartén tapada o plancha con rocío vegetal/1 cdita aceite 6-7 min por lado con ajo, limón y pimentón. Sumá ½ lata de champiñones y ¼ lata de arvejas enjuagadas en los últimos 2 min.' },
       { id: 'm_p2', time: '13:30', slot: 'ALMUERZO / CENA', title: 'Carne picada magra (170g) salteada + ½ lata Jardinera + ½ lata Choclo', kcal: 415, p: 40, ch: 30, g: 13, pantryUses: [{ id: 'carne_picada', qty: 1 }, { id: 'jardinera', qty: 0.5 }, { id: 'choclo', qty: 0.5 }], prep: 'Dorá 170 g de carne picada magra en sartén bien caliente sin aceite extra (5-6 min) desgranándola con cuchara. Condimentá con sal, pimienta y pimentón/comino; agregá ½ lata de jardinera y ½ lata de choclo bien enjuagados y salteá 3 min hasta integrar.' },
       { id: 'm_p3', time: '21:00', slot: 'ALMUERZO / CENA', title: 'Carne magra a la plancha (180g) + ½ lata Lentejas + ½ lata Champiñones', kcal: 430, p: 46, ch: 22, g: 15, pantryUses: [{ id: 'carne', qty: 1 }, { id: 'lentejas', qty: 0.5 }, { id: 'champinones', qty: 0.5 }], prep: 'Sellá 180 g de carne magra en plancha bien caliente 3-4 min por lado y reservá. En la misma sartén (con ½ cdita oliva) salteá ½ lata de champiñones 2 min, sumá ½ lata de lentejas bien enjuagadas, sal, pimienta y limón; calentá 2 min y serví.' },
@@ -1665,6 +1665,7 @@
         { id: 'queso_crema', name: 'Queso crema La Paulina', unit: 'g', defQty: 30, step: 10, kcalPer: 2.65, pPer: 0.07, pantryId: null },
         { id: 'mermelada_bc', name: 'Mermelada frutilla BC', unit: 'g', defQty: 20, step: 10, kcalPer: 1.25, pPer: 0, pantryId: null },
         { id: 'oliva', name: 'Aceite de oliva', unit: 'ml', defQty: 5, step: 5, kcalPer: 8.8, pPer: 0, pantryId: null },
+        { id: 'almendras', name: 'Almendras', unit: 'g', defQty: 20, step: 5, kcalPer: 5.9, pPer: 0.21, pantryId: 'almendras' },
         { id: 'palta', name: 'Palta', unit: 'g', defQty: 50, step: 10, kcalPer: 1.6, pPer: 0.02, pantryId: null }
       ]
     };
@@ -1787,7 +1788,8 @@
       { id: 'champinones', name: 'Champiñones en lata', unit: 'latas', qty: 4, min: 1 },
       { id: 'pan', name: 'Pan integral c/semillas', unit: 'rodajas', qty: 16, min: 4 },
       { id: 'banana', name: 'Bananas', unit: 'unid', qty: 5, min: 2 },
-      { id: 'fruta', name: 'Peras', unit: 'unid', qty: 5, min: 2 }
+      { id: 'fruta', name: 'Peras', unit: 'unid', qty: 5, min: 2 },
+      { id: 'almendras', name: 'Almendras (puñado 20g)', unit: 'porc', qty: 10, min: 3 }
     ];
 
     // =========================================================================
@@ -1834,7 +1836,7 @@
         { id: 'w_train', type: 'workout', timeMin: 570, title: 'ENTRENO', status: 'pending' },
         { id: 'w_post', type: 'meal', mealId: 'm_post', timeMin: 645, title: 'POST-ENTRENO · WHEY', desc: '1 scoop ENA Whey (31g)', kcal: 120, p: 25, status: 'pending' },
         { id: 'w_alm', type: 'meal', mealId: 'm_p2', timeMin: 810, title: 'ALMUERZO', desc: 'Carne picada magra (170g) salteada + ½ lata Jardinera + ½ lata Choclo', kcal: 415, p: 40, status: 'pending' },
-        { id: 'w_mer', type: 'meal', mealId: 'm_mer', timeMin: 1050, title: 'MERIENDA', desc: 'Café c/leche + 2 tostadas integral c/semillas + queso crema La Paulina + mermelada BC + 1 pera', kcal: 375, p: 9, status: 'pending' },
+        { id: 'w_mer', type: 'meal', mealId: 'm_mer', timeMin: 1050, title: 'MERIENDA', desc: 'Infusión + 15 almendras (20g) + 1 fruta (pera)', kcal: 215, p: 5, status: 'pending' },
         { id: 'w_cen', type: 'meal', mealId: 'm_p3', timeMin: 1260, title: 'CENA', desc: 'Carne magra a la plancha (180g) + ½ lata Lentejas + ½ lata Champiñones', kcal: 430, p: 46, status: 'pending' }
       ];
     }
@@ -1842,7 +1844,7 @@
     function createDefaultState() {
       const iso = todayISO();
       return {
-        schemaVersion: 17.5,
+        schemaVersion: 17.6,
         nav: 'hoy',
         nutSub: 'platos',
         gustCat: 'empanadas',
@@ -1899,7 +1901,7 @@
           merged.pantryStock = merged.pantryStock.filter((p) => p && !String(p.id).includes('magnesio'));
           if (!merged.pantryStock.length) {
             merged.pantryStock = def.pantryStock;
-          } else if (Number(parsed.schemaVersion || 0) < 17.5) {
+          } else if (Number(parsed.schemaVersion || 0) < 17.6) {
             const existingIds = new Set(merged.pantryStock.map((p) => p.id));
             def.pantryStock.forEach((item) => {
               if (!existingIds.has(item.id)) merged.pantryStock.push({ ...item });
@@ -1911,11 +1913,11 @@
         const tIso = todayISO();
         if (!merged.timelines[tIso]) {
           merged.timelines[tIso] = createDefaultTimeline();
-        } else if (Number(parsed.schemaVersion || 0) < 17.5) {
+        } else if (Number(parsed.schemaVersion || 0) < 17.6) {
           const hasDoneMeal = merged.timelines[tIso].some((b) => b.type === 'meal' && b.status === 'done');
           if (!hasDoneMeal) merged.timelines[tIso] = createDefaultTimeline();
         }
-        merged.schemaVersion = 17.5;
+        merged.schemaVersion = 17.6;
         if (!merged.builderSelection) merged.builderSelection = def.builderSelection;
         if (!merged.builderQty) merged.builderQty = def.builderQty;
         if (!merged.gustitoQty) merged.gustitoQty = {};
