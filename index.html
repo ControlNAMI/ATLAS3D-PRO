@@ -2,13 +2,13 @@
 <html lang="es-AR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atlas Bio3D Pro" />
   <meta name="theme-color" content="#070A10" />
   <link rel="manifest" href="manifest.json" />
-  <title>Atlas Bio3D Pro v17.6</title>
+  <title>Atlas Bio3D Pro v18.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -31,7 +31,7 @@
       --rose-soft: rgba(244, 63, 94, 0.14);
       --txt-1: #F8FAFC;
       --txt-2: #94A3B8;
-      --txt-3: #64748B;
+      --txt-3: #8B9BB4;
       --r-sm: 10px;
       --r-md: 16px;
       --r-lg: 22px;
@@ -123,6 +123,7 @@
     .brand-sub { color: var(--txt-3); font-weight: 600; font-size: 11px; }
 
     .nav-pills {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 4px;
@@ -131,7 +132,21 @@
       background: rgba(15, 23, 38, 0.72);
       border: 1px solid var(--border);
     }
+    .nav-capsule {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: calc(100% - 8px);
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(56, 189, 248, 0.12));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 16px rgba(56, 189, 248, 0.22);
+      pointer-events: none;
+      transition: transform 280ms var(--spring), width 280ms var(--spring), opacity 180ms ease;
+      z-index: 0;
+    }
     .nav-btn {
+      position: relative;
+      z-index: 1;
       border: 0;
       background: transparent;
       color: var(--txt-2);
@@ -141,13 +156,70 @@
       padding: 6px 13px;
       border-radius: 999px;
       cursor: pointer;
-      transition: background 180ms var(--spring), color 180ms var(--spring);
+      transition: color 180ms var(--spring);
     }
     .nav-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(56, 189, 248, 0.12));
       color: #E0F2FE;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 16px rgba(56, 189, 248, 0.22);
     }
+
+    /* Tarjeta interactiva de Agua SVG en Hoy */
+    .water-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      border-radius: var(--r-md);
+      background: linear-gradient(165deg, rgba(16, 26, 42, 0.88), rgba(10, 16, 26, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .water-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .water-glass-svg { width: 34px; height: 42px; flex-shrink: 0; display: block; }
+    .water-fill-rect { transition: y 380ms var(--spring), height 380ms var(--spring); }
+    .water-wave-path { transition: transform 380ms var(--spring); }
+    .water-card.splash .water-wave-path { animation: waterSplash 650ms ease-out; }
+    @keyframes waterSplash {
+      0% { transform: translateY(0) scaleY(1); }
+      30% { transform: translateY(-2.5px) scaleY(1.35); }
+      65% { transform: translateY(1.2px) scaleY(0.85); }
+      100% { transform: translateY(0) scaleY(1); }
+    }
+    .water-meta-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--txt-3); }
+    .water-meta-val { font-size: 15px; font-weight: 800; color: var(--txt-1); margin-top: 1px; }
+    .water-meta-sub { font-size: 11px; color: var(--txt-2); }
+    .water-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Selector contextual de platos dentro del modal de edición */
+    .dish-pick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+    .dish-pick-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 22, 36, 0.78);
+      color: var(--txt-1);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .dish-pick-item.selected {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(14, 40, 62, 0.62);
+    }
+    .dish-pick-name { font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+    .dish-pick-sub { font-size: 11px; color: var(--txt-2); }
+    .portion-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
 
     .nami-pill-btn {
       display: inline-flex;
@@ -218,12 +290,11 @@
 
     /* CARDS & BUTTONS */
     .glass-card {
-      background: linear-gradient(165deg, rgba(20, 27, 42, 0.78), rgba(11, 15, 24, 0.88));
-      backdrop-filter: blur(20px) saturate(165%);
-      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      background: linear-gradient(165deg, rgba(20, 27, 42, 0.88), rgba(11, 15, 24, 0.94));
       border: 1px solid var(--border);
       border-radius: var(--r-lg);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.42);
+      contain: layout style;
     }
 
     .btn {
@@ -616,7 +687,7 @@
     .ok-next-btn:active { transform: scale(0.98); }
     .ok-next-label { font-size: 14.5px; font-weight: 800; letter-spacing: 0.04em; }
     .warn-armed-chip {
-      font-size: 9px;
+      font-size: 10.5px;
       font-weight: 800;
       letter-spacing: 0.07em;
       color: #FCD34D;
@@ -1156,8 +1227,9 @@
       position: fixed;
       inset: 0;
       z-index: 140;
-      background: rgba(4, 6, 12, 0.72);
+      background: rgba(4, 6, 12, 0.76);
       backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       display: none;
       justify-content: flex-end;
     }
@@ -1252,6 +1324,14 @@
       .tl-card { padding: 11px 12px; }
       .ut-pill { padding: 0 9px; font-size: 11.5px; }
       .wheel-pill.compact { min-width: 0; padding: 6px 8px; }
+      .text-in, input[type="text"], input[type="number"], textarea, select { font-size: 16px; }
+    }
+    @supports not (backdrop-filter: blur(1px)) {
+      .topbar, .modal-backdrop, .nami-drawer { background: rgba(7, 10, 16, 0.96); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .view.active, .hud-wave span, .pulse-dot { animation: none; }
+      .nav-btn, .nav-capsule, .btn, .ut-pill, .ut-icon, .ok-next-btn, .active-dial-svg, .macro-bar-fill, .water-fill-rect, .water-wave-path { transition: none; animation: none; }
     }
   </style>
 </head>
@@ -1264,7 +1344,8 @@
         <span class="brand-mark">A3D</span>
         <span class="brand-txt">ATLAS BIO3D PRO <span class="brand-sub" id="topMetaSub">S2 · D1</span></span>
       </div>
-      <nav class="nav-pills" aria-label="Navegación principal">
+      <nav class="nav-pills" id="mainNavPills" aria-label="Navegación principal">
+        <span class="nav-capsule" id="navCapsule" aria-hidden="true"></span>
         <button type="button" class="nav-btn active" data-nav="hoy">Hoy</button>
         <button type="button" class="nav-btn" data-nav="entreno">Entreno</button>
         <button type="button" class="nav-btn" data-nav="nutricion">Nutrición</button>
@@ -1282,7 +1363,7 @@
     <div class="nami-strip" id="namiStrip">
       <div class="nami-strip-left">
         <span class="pulse-dot" id="namiStripDot"></span>
-        <span class="nami-strip-txt tabular" id="namiStripTxt">Ayuno activo · Cargando pulso...</span>
+        <span class="nami-strip-txt tabular" id="namiStripTxt" aria-live="polite">Ayuno activo · Cargando pulso...</span>
       </div>
       <button type="button" class="btn btn-xs btn-cyan" id="namiStripBtn" data-action="nami-strip-exec">Ver ajuste</button>
     </div>
@@ -1496,10 +1577,11 @@
 
   <!-- PiP oculto (Canvas -> Video) -->
   <canvas id="pipCanvas" width="320" height="180" style="display:none;"></canvas>
-  <video id="pipVideo" muted playsinline style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;"></video>
+  <video id="pipVideo" muted playsinline style="position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;"></video>
+  <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;" aria-hidden="true" />
 
   <!-- TOASTS -->
-  <div class="toast-stack" id="toastStack"></div>
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 
   <script>
   (() => {
@@ -1508,7 +1590,11 @@
     // =========================================================================
     // 1. CONSTANTES INMUTABLES & CATÁLOGOS
     // =========================================================================
-    const STORE_KEY = 'atlas_bio3d_pro_v3';
+    const IS_DEMO_MODE = (() => {
+      try { return new URLSearchParams(location.search).get('demo') === '1'; } catch (_) { return false; }
+    })();
+    const STORAGE_API = IS_DEMO_MODE ? sessionStorage : localStorage;
+    const STORE_KEY = IS_DEMO_MODE ? 'atlas_bio3d_demo_v3' : 'atlas_bio3d_pro_v3';
     const ACTIVE_TIMER_KEY = 'atlas_active_timer_v1';
     const TIMER_POS_KEY = 'atlas_timer_pos_v1';
 
@@ -1814,7 +1900,7 @@
       return Number.isInteger(n) ? String(n) : String(n).replace(/\.?0+$/, '');
     };
     const minToHHMM = (mins) => {
-      const m = Math.max(300, Math.min(1425, Math.round(mins / 15) * 15));
+      const m = Math.max(0, Math.min(1425, Math.round(mins / 15) * 15));
       return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     };
     const hhmmToMin = (str) => {
@@ -1844,7 +1930,7 @@
     function createDefaultState() {
       const iso = todayISO();
       return {
-        schemaVersion: 17.6,
+        schemaVersion: 18.0,
         nav: 'hoy',
         nutSub: 'platos',
         gustCat: 'empanadas',
@@ -1891,7 +1977,7 @@
 
     let state = (() => {
       try {
-        const raw = localStorage.getItem(STORE_KEY);
+        const raw = STORAGE_API.getItem(STORE_KEY);
         if (!raw) return createDefaultState();
         const parsed = JSON.parse(raw);
         const def = createDefaultState();
@@ -1917,7 +2003,7 @@
           const hasDoneMeal = merged.timelines[tIso].some((b) => b.type === 'meal' && b.status === 'done');
           if (!hasDoneMeal) merged.timelines[tIso] = createDefaultTimeline();
         }
-        merged.schemaVersion = 17.6;
+        merged.schemaVersion = 18.0;
         if (!merged.builderSelection) merged.builderSelection = def.builderSelection;
         if (!merged.builderQty) merged.builderQty = def.builderQty;
         if (!merged.gustitoQty) merged.gustitoQty = {};
@@ -1932,7 +2018,19 @@
     })();
 
     const saveState = () => {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+      try {
+        STORAGE_API.setItem(STORE_KEY, JSON.stringify(state));
+      } catch (err) {
+        try {
+          if (Array.isArray(state.namiChat) && state.namiChat.length > 40) {
+            state.namiChat = state.namiChat.slice(-40);
+          }
+          STORAGE_API.setItem(STORE_KEY, JSON.stringify(state));
+          showToast('Almacenamiento optimizado (chat antiguo podado).');
+        } catch (_) {
+          showToast('Memoria llena: exportá tu backup JSON en Progreso.');
+        }
+      }
     };
 
     // =========================================================================
@@ -2196,7 +2294,7 @@
       timer.bellFired = false;
       playMmaBell(1);
       persistTimer();
-      syncAllTimerViews();
+      syncAllTimerViews(true);
     }
 
     function startRestPhase(seconds) {
@@ -2391,7 +2489,8 @@
     const MUTE_OFF_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F43F5E" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
     const MUTE_ON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
 
-    function syncAllTimerViews() {
+    let lastTimerDomKey = '';
+    function syncAllTimerViews(force = false) {
       const displayMs = timer.phase === 'work' ? timer.elapsedWorkMs : timer.remainingMs;
       const mmss = fmtMMSS(displayMs);
       const { main, tenths } = fmtMMSSd(displayMs);
@@ -2421,8 +2520,11 @@
       });
       const orbLbl = document.getElementById('orbStatusLbl');
       if (orbLbl) orbLbl.textContent = !timer.running ? 'PAUSED' : (timer.phase === 'work' ? 'ACTIVE' : 'RESTING');
+      const domKey = `${fullStr}|${timer.phase}|${timer.running}|${isWarn}|${timerMuted}|${timer.modalOpen}|${state.nav}`;
+      const needSegRedraw = force || domKey !== lastTimerDomKey;
+      lastTimerDomKey = domKey;
       const orbSeg = document.getElementById('orbSeg7Group');
-      if (orbSeg) {
+      if (orbSeg && (needSegRedraw || !orbSeg.childElementCount)) {
         const { svgInner } = buildSevenSegInner(mmss, activeColor, 'rgba(56,189,248,0.12)', 1, null);
         orbSeg.innerHTML = `<g transform="scale(0.61)">${svgInner}</g>`;
       }
@@ -2440,7 +2542,7 @@
       const mPh = document.getElementById('hudModalPhase');
       const mPlay = document.getElementById('hudModalPlayBtn');
       const mMute = document.getElementById('hudModalMuteBtn');
-      if (mSeg) mSeg.innerHTML = renderSevenSegHTML(fullStr, { height: 32, colorOn: '#F8FAFC', tenthsColor: activeColor });
+      if (mSeg && (needSegRedraw || !mSeg.childElementCount)) mSeg.innerHTML = renderSevenSegHTML(fullStr, { height: 32, colorOn: '#F8FAFC', tenthsColor: activeColor });
       const arcOffset = timer.phase === 'rest' ? -(326.72 * (1 - ratio)) : (326.72 * (1 - ratio));
       if (mArc) {
         mArc.setAttribute('stroke-dashoffset', String(arcOffset));
@@ -2459,7 +2561,7 @@
         const ePlay = document.getElementById('entrenoDialPlayBtn');
         const eArc = document.getElementById('entrenoDialArc');
         const eMute = document.getElementById('entrenoMuteBtn');
-        if (eTime) eTime.innerHTML = renderSevenSegHTML(fullStr, { height: 32, colorOn: '#F8FAFC', tenthsColor: activeColor });
+        if (eTime && (needSegRedraw || !eTime.childElementCount)) eTime.innerHTML = renderSevenSegHTML(fullStr, { height: 32, colorOn: '#F8FAFC', tenthsColor: activeColor });
         if (ePhase) ePhase.textContent = phaseLbl;
         if (ePlay) ePlay.innerHTML = timer.running ? '❚❚ PAUSA' : '▶ PLAY';
         if (eArc) {
@@ -2479,7 +2581,7 @@
         const lockPlay = document.getElementById('lockHudPlayBtn');
         const lockArc = document.getElementById('lockHudArc');
         const lockMute = document.getElementById('lockHudMuteBtn');
-        if (lockTime) lockTime.innerHTML = renderSevenSegHTML(fullStr, { height: 32, colorOn: '#F8FAFC', tenthsColor: activeColor });
+        if (lockTime && (needSegRedraw || !lockTime.childElementCount)) lockTime.innerHTML = renderSevenSegHTML(fullStr, { height: 32, colorOn: '#F8FAFC', tenthsColor: activeColor });
         if (lockPhase) lockPhase.textContent = phaseLbl;
         if (lockPlay) lockPlay.innerHTML = timer.running ? '❚❚ PAUSA' : '▶ PLAY';
         if (lockArc) {
@@ -2905,6 +3007,47 @@
             <span><strong>${kcal}</strong>/${TARGET_KCAL}</span>
           </div>
         </div>
+
+        ${(() => {
+          const wGoal = 3.0;
+          const wVal = Math.max(0, Number(state.waterLiters) || 0);
+          const wPct = Math.min(1, wVal / wGoal);
+          const wGlasses = Math.round(wVal / 0.25);
+          const fillH = +(wPct * 28).toFixed(1);
+          const fillY = +(34 - fillH).toFixed(1);
+          return `
+            <div class="water-card" id="hoyWaterCard">
+              <div class="water-left">
+                <svg class="water-glass-svg" viewBox="0 0 36 42" role="img" aria-label="Hidratación ${fmtNum(wVal)} de ${wGoal} litros">
+                  <defs>
+                    <clipPath id="waterGlassClip">
+                      <polygon points="7,6 29,6 26,35 10,35"/>
+                    </clipPath>
+                    <linearGradient id="waterFillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.95"/>
+                      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.88"/>
+                    </linearGradient>
+                  </defs>
+                  <g clip-path="url(#waterGlassClip)">
+                    <rect class="water-fill-rect" x="6" y="${fillY}" width="24" height="${fillH + 2}" fill="url(#waterFillGrad)"/>
+                    ${wPct > 0.02 ? `<path class="water-wave-path" d="M6 ${fillY} Q12 ${fillY - 2.2} 18 ${fillY} T30 ${fillY} L30 ${fillY + 4} L6 ${fillY + 4} Z" fill="#7DD3FC" fill-opacity="0.55"/>` : ''}
+                  </g>
+                  <polygon points="6,5 30,5 26.8,36 9.2,36" fill="none" stroke="rgba(224,242,254,0.55)" stroke-width="1.5" stroke-linejoin="round"/>
+                  <line x1="10" y1="9" x2="11.5" y2="32" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-linecap="round"/>
+                </svg>
+                <div>
+                  <div class="water-meta-title">HIDRATACIÓN</div>
+                  <div class="water-meta-val tabular">${wVal.toFixed(2)} / ${wGoal.toFixed(1)} L</div>
+                  <div class="water-meta-sub tabular">${wGlasses} / 12 vasos · ${Math.round(wPct * 100)}%</div>
+                </div>
+              </div>
+              <div class="water-btns">
+                <button type="button" class="btn btn-xs" style="min-width:34px;" data-action="water-delta" data-d="-0.25" aria-label="Restar 250 ml">−</button>
+                <button type="button" class="btn btn-xs btn-cyan tabular" data-action="water-delta" data-d="0.25">+ 250 ml</button>
+              </div>
+            </div>
+          `;
+        })()}
 
         ${needSiesta ? `
           <div class="tl-row" style="margin-bottom:10px;">
@@ -3473,12 +3616,150 @@
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(' ');
       const goalY = goalVal !== null ? (100 - ((goalVal - min) / span) * 80).toFixed(1) : null;
+      const lastV = values[values.length - 1];
+      const lbl = `Tendencia: último ${fmtNum(lastV)}, mínimo ${fmtNum(Math.min(...values))}, máximo ${fmtNum(Math.max(...values))}`;
       return `
-        <svg viewBox="0 0 300 110" aria-hidden="true">
+        <svg viewBox="0 0 300 110" role="img" aria-label="${esc(lbl)}">
+          <title>${esc(lbl)}</title>
           ${goalY ? `<line x1="10" y1="${goalY}" x2="290" y2="${goalY}" stroke="rgba(16,185,129,0.45)" stroke-dasharray="4 4" stroke-width="1"/>` : ''}
           <polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
         </svg>
       `;
+    }
+
+    function getRolling7DaySummary() {
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const items = (state.foodLog && state.foodLog[iso]) || [];
+        if (!items.length) {
+          days.push({ relDay: `D-${i}`, kcal: null, p: null });
+        } else {
+          const kcal = items.reduce((a, b) => a + (Number(b.kcal) || 0), 0);
+          const p = items.reduce((a, b) => a + (Number(b.p) || 0), 0);
+          days.push({ relDay: `D-${i}`, kcal: Math.round(kcal), p: Math.round(p) });
+        }
+      }
+      const valid = days.filter((d) => d.kcal !== null);
+      const avgKcal = valid.length ? Math.round(valid.reduce((a, b) => a + b.kcal, 0) / valid.length) : null;
+      const avgProt = valid.length ? Math.round(valid.reduce((a, b) => a + b.p, 0) / valid.length) : null;
+      let microAdjust = 'Cargá tus comidas y series de hoy para activar el micro-ajuste semanal.';
+      if (avgProt !== null && avgProt < 130) {
+        microAdjust = `Micro-ajuste: subí +${Math.min(30, 146 - avgProt)} g de proteína promedio (1 scoop o +80 g carne magra).`;
+      } else if (avgKcal !== null && avgKcal > TARGET_KCAL + 120) {
+        microAdjust = `Micro-ajuste: recortá ~${Math.min(250, avgKcal - TARGET_KCAL)} kcal/día en guarniciones o aceite.`;
+      } else if (valid.length > 0) {
+        microAdjust = 'Adherencia en rango óptimo: sostené proteína y cargas progresivas esta semana.';
+      }
+      return { days, loggedDays: valid.length, avgKcal, avgProt, microAdjust };
+    }
+
+    function buildSanitizedAIPayload() {
+      const r7 = getRolling7DaySummary();
+      const roundHalf = (n) => Math.round((Number(n) || 0) * 2) / 2;
+      const setsDone = Object.values(state.setLogs || {}).filter((s) => s && s.done).length;
+      return {
+        schema: 'atlas_bio3d_llm_sanitization_v1',
+        schemaVersion: state.schemaVersion,
+        currentWeek: state.currentWeek,
+        activeDay: state.activeDay,
+        readiness: {
+          weight_rounded_kg: roundHalf(state.readiness.weight),
+          waist_rounded_cm: roundHalf(state.readiness.waist),
+          sleep_hs: state.readiness.sleep,
+          soreness_1_5: state.readiness.soreness
+        },
+        rolling_7d: {
+          exclude_unlogged_days_from_averages: true,
+          logged_days: r7.loggedDays,
+          avg_kcal: r7.avgKcal,
+          avg_protein_g: r7.avgProt,
+          daily_series: r7.days
+        },
+        training: {
+          total_sets_done_logged: setsDone,
+          extra30_used_today: state.extra30Count || 0,
+          recent_sessions_count: (state.sessionHistory || []).length
+        }
+      };
+    }
+
+    function smartMergeImportedState(imported) {
+      if (!imported || typeof imported !== 'object') return false;
+      if (!('schemaVersion' in imported || 'timelines' in imported || 'foodLog' in imported || 'setLogs' in imported)) return false;
+      try { STORAGE_API.setItem(STORE_KEY + '_bak', JSON.stringify(state)); } catch (_) {}
+      const tIso = todayISO();
+      // 1) Merge foodLog preserving today's live entries + adding missing IDs/days
+      const mergedFood = { ...(imported.foodLog || {}), ...(state.foodLog || {}) };
+      if (Array.isArray(imported.foodLog?.[tIso]) && Array.isArray(state.foodLog?.[tIso])) {
+        const curIds = new Set(state.foodLog[tIso].map((x) => x.id));
+        mergedFood[tIso] = [
+          ...state.foodLog[tIso],
+          ...imported.foodLog[tIso].filter((x) => x && !curIds.has(x.id))
+        ];
+      }
+      state.foodLog = mergedFood;
+
+      // 2) Merge timelines (keep today's current timeline intact, restore past days)
+      const curTodayTl = state.timelines?.[tIso];
+      state.timelines = { ...(imported.timelines || {}), ...(state.timelines || {}) };
+      if (curTodayTl) state.timelines[tIso] = curTodayTl;
+
+      // 3) Merge setLogs & lastExLoad (current takes precedence over imported)
+      state.setLogs = { ...(imported.setLogs || {}), ...(state.setLogs || {}) };
+      state.lastExLoad = { ...(imported.lastExLoad || {}), ...(state.lastExLoad || {}) };
+
+      // 4) Merge weightsHistory & waistHistory deduplicated by iso
+      if (Array.isArray(imported.weightsHistory)) {
+        const byIso = new Map();
+        [...imported.weightsHistory, ...(state.weightsHistory || [])].forEach((x) => {
+          if (x && (x.iso || x.day)) byIso.set(x.iso || x.day, x);
+        });
+        state.weightsHistory = Array.from(byIso.values()).slice(-28);
+      }
+      if (Array.isArray(imported.waistHistory)) {
+        const byIso = new Map();
+        [...imported.waistHistory, ...(state.waistHistory || [])].forEach((x) => {
+          if (x && (x.iso || x.day)) byIso.set(x.iso || x.day, x);
+        });
+        state.waistHistory = Array.from(byIso.values()).slice(-28);
+      }
+
+      // 5) Merge sessionHistory deduplicated by date+day
+      if (Array.isArray(imported.sessionHistory)) {
+        const seen = new Set((state.sessionHistory || []).map((s) => `${s.date}|${s.day}`));
+        const extra = imported.sessionHistory.filter((s) => s && !seen.has(`${s.date}|${s.day}`));
+        state.sessionHistory = [...(state.sessionHistory || []), ...extra].slice(0, 60);
+      }
+
+      // 6) Merge pantryStock (never reintroduce magnesio)
+      if (Array.isArray(imported.pantryStock)) {
+        const curIds = new Set((state.pantryStock || []).map((p) => p.id));
+        imported.pantryStock.forEach((p) => {
+          if (p && p.id && !String(p.id).includes('magnesio') && !curIds.has(p.id)) {
+            state.pantryStock.push({ ...p });
+          }
+        });
+      }
+
+      saveState();
+      return true;
+    }
+
+    function checkMidnightRollover() {
+      const iso = todayISO();
+      if (state.selectedDate !== iso) {
+        state.selectedDate = iso;
+        if (!state.timelines[iso]) state.timelines[iso] = createDefaultTimeline();
+        state.extra30Count = 0;
+        saveState();
+        if (state.nav === 'hoy') renderHoy();
+        else if (state.nav === 'nutricion') renderNutricion();
+        else if (state.nav === 'progreso') renderProgreso();
+        recalibrateHoyNutritionAndAlerts();
+      }
     }
 
     function renderProgreso() {
@@ -3580,9 +3861,37 @@
           }
         </div>
 
-        <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;">
-          <span style="font-size:11.5px;color:var(--txt-3);">Semana ${state.currentWeek}/26 · Deload S9/S17/S26</span>
-          <button type="button" class="btn btn-xs" data-action="export-json">Exportar JSON</button>
+        ${(() => {
+          const r7 = getRolling7DaySummary();
+          const setsWeek = Object.values(state.setLogs || {}).filter((s) => s && s.done).length;
+          return `
+            <div class="glass-card" style="padding:14px;margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;margin-bottom:8px;">
+                <span>REVISIÓN 7 DÍAS (SOLO DÍAS CON REGISTRO)</span>
+                <span class="tabular" style="color:var(--emerald);">${setsWeek} series · ${r7.loggedDays}/7 d</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                <div class="nut-row" style="padding:8px 10px;">
+                  <span class="bio-lbl">PROM. KCAL</span>
+                  <span class="tabular" style="font-weight:800;">${r7.avgKcal !== null ? r7.avgKcal + ' kcal' : 'Sin datos'}</span>
+                </div>
+                <div class="nut-row" style="padding:8px 10px;">
+                  <span class="bio-lbl">PROM. PROT</span>
+                  <span class="tabular" style="font-weight:800;color:var(--cyan);">${r7.avgProt !== null ? r7.avgProt + ' g' : 'Sin datos'}</span>
+                </div>
+              </div>
+              <div style="font-size:11.5px;color:var(--txt-2);">${esc(r7.microAdjust)}</div>
+            </div>
+          `;
+        })()}
+
+        <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:11.5px;color:var(--txt-3);">Semana ${state.currentWeek}/26 · Deload S9/S17/S26${IS_DEMO_MODE ? ' · MODO DEMO' : ''}</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs" data-action="import-json">Importar JSON</button>
+            <button type="button" class="btn btn-xs" data-action="export-ai-json">Exportar IA</button>
+            <button type="button" class="btn btn-xs btn-cyan" data-action="export-json">Exportar Backup</button>
+          </div>
         </div>
       `;
     }
@@ -3729,9 +4038,20 @@
       setTimeout(() => div.remove(), 4500);
     }
 
+    function moveNavCapsule(targetBtn) {
+      const cap = document.getElementById('navCapsule');
+      const wrap = document.getElementById('mainNavPills');
+      if (!cap || !wrap) return;
+      const btn = targetBtn || wrap.querySelector('.nav-btn.active');
+      if (!btn) return;
+      cap.style.width = `${btn.offsetWidth}px`;
+      cap.style.transform = `translateX(${btn.offsetLeft}px)`;
+    }
+
     function setNav(nav) {
       state.nav = nav;
       document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === nav));
+      requestAnimationFrame(() => moveNavCapsule());
       document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${nav}`));
       const topSub = document.getElementById('topMetaSub');
       if (topSub) topSub.textContent = `S${state.currentWeek} · ${DAYS.find((d) => d.id === state.activeDay)?.short || 'D1'}`;
@@ -3743,30 +4063,90 @@
       syncAllTimerViews();
     }
 
+    let _editingBlockRef = null;
     function openEditHoyModal(block) {
+      _editingBlockRef = block;
       const bd = document.getElementById('genericModalBackdrop');
       const card = document.getElementById('genericModalCard');
       if (block.type === 'wake') {
         registerWheel('ed_wake_w', () => block.weight, (v) => { block.weight = v; });
         registerWheel('ed_wake_s', () => block.sleep, (v) => { block.sleep = v; });
         card.innerHTML = `
-          <div class="sheet-head"><span class="sheet-title">Editar Despertar</span><button type="button" class="btn btn-xs" data-action="close-generic">✕</button></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div class="sheet-head"><span class="sheet-title">Editar Despertar · ${minToHHMM(block.timeMin)}</span><button type="button" class="btn btn-xs" data-action="close-generic">✕</button></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
             ${wheelMarkup({ id: 'ed_wake_w', val: block.weight, unit: 'kg', step: 0.1, min: 45, max: 140, dec: true })}
             ${wheelMarkup({ id: 'ed_wake_s', val: block.sleep, unit: 'hs', step: 0.5, min: 2, max: 12, dec: true })}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <span class="bio-lbl">HORARIO</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn btn-xs" data-action="edit-time-step" data-d="-15">−15m</button>
+              <span class="tabular" id="editBlockTimeLbl" style="font-weight:800;min-width:46px;text-align:center;">${minToHHMM(block.timeMin)}</span>
+              <button type="button" class="btn btn-xs" data-action="edit-time-step" data-d="15">+15m</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-cyan" style="width:100%;" data-action="save-edit-hoy" data-id="${block.id}">✓ Guardar</button>
+        `;
+      } else if (block.type === 'siesta') {
+        registerWheel('ed_siesta_d', () => block.duration || 25, (v) => { block.duration = Math.round(v); });
+        card.innerHTML = `
+          <div class="sheet-head"><span class="sheet-title">Editar Siesta</span><button type="button" class="btn btn-xs" data-action="close-generic">✕</button></div>
+          <div style="margin-bottom:12px;">
+            ${wheelMarkup({ id: 'ed_siesta_d', val: block.duration || 25, unit: 'min', step: 5, min: 10, max: 90, dec: false })}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <span class="bio-lbl">HORARIO</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn btn-xs" data-action="edit-time-step" data-d="-15">−15m</button>
+              <span class="tabular" id="editBlockTimeLbl" style="font-weight:800;min-width:46px;text-align:center;">${minToHHMM(block.timeMin)}</span>
+              <button type="button" class="btn btn-xs" data-action="edit-time-step" data-d="15">+15m</button>
+            </div>
           </div>
           <button type="button" class="btn btn-cyan" style="width:100%;" data-action="save-edit-hoy" data-id="${block.id}">✓ Guardar</button>
         `;
       } else {
-        registerWheel('ed_meal_k', () => block.kcal, (v) => { block.kcal = Math.round(v); });
-        registerWheel('ed_meal_p', () => block.p, (v) => { block.p = Math.round(v); });
+        // COMIDA: Editar / cambiar el plato real (no números sueltos) + porción rápida + horario
+        const isMainMeal = block.id === 'w_alm' || block.id === 'w_cen';
+        const candidates = isMainMeal
+          ? MEAL_TEMPLATES.filter((m) => m.slot === 'ALMUERZO / CENA')
+          : MEAL_TEMPLATES;
+        if (!block._baseKcal) { block._baseKcal = block.kcal; block._baseP = block.p; }
         card.innerHTML = `
-          <div class="sheet-head"><span class="sheet-title">${esc(block.title)}</span><button type="button" class="btn btn-xs" data-action="close-generic">✕</button></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-            ${wheelMarkup({ id: 'ed_meal_k', val: block.kcal, unit: 'kcal', step: 25, min: 0, max: 2500, dec: false })}
-            ${wheelMarkup({ id: 'ed_meal_p', val: block.p, unit: 'g P', step: 5, min: 0, max: 200, dec: false })}
+          <div class="sheet-head">
+            <span class="sheet-title">Cambiar plato · ${esc(block.title)}</span>
+            <button type="button" class="btn btn-xs" data-action="close-generic">✕</button>
           </div>
-          <button type="button" class="btn btn-cyan" style="width:100%;" data-action="save-edit-hoy" data-id="${block.id}">✓ Guardar</button>
+          <div class="bio-lbl" style="margin-bottom:6px;">ELEGIR PLATO</div>
+          <div class="dish-pick-list">
+            ${candidates.map((m) => `
+              <button type="button" class="dish-pick-item ${block.mealId === m.id ? 'selected' : ''}" data-action="edit-pick-dish" data-dish="${m.id}">
+                <span class="dish-pick-name">${esc(m.title)}</span>
+                <span class="dish-pick-sub tabular">${m.p}g P · ${m.kcal} kcal</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="bio-lbl" style="margin-bottom:6px;">PORCIÓN CONSUMIDA</div>
+          <div class="portion-row">
+            <button type="button" class="btn btn-xs" data-action="edit-portion" data-mult="0.5">½ porción</button>
+            <button type="button" class="btn btn-xs btn-cyan" data-action="edit-portion" data-mult="1">1× normal</button>
+            <button type="button" class="btn btn-xs" data-action="edit-portion" data-mult="1.5">1.5× grande</button>
+          </div>
+          <div style="margin-bottom:10px;">
+            <div class="bio-lbl" style="margin-bottom:4px;">DETALLE DEL PLATO (<span id="editMealMacroLbl" class="tabular">${block.p}g P · ${block.kcal} kcal</span>)</div>
+            <input type="text" class="text-in" id="editMealDescIn" value="${esc(block.desc || '')}" />
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <span class="bio-lbl">HORARIO</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn btn-xs" data-action="edit-time-step" data-d="-15">−15m</button>
+              <span class="tabular" id="editBlockTimeLbl" style="font-weight:800;min-width:46px;text-align:center;">${minToHHMM(block.timeMin)}</span>
+              <button type="button" class="btn btn-xs" data-action="edit-time-step" data-d="15">+15m</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn" data-action="edit-go-armador">Armar plato</button>
+            <button type="button" class="btn btn-cyan" data-action="save-edit-hoy" data-id="${block.id}">✓ Guardar</button>
+          </div>
         `;
       }
       bd.classList.add('open');
@@ -3926,11 +4306,53 @@
       } else if (act === 'tl-edit') {
         const b = getTodayTimeline().find((x) => x.id === btn.dataset.id);
         if (b) openEditHoyModal(b);
+      } else if (act === 'water-delta') {
+        const delta = Number(btn.dataset.d) || 0;
+        state.waterLiters = normalizeNum((Number(state.waterLiters) || 0) + delta, 0, 8);
+        saveState();
+        renderHoy();
+        const wc = document.getElementById('hoyWaterCard');
+        if (wc && delta > 0) {
+          wc.classList.remove('splash');
+          void wc.offsetWidth;
+          wc.classList.add('splash');
+        }
+        recalibrateHoyNutritionAndAlerts();
+      } else if (act === 'edit-pick-dish' && _editingBlockRef) {
+        const dish = MEAL_TEMPLATES.find((m) => m.id === btn.dataset.dish);
+        if (!dish) return;
+        _editingBlockRef.mealId = dish.id;
+        _editingBlockRef.desc = dish.title;
+        _editingBlockRef.kcal = dish.kcal;
+        _editingBlockRef.p = dish.p;
+        _editingBlockRef._baseKcal = dish.kcal;
+        _editingBlockRef._baseP = dish.p;
+        openEditHoyModal(_editingBlockRef);
+      } else if (act === 'edit-portion' && _editingBlockRef) {
+        const mult = Number(btn.dataset.mult) || 1;
+        const bk = _editingBlockRef._baseKcal || _editingBlockRef.kcal;
+        const bp = _editingBlockRef._baseP || _editingBlockRef.p;
+        _editingBlockRef.kcal = Math.round(bk * mult);
+        _editingBlockRef.p = Math.round(bp * mult);
+        const lbl = document.getElementById('editMealMacroLbl');
+        if (lbl) lbl.textContent = `${_editingBlockRef.p}g P · ${_editingBlockRef.kcal} kcal`;
+      } else if (act === 'edit-time-step' && _editingBlockRef) {
+        const d = Number(btn.dataset.d) || 0;
+        _editingBlockRef.timeMin = Math.max(0, Math.min(1425, _editingBlockRef.timeMin + d));
+        const lbl = document.getElementById('editBlockTimeLbl');
+        if (lbl) lbl.textContent = minToHHMM(_editingBlockRef.timeMin);
+      } else if (act === 'edit-go-armador') {
+        document.getElementById('genericModalBackdrop').classList.remove('open');
+        state.nutSub = 'armador';
+        setNav('nutricion');
       } else if (act === 'save-edit-hoy') {
         const b = getTodayTimeline().find((x) => x.id === btn.dataset.id);
         if (b && b.type === 'wake') {
           state.readiness.weight = b.weight;
           state.readiness.sleep = b.sleep;
+        } else if (b && b.type === 'meal') {
+          const inp = document.getElementById('editMealDescIn');
+          if (inp && inp.value.trim()) b.desc = inp.value.trim();
         }
         saveState();
         document.getElementById('genericModalBackdrop').classList.remove('open');
@@ -3956,10 +4378,26 @@
         state.foodLog[iso] = state.foodLog[iso] || [];
         state.foodLog[iso].push({ id: `m_${Date.now()}`, hhmm: nowHHMM(), title: m.title, kcal: m.kcal, p: m.p });
         deductPantry(m.pantryUses);
+        // Espejo automático en Hoy (A2): marca bloque pendiente equivalente
+        const tl = getTodayTimeline();
+        let targetBlock = null;
+        if (m.slot === 'ALMUERZO / CENA') {
+          targetBlock = tl.find((b) => b.id === 'w_alm' && b.status === 'pending')
+            || tl.find((b) => b.id === 'w_cen' && b.status === 'pending');
+        } else {
+          targetBlock = tl.find((b) => b.mealId === m.id && b.status === 'pending');
+        }
+        if (targetBlock) {
+          targetBlock.status = 'done';
+          targetBlock.mealId = m.id;
+          targetBlock.desc = m.title;
+          targetBlock.kcal = m.kcal;
+          targetBlock.p = m.p;
+        }
         saveState();
         renderNutricion();
         recalibrateHoyNutritionAndAlerts();
-        showToast(`✓ ${m.title}`);
+        showToast(targetBlock ? `✓ ${m.title} (espejado en Hoy)` : `✓ ${m.title}`);
       } else if (act === 'pick-ing') {
         const sec = btn.dataset.sec;
         state.builderSelection[sec] = state.builderSelection[sec] === btn.dataset.id ? null : btn.dataset.id;
@@ -4066,10 +4504,26 @@
         recalibrateHoyNutritionAndAlerts();
       } else if (act === 'export-json') {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = url;
         a.download = `atlas_bio3d_${todayISO()}.json`;
         a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup JSON descargado.');
+      } else if (act === 'export-ai-json') {
+        const payload = buildSanitizedAIPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `atlas_bio3d_ai_sanitized_${todayISO()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('JSON sanitizado para IA descargado.');
+      } else if (act === 'import-json') {
+        const inp = document.getElementById('importJsonInput');
+        if (inp) { inp.value = ''; inp.click(); }
       } else if (act === 'open-wheel-numpad') {
         const id = btn.dataset.wheelId;
         const h = wheelHandlers[id];
@@ -4120,7 +4574,48 @@
       }
     });
 
-    if ('serviceWorker' in navigator) {
+    const importInp = document.getElementById('importJsonInput');
+    if (importInp) {
+      importInp.addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            if (smartMergeImportedState(parsed)) {
+              renderHoy();
+              if (state.nav === 'progreso') renderProgreso();
+              if (state.nav === 'nutricion') renderNutricion();
+              showToast('✓ Backup fusionado (registros de hoy preservados).');
+            } else {
+              showToast('Archivo JSON inválido o incompatible.');
+            }
+          } catch (_) {
+            showToast('No se pudo leer el archivo JSON.');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkMidnightRollover();
+    });
+    setInterval(checkMidnightRollover, 60000);
+
+    const navWrap = document.getElementById('mainNavPills');
+    if (navWrap) {
+      navWrap.querySelectorAll('.nav-btn').forEach((b) => {
+        b.addEventListener('pointerenter', () => moveNavCapsule(b));
+        b.addEventListener('focus', () => moveNavCapsule(b));
+      });
+      navWrap.addEventListener('pointerleave', () => moveNavCapsule());
+      window.addEventListener('resize', () => moveNavCapsule());
+      requestAnimationFrame(() => moveNavCapsule());
+    }
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atlas-bio3d-v17.6';
+const CACHE_NAME = 'atlas-bio3d-v18.1';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
